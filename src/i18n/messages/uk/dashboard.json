@@ -104,5 +104,11 @@
   "where.behindWithCurrent": "{count, plural, one {один етап позаду} few {# етапи позаду} many {# етапів позаду} other {# етапу позаду}}, {current}-й триває",
   "where.done": "програму завершено",
   "where.first": "перший етап триває",
-  "yourRole": "Твоя роль: {role}"
+  "yourRole": "Твоя роль: {role}",
+  "next.marketReview": "Здана робота чекає на прийняття: {title}",
+  "next.marketReviewWhy": "Виконавець чекає на виплату. Без відповіді робота зарахується автоматично.",
+  "next.marketWork": "Угода до виконання: {title}",
+  "next.marketWorkWhy": "Замовник оплатив — гроші чекають на здачу роботи.",
+  "next.marketPay": "Заверши оплату: {title}",
+  "next.marketPayWhy": "Пропозицію прийнято, але угода стартує лише після оплати."
 }

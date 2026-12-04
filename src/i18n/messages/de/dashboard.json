@@ -104,5 +104,11 @@
   "where.behindWithCurrent": "{count, plural, one {eine Phase geschafft} other {# Phasen geschafft}}, die {current}. läuft",
   "where.done": "Programm abgeschlossen",
   "where.first": "erste Phase läuft",
-  "yourRole": "Deine Rolle: {role}"
+  "yourRole": "Deine Rolle: {role}",
+  "next.marketReview": "Gelieferte Arbeit wartet auf Abnahme: {title}",
+  "next.marketReviewWhy": "Der Auftragnehmer wartet auf die Auszahlung. Ohne Antwort gilt die Arbeit automatisch als abgenommen.",
+  "next.marketWork": "Bestellung zu erledigen: {title}",
+  "next.marketWorkWhy": "Der Auftraggeber hat bezahlt — das Geld wartet auf die Lieferung.",
+  "next.marketPay": "Zahlung abschließen: {title}",
+  "next.marketPayWhy": "Das Angebot ist angenommen, die Bestellung startet aber erst nach der Zahlung."
 }

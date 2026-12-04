@@ -36,5 +36,6 @@
   "db.scoreMissingMigration": "Faltan las migraciones de SCORE (044–048) — ejecútalas en Supabase → SQL Editor.",
   "db.unknown": "Algo ha fallado en la base de datos. Recarga la página e inténtalo de nuevo.",
   "readOnlyStage": "Solo el Founder y el Admin pueden cambiar las respuestas de las etapas. Pide un cambio de rol o más permisos.",
-  "readOnlyTeam": "Solo el Founder y el Admin pueden gestionar la plantilla del equipo."
+  "readOnlyTeam": "Solo el Founder y el Admin pueden gestionar la plantilla del equipo.",
+  "db.marketActiveOrder": "Primero termina el pedido en curso en «Encargos y servicios»: hay dinero de otra persona retenido. Complétalo, cancélalo con el acuerdo de la otra parte o abre una disputa."
 }

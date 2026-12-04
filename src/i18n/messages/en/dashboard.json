@@ -104,5 +104,11 @@
   "where.behindWithCurrent": "{count, plural, one {one stage behind you} other {# stages behind you}}, stage {current} in progress",
   "where.done": "program complete",
   "where.first": "first stage in progress",
-  "yourRole": "Your role: {role}"
+  "yourRole": "Your role: {role}",
+  "next.marketReview": "Delivered work awaits acceptance: {title}",
+  "next.marketReviewWhy": "The provider is waiting to be paid. Without a reply the work is accepted automatically.",
+  "next.marketWork": "Order to complete: {title}",
+  "next.marketWorkWhy": "The client has paid — the money waits for the work to be delivered.",
+  "next.marketPay": "Finish the payment: {title}",
+  "next.marketPayWhy": "The offer is accepted, but the order starts only after payment."
 }

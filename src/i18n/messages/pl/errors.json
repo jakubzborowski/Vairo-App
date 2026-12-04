@@ -36,5 +36,6 @@
   "db.scoreMissingMigration": "Brakuje migracji SCORE (044–048) — odpal je w Supabase → SQL Editor.",
   "db.unknown": "Coś poszło nie tak po stronie bazy. Odśwież stronę i spróbuj jeszcze raz.",
   "readOnlyStage": "Tylko Founder i Admin mogą zmieniać odpowiedzi w etapach. Poproś o zmianę roli albo o podniesienie uprawnień.",
-  "readOnlyTeam": "Tylko Founder i Admin mogą zarządzać składem zespołu."
+  "readOnlyTeam": "Tylko Founder i Admin mogą zarządzać składem zespołu.",
+  "db.marketActiveOrder": "Najpierw trzeba zakończyć zamówienie w toku w „Zlecenia i usługi” — to cudze pieniądze w zawieszeniu. Dokończ je, anuluj za zgodą drugiej strony albo otwórz spór."
 }

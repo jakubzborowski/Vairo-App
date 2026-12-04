@@ -38,6 +38,14 @@ export async function deleteOwnAccount(confirmEmail: string): Promise<Result> {
     return { error: t("delete.mismatchServer") };
   }
 
+  // Zamówienie w toku w marketplace (055) blokuje usunięcie. Pytamy PRZED
+  // sprzątaniem plików — odmowa po skasowaniu avatara zostawiłaby konto bez
+  // zdjęcia. Bez migracji 055 funkcji nie ma i nic nie blokuje.
+  const { data: activeOrder, error: blockerError } = await supabase.rpc("market_account_delete_blocker");
+  if (!blockerError && typeof activeOrder === "string" && activeOrder) {
+    return { error: await translateDbError(`market_active_order: ${activeOrder}`) };
+  }
+
   // Pliki PRZED wywołaniem RPC — po nim nie ma już ani konta, ani sesji, ani
   // praw do własnych bajtów. Kasujemy dokładnie to, co i tak zniknie razem
   // z kontem: avatar i startupy, w których ta osoba jest jedynym Founderem.

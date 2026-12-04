@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { listTeamActiveOrders } from "@/lib/market/data";
 import { loadStageTree, type StageProgramEntry } from "@/lib/stage";
 import { loadOpenWork } from "@/lib/goals";
 import { scoreProfile } from "@/lib/profile-completeness";
@@ -122,6 +123,43 @@ export async function loadNextActions(
   const actions: NextAction[] = [];
 
   // 1. Rzeczy, na które czeka drugi człowiek.
+  //
+  // Zamówienia ZESPOŁU z marketplace (migracja 055): oddanie do oceny,
+  // praca do wykonania, płatność do dokończenia. Prywatne zamówienia osoby
+  // idą do „Moje” i do dzwonka, nie na dashboard zespołu.
+  if (canManage) {
+    const orders = await listTeamActiveOrders(supabase, active.id);
+    for (const order of orders) {
+      const teamBuys = order.buyer.startupId === active.id;
+      const teamSells = order.seller.startupId === active.id;
+      if (teamBuys && order.status === "delivered") {
+        actions.push({
+          key: `market-review-${order.id}`,
+          title: t("next.marketReview", { title: order.title }),
+          why: t("next.marketReviewWhy"),
+          href: `/app/market/orders/${order.id}`,
+          tone: "brand",
+        });
+      } else if (teamSells && order.status === "in_progress") {
+        actions.push({
+          key: `market-work-${order.id}`,
+          title: t("next.marketWork", { title: order.title }),
+          why: t("next.marketWorkWhy"),
+          href: `/app/market/orders/${order.id}`,
+          tone: "neutral",
+          meta: order.dueAt ? dueMeta(t, locale, order.dueAt.slice(0, 10)) : undefined,
+        });
+      } else if (teamBuys && order.status === "awaiting_payment") {
+        actions.push({
+          key: `market-pay-${order.id}`,
+          title: t("next.marketPay", { title: order.title }),
+          why: t("next.marketPayWhy"),
+          href: `/app/market/orders/${order.id}`,
+          tone: "warning",
+        });
+      }
+    }
+  }
   if ((pendingInvites ?? 0) > 0) {
     actions.push({
       key: "invites",

@@ -33,7 +33,7 @@ startupu zabierało odpowiedzi, a załączniki, logo i avatary zostawały
 w bucketach na zawsze. „Nie da się otworzyć" (bo `can_access_stage()` nie ma
 już czego znaleźć) to nie to samo co „nie ma".
 
-Aplikacja zapisuje pliki w czterech miejscach, każde pod uuid właściciela:
+Aplikacja zapisuje pliki w sześciu miejscach, każde pod uuid właściciela:
 
 | Bucket | Ścieżka | Właściciel |
 |---|---|---|
@@ -41,6 +41,8 @@ Aplikacja zapisuje pliki w czterech miejscach, każde pod uuid właściciela:
 | `startup-logos` | `<startup_id>/logo.<ext>` | startup |
 | `stage-files` | `<startup_stage_id>/<answer_key>/<plik>` | etap (odpowiedzi) |
 | `stage-files` | `<startup_id>/library/<plik>` | startup (biblioteka, od Preparation) |
+| `market-portfolio` | `<profile_id>/<plik>` | profil (obrazy usług, 055) |
+| `market-files` | `<order_id>/<plik>` | zamówienie (oddania pracy, 055) — **zostają** razem z historią zamówienia |
 
 **Uwaga na `stage-files`: dwa układy w jednym buckecie.** Kto sprawdza
 „czy pierwszy segment ścieżki to istniejący etap", uzna każdy plik
@@ -56,7 +58,7 @@ odpali, czyli zablokuje usunięcie startupu albo konta.
 
 `purgeStartupFiles()` i `purgeOwnAccountFiles()` w
 [storage-cleanup.ts](../src/lib/storage-cleanup.ts) obsługują wszystkie
-cztery miejsca z tabeli. **Nowe miejsce zapisu pliku = nowy wiersz w tabeli
+miejsca z tabeli (poza `market-files`, które celowo żyją tyle, co zamówienie). **Nowe miejsce zapisu pliku = nowy wiersz w tabeli
 i nowa gałąź w tym pliku.**
 
 Pliki, które mimo to zostaną bez właściciela (usunięcie z pominięciem
@@ -96,3 +98,11 @@ Konsekwencje, które z tego wynikają:
   `profile_id` i `startup_id` przechodzą na `null`, kontakt zostaje zapisany
   w samym zgłoszeniu. Prośbę o usunięcie danych obsługuje się ręcznie
   (`SUPPORT_zgloszenia.sql`, sekcja 4 + poczta).
+
+- **Zamówienie w toku w marketplace** (055) blokuje usunięcie konta i startupu:
+  to cudze pieniądze w zawieszeniu. `delete_own_account()` pyta
+  `market_account_delete_blocker()`, a startup pilnuje trigger
+  `startups_market_guard` (celowo blokuje także kaskadę z usuwania konta).
+  Aplikacja pyta o blokadę **przed** sprzątaniem plików — odmowa po
+  skasowaniu avatara zostawiłaby konto bez zdjęcia. Szczegóły:
+  [marketplace.md](marketplace.md).

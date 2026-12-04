@@ -36,5 +36,6 @@
   "db.scoreMissingMigration": "SCORE-Migrationen (044–048) fehlen — führe sie in Supabase → SQL Editor aus.",
   "db.unknown": "In der Datenbank ist etwas schiefgelaufen. Lade die Seite neu und versuch es noch einmal.",
   "readOnlyStage": "Nur Founder und Admin können Antworten in den Phasen ändern. Bitte um eine andere Rolle oder höhere Berechtigungen.",
-  "readOnlyTeam": "Nur Founder und Admin können die Teamzusammensetzung verwalten."
+  "readOnlyTeam": "Nur Founder und Admin können die Teamzusammensetzung verwalten.",
+  "db.marketActiveOrder": "Schließ zuerst die laufende Bestellung unter „Aufträge und Dienstleistungen“ ab — fremdes Geld ist blockiert. Schließ sie ab, storniere sie mit Zustimmung der anderen Seite oder eröffne einen Streitfall."
 }

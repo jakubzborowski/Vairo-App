@@ -13,6 +13,8 @@ tam zajrzeć, bez otwierania go.
 |---|---|
 | [docs/design.md](docs/design.md) | zmiana czegokolwiek, co widać: kolory, odstępy, cienie, animacje, tło |
 | [docs/social.md](docs/social.md) | Odkrywaj, zaczepki, rozmowy, zaproszenia, profile publiczne, menu boczne |
+| [docs/marketplace.md](docs/marketplace.md) | „Zlecenia i usługi”: ogłoszenia, oferty, zamówienia, płatność chroniona, spory, moderacja |
+| [GLOSSARY.md](GLOSSARY.md) · [docs/adr/](docs/adr/) | słownik pojęć marketplace i decyzje trudne do odwrócenia |
 | [docs/dashboard.md](docs/dashboard.md) | ekran `/app`, lista „co teraz", powiadomienia, toasty |
 | [docs/ux.md](docs/ux.md) | dokładanie nowej funkcji — jak prowadzić kogoś, kto się na tym nie zna |
 | [docs/deletion.md](docs/deletion.md) | nowy trigger `DELETE`, nowy bucket, cokolwiek kasującego |
@@ -76,6 +78,14 @@ profiles ──< notifications                               (dzwonek, z trigger
 profiles ──< contact_signals >── profiles                (zaczepka, match)
              └── po przyjęciu → conversations ──< messages
                                              ──< conversation_participants
+
+MARKETPLACE (055) — strona = osoba albo zespół
+  market_listings (job | service) ──< market_inquiries ──┐
+                                  ──< market_offers ◀─────┘
+                                        └── przyjęta i opłacona → market_orders
+                                              ──< market_order_events (oś, dowód w sporze)
+                                              ──< market_disputes ── platform_moderators
+                                              ──  market_reviews (publiczne)
 
 WIDOKI PUBLICZNE (jedyne wyjście danych poza team)
   public_profiles   ← profiles  where is_discoverable
@@ -179,6 +189,11 @@ kogoś CTO nie może po cichu dać mu prawa do zmiany walidacji pomysłu.
 prywatnych danych.** Ukrycie przycisku to nie zabezpieczenie — to tylko uprzejmość
 wobec usera. W bazie pilnują tego polityki RLS oparte na `startup_role()`.
 
+**Moderator to nie Admin ani Tester.** Spory i zgłoszone ogłoszenia
+w marketplace rozstrzyga lista `platform_moderators` (migracja 055, ten sam
+wzór co testerzy). W UI nazywa się „Moderacja”. Moderacja widzi zamówienie
+wyłącznie po otwarciu w nim sporu. → [docs/marketplace.md](docs/marketplace.md).
+
 **Tester to nie Admin.** Panel testowy (`/app/test-panel`, migracja 053) jest dla osób
 z tabeli `platform_testers` — listy na poziomie całej platformy, niezwiązanej
 z żadnym startupem. W interfejsie nazywa się „Panel testowy”, nigdy „admin”,
@@ -267,6 +282,8 @@ src/
       social/invites/       jedna skrzynka: zaczepki i sprawy teamu
       social/messages/      skrzynka i wątki rozmów
       notifications/        dzwonek: wszystkie zdarzenia w jednym miejscu
+      market/               Zlecenia i usługi: listy, ogłoszenie, kreator, zamówienie, konto wypłat (055)
+      moderation/           spory i zgłoszone ogłoszenia (tylko `platform_moderators`, reszta 404)
       help/                 Pomoc i opinie: zgłoszenie → mail do skrzynki zespołu (Reply-To = autor)
       program/              jak działa Vairo — pięć etapów, z bazy
       stage/summary/        wszystko, co zespół ustalił w jednym etapie
@@ -283,6 +300,7 @@ src/
     stage/                  silnik etapów: listy, modal, 14 typów pól, odczyt
     social/                 talia Odkrywaj (deck-frame, people/teams-deck),
                             karty, zgłoszenia, zaproszenia
+    market/                 marketplace: karty, filtry, kreator, oferty, zamówienie, moderacja
     team/                   wiersz członka, otwarte role, profil teamu
     goals/ workflows/       tracker celów, widok zadań, edytor Rozpiski
     ui/                     prymitywy (Button, Card, Input, Pill, Modal, StepWizard, …)
@@ -292,6 +310,7 @@ src/
     startup.ts              startupy usera, aktywny kontekst
     social.ts               discovery, profile publiczne, prośby, pominięci
     messages.ts             zaczepki, rozmowy, liczniki nieprzeczytanych
+    market/                 odczyt marketplace, tryb płatności, Stripe (REST), rozliczenia i maile
     notifications.ts        skrzynka zdarzeń, brzmienie komunikatów
     next-actions.ts         co teraz i przeszkody na dashboardzie
     goals.ts · proof.ts     cele, warunki Milestones, otwarta praca, reguła dowodu
@@ -480,11 +499,12 @@ Migracje w `supabase/migrations/`, odpalane ręcznie w Supabase → SQL Editor,
 | `052_content_translations` | tłumaczenia treści etapów w EN, DE, UK, ES (generowane) — obowiązuje zamiast 050 |
 | `053_tester_panel` | Panel testowy: `platform_testers` (bez polityk RLS, dopisywanie tylko w SQL), `is_platform_tester()`, `tester_startups()`, `tester_jump_to_stage()` — przeskok etapów w dowolnym startupie |
 | `054_invite_responses_and_names` | Odpowiedź na zaproszenie od zespołu to `invite_accepted` / `invite_declined` (zapraszający dostawał „Jesteś w {team}"), nowa wersja `notify_join_request()`; `my_join_request_parties()` — nazwa i logo zespołu oraz nazwa zapraszającego dla osoby, której prośba dotyczy (RLS odcinał jej embed) |
+| `055_marketplace` | Zlecenia i usługi: ogłoszenia, zapytania, oferty, zamówienia z płatnością chronioną (tryb `off`/`mock`/`stripe` w `market_settings`), oś zdarzeń, spory, `platform_moderators`, opinie, zgłoszenia, kolejka maili, buckety `market-files`/`market-portfolio`, `market_tick()` w `pg_cron`; `delete_own_account()` odmawia przy zamówieniu w toku. → [docs/marketplace.md](docs/marketplace.md) |
 
 **Schemat bazowy leży POZA `migrations/`.** Tabela `profiles` i onboarding
 powstały przed wprowadzeniem numeracji, więc na świeżej bazie kolejność jest
 taka: `supabase/profiles.sql` → `supabase/fix_ensure_profile.sql` → dopiero
-`migrations/002`…`054`. Zaczęcie od `002` kończy się błędem „relation does not
+`migrations/002`…`055`. Zaczęcie od `002` kończy się błędem „relation does not
 exist", bo ta migracja robi `alter table public.profiles`. Pełna tabela
 kolejności: [supabase/README.md](supabase/README.md).
 
@@ -544,7 +564,9 @@ znów była ostatnia.
 ## Czego świadomie nie robimy w MVP
 
 CRM · osobny czat zespołowy · finanse · pełny HR · zaawansowana analityka ·
-time tracking · kreator arkuszy · silnik automatyzacji diagramów · webhooki ·
+time tracking · kreator arkuszy · silnik automatyzacji diagramów · webhooki
+(wychodzące, jako funkcja produktu — przychodzący webhook Stripe w marketplace
+to kanał od dostawcy płatności, ADR 0001) ·
 AI poza mentorem w etapach (patrz niżej — decyzja zespołu po uwagach do
 redesignu). „Współpracownik" w dokumencie **nie** oznacza asystenta AI.
 
@@ -568,6 +590,6 @@ klientem zalogowanej osoby — RLS wpuszcza tylko członków teamu. Limity na
 osobę w pamięci instancji (`src/lib/rate-limit.ts`). Modele przez
 `AI_MODEL_FAST` / `AI_MODEL_SMART` (domyślnie `claude-haiku-5-5` /
 `claude-sonnet-5-5`); stała część instrukcji z cache promptów. Śledzenie kosztów
-w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `054`.
+w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `055`.
 
 Ścieżka Partner — dopiero w alfie.

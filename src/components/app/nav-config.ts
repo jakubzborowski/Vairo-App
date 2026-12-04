@@ -12,6 +12,7 @@ import {
   Mail,
   MessageSquare,
   Settings,
+  Store,
   Route,
   Globe,
   Trophy,
@@ -43,9 +44,15 @@ export type NavItem = {
   requiresManage?: boolean;
   href: string;
   icon: LucideIcon;
-  badgeKey?: "messages" | "inbox" | "notifications";
+  badgeKey?: "messages" | "inbox" | "notifications" | "market";
   /** Pokazujemy po domknięciu Preparation. Wcześniej pozycji nie ma w menu. */
   requiresExecution?: boolean;
+  /**
+   * Marketplace (migracja 055): pozycja istnieje tylko, gdy tryb płatności
+   * nie jest 'off' — bez płatności ogłoszenia byłyby tunelem do
+   * zablokowanego przycisku (docs/adr/0001).
+   */
+  requiresMarket?: boolean;
 };
 
 export type NavGroup = {
@@ -123,6 +130,15 @@ export const navGroups: NavGroup[] = [
         labelKey: "findPeople",
         href: "/app/social/people",
         icon: Users,
+      },
+      {
+        // Płatna, zamknięta praca — osobno od Odkrywaj, które służy do
+        // dołączania do zespołu (GLOSSARY.md, „Granica z Odkrywaj”).
+        labelKey: "market",
+        href: "/app/market",
+        icon: Store,
+        badgeKey: "market",
+        requiresMarket: true,
       },
       {
         labelKey: "messages",

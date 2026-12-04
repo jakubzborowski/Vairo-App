@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, ChevronDown, FlaskConical, GraduationCap, HelpCircle, LifeBuoy, LogOut, Menu as MenuIcon, Settings, Trophy } from "lucide-react";
+import { Bell, ChevronDown, FlaskConical, Gavel, GraduationCap, HelpCircle, LifeBuoy, LogOut, Menu as MenuIcon, Settings, Trophy } from "lucide-react";
 import { signOut } from "@/app/app/actions";
 import { Avatar } from "@/components/ui/avatar";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
@@ -54,6 +54,10 @@ type AppShellProps = {
   executionUnlocked?: boolean;
   /** Osoba z listy testerów (migracja 053) — w menu konta pojawia się Panel testowy. */
   isTester?: boolean;
+  /** Marketplace działa (tryb płatności inny niż 'off', migracja 055). */
+  marketEnabled?: boolean;
+  /** Osoba z listy moderatorów (055) — w menu konta pojawia się Moderacja. */
+  isModerator?: boolean;
   children: React.ReactNode;
 };
 
@@ -66,6 +70,8 @@ export function AppShell({
   badges,
   executionUnlocked = false,
   isTester = false,
+  marketEnabled = false,
+  isModerator = false,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -190,6 +196,7 @@ export function AppShell({
                   {group.items
                     .filter((item) => executionUnlocked || !item.requiresExecution)
                     .filter((item) => !item.requiresManage || canManageActiveTeam)
+                    .filter((item) => marketEnabled || !item.requiresMarket)
                     .map(renderItem)}
                 </ul>
               )}
@@ -318,6 +325,18 @@ export function AppShell({
                     }}
                   >
                     {t("testPanel")}
+                  </MenuItem>
+                ) : null}
+                {isModerator ? (
+                  <MenuItem
+                    icon={Gavel}
+                    onClick={() => {
+                      close();
+                      setMobileOpen(false);
+                      router.push("/app/moderation");
+                    }}
+                  >
+                    {t("moderation")}
                   </MenuItem>
                 ) : null}
                 <MenuSeparator />

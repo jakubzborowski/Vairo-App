@@ -4,6 +4,7 @@ import { INVITE_COOKIE, INVITE_TOKEN_RE } from "@/lib/invites";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app/app-shell";
 import { isPlatformTester } from "@/lib/tester";
+import { countMarketWaiting, getMarketStatus, isPlatformModerator } from "@/lib/market/data";
 import { getUserStartups, resolveActiveStartup } from "@/lib/startup";
 import { getActiveStartupId } from "@/lib/active-team";
 import { countPendingSignals, countUnreadMessages } from "@/lib/messages";
@@ -107,6 +108,8 @@ export default async function AppLayout({
     [unreadMessages, pendingContacts, unreadNotifications],
     executionUnlocked,
     isTester,
+    marketStatus,
+    isModerator,
   ] = await Promise.all([
     supabase
       .from("startup_join_requests")
@@ -116,7 +119,16 @@ export default async function AppLayout({
     countersPromise,
     active ? isExecutionUnlocked(supabase, active.id) : Promise.resolve(false),
     isPlatformTester(supabase),
+    getMarketStatus(supabase),
+    isPlatformModerator(supabase),
   ]);
+
+  // Licznik marketplace: wszystko, co czeka na ruch tej osoby — oferty do
+  // decyzji, zapytania, oddania do oceny, praca do wykonania.
+  const marketEnabled = marketStatus.mode !== "off";
+  const marketWaiting = marketEnabled
+    ? await countMarketWaiting(supabase, user.id, manageableIds)
+    : 0;
 
   return (
     <AppShell
@@ -134,9 +146,12 @@ export default async function AppLayout({
         inbox: (pendingInvites ?? 0) + pendingContacts,
         messages: unreadMessages,
         notifications: unreadNotifications,
+        market: marketWaiting,
       }}
       executionUnlocked={executionUnlocked}
       isTester={isTester}
+      marketEnabled={marketEnabled}
+      isModerator={isModerator}
     >
       <ToastProvider>
         <PosthogIdentify userId={user.id} />

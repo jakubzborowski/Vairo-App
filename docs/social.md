@@ -229,12 +229,16 @@ Stan docelowy menu:
 | Grupa | Pozycje |
 |---|---|
 | **Twój zespół** (tylko gdy jesteś w zespole) | Start · Etap startupu · Cele\*\* · Taski\*\* · Rozpiska\*\* · Terminy\*\* · Dokumenty · Pliki · Zespół · Profil publiczny\* |
-| **Social** | Szukam projektu · Szukam ludzi · Wiadomości · Zaproszenia · Mój profil publiczny |
+| **Social** | Szukam projektu · Szukam ludzi · Zlecenia i usługi\*\*\* · Wiadomości · Zaproszenia · Mój profil publiczny |
 | **Stopka** | Powiadomienia · Jak to działa · Ustawienia |
 
 \*\* Tracker Execution: pozycje pojawiają się, gdy startup domknie
 Preparation decyzją „kontynuuj" (`requiresExecution`, kolumna
 `startups.execution_unlocked_at`). Ponowne otwarcie Preparation ich nie chowa.
+
+\*\*\* Marketplace (055): pozycja istnieje tylko, gdy `market_settings.payments_mode`
+nie jest `off` (`requiresMarket`). „Moderacja” stoi w menu konta, jak Panel
+testowy — tylko dla `platform_moderators`. → [marketplace.md](marketplace.md).
 
 \* „Profil publiczny" widzą wyłącznie Founder i Admin — dla Członka strona
 i tak przekierowuje, a pozycja prowadząca pod zamknięte drzwi jest gorsza niż

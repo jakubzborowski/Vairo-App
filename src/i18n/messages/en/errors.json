@@ -36,5 +36,6 @@
   "db.scoreMissingMigration": "SCORE migrations (044–048) are missing — run them in Supabase → SQL Editor.",
   "db.unknown": "Something went wrong in the database. Refresh the page and try again.",
   "readOnlyStage": "Only the Founder and Admins can change answers in stages. Ask for a role change or higher permissions.",
-  "readOnlyTeam": "Only the Founder and Admins can manage the team."
+  "readOnlyTeam": "Only the Founder and Admins can manage the team.",
+  "db.marketActiveOrder": "First finish the order in progress in “Jobs and services” — someone's money is on hold. Complete it, cancel it with the other side's agreement or open a dispute."
 }

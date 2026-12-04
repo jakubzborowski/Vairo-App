@@ -104,5 +104,11 @@
   "where.behindWithCurrent": "{count, plural, one {una etapa completada} other {# etapas completadas}}, la {current}.ª en curso",
   "where.done": "programa completado",
   "where.first": "primera etapa en curso",
-  "yourRole": "Tu rol: {role}"
+  "yourRole": "Tu rol: {role}",
+  "next.marketReview": "Trabajo entregado pendiente de aceptación: {title}",
+  "next.marketReviewWhy": "El proveedor espera cobrar. Sin respuesta, el trabajo se acepta automáticamente.",
+  "next.marketWork": "Pedido por completar: {title}",
+  "next.marketWorkWhy": "El cliente ha pagado: el dinero espera a la entrega del trabajo.",
+  "next.marketPay": "Termina el pago: {title}",
+  "next.marketPayWhy": "La oferta está aceptada, pero el pedido empieza solo tras el pago."
 }

@@ -30,6 +30,23 @@ export const NOTIFICATION_KINDS = [
   "goal_blocked",
   "goal_due",
   "invite_link_joined",
+  // Marketplace (migracja 055). `preview` niesie tytuł ogłoszenia albo
+  // zamówienia — zdanie mówi „w sprawie czego”, a nie tylko „kto”.
+  "market_inquiry_received",
+  "market_inquiry_declined",
+  "market_offer_received",
+  "market_offer_rejected",
+  "market_order_paid",
+  "market_order_message",
+  "market_delivered",
+  "market_revision",
+  "market_accepted",
+  "market_auto_accept_soon",
+  "market_payout_sent",
+  "market_refunded",
+  "market_dispute_opened",
+  "market_dispute_resolved",
+  "market_cancel_requested",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -172,7 +189,7 @@ export async function loadNotifications(
       actorName,
       actorAvatarUrl: card?.avatar_url ?? row.profiles?.avatar_url ?? null,
       startupName,
-      title: describe(t, row.kind, actorName, startupName),
+      title: describe(t, row.kind, actorName, startupName, row.preview),
     } satisfies AppNotification;
   });
 
@@ -203,11 +220,13 @@ function describe(
   t: Translate<MessageKey<"notifications">>,
   kind: NotificationKind,
   actor: string | null,
-  startup: string | null
+  startup: string | null,
+  preview: string | null = null
 ) {
   const values = {
     who: actor ?? t("describe.someone"),
     team: startup ?? t("describe.theTeam"),
+    title: preview ?? "—",
   };
   return (NOTIFICATION_KINDS as readonly string[]).includes(kind)
     ? t(`describe.${kind}`, values)

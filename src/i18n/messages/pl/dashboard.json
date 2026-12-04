@@ -104,5 +104,11 @@
   "where.behindWithCurrent": "{count, plural, one {jeden etap za Wami} few {# etapy za Wami} many {# etapów za Wami} other {# etapu za Wami}}, {current}. w toku",
   "where.done": "program domknięty",
   "where.first": "pierwszy etap w toku",
-  "yourRole": "Twoja rola: {role}"
+  "yourRole": "Twoja rola: {role}",
+  "next.marketReview": "Oddana praca czeka na akceptację: {title}",
+  "next.marketReviewWhy": "Wykonawca czeka na wypłatę. Bez odpowiedzi praca zaliczy się sama.",
+  "next.marketWork": "Zamówienie do wykonania: {title}",
+  "next.marketWorkWhy": "Zamawiający zapłacił — pieniądze czekają na oddanie pracy.",
+  "next.marketPay": "Dokończ płatność: {title}",
+  "next.marketPayWhy": "Oferta jest przyjęta, ale zamówienie ruszy dopiero po płatności."
 }

@@ -34,6 +34,7 @@ type DbErrorKey = Extract<MessageKey<"errors">, `db.${string}`>;
 
 const RULES: [test: (message: string) => boolean, key: DbErrorKey][] = [
   [(m) => m.includes("row-level security"), "db.rls"],
+  [(m) => m.includes("market_active_order"), "db.marketActiveOrder"],
   [(m) => m.includes("support_rate_limited"), "db.supportRateLimited"],
   [(m) => m.includes("support_no_email"), "db.supportNoEmail"],
   [(m) => m.includes("support_message_length"), "db.supportMessageLength"],

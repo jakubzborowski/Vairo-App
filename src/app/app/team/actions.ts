@@ -699,6 +699,16 @@ export async function deleteStartup(input: {
     return { error: (await getT("team"))("errors.nameMismatch") };
   }
 
+  // Zamówienie zespołu w toku (marketplace, 055) blokuje usunięcie — pytamy
+  // przed sprzątaniem plików, żeby odmowa nie zostawiła startupu bez logo.
+  const { data: activeOrder, error: blockerError } = await supabase.rpc("market_active_order_for", {
+    p_profile: null,
+    p_startup: input.startupId,
+  });
+  if (!blockerError && typeof activeOrder === "string" && activeOrder) {
+    return { error: await translate(`market_active_order: ${activeOrder}`) };
+  }
+
   // Pliki PRZED wierszem. Póki startup istnieje, Founder jest jego członkiem
   // i RLS na bucketach go przepuszcza; po usunięciu wiersza nie ma już prawa
   // dotknąć własnych załączników i zostałyby sierotami. Błąd tutaj nie

@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
+  Gavel,
+  PackageCheck,
+  Store,
+  Wallet,
   Bell,
   CalendarDays,
   Flag,
@@ -45,6 +49,21 @@ const KIND_ICON: Record<NotificationKind, LucideIcon> = {
   goal_blocked: OctagonAlert,
   goal_due: CalendarDays,
   invite_link_joined: UserPlus,
+  market_inquiry_received: Store,
+  market_inquiry_declined: Store,
+  market_offer_received: Store,
+  market_offer_rejected: Store,
+  market_order_paid: Wallet,
+  market_order_message: MessageSquare,
+  market_delivered: PackageCheck,
+  market_revision: PackageCheck,
+  market_accepted: PackageCheck,
+  market_auto_accept_soon: CalendarDays,
+  market_payout_sent: Wallet,
+  market_refunded: Wallet,
+  market_dispute_opened: Gavel,
+  market_dispute_resolved: Gavel,
+  market_cancel_requested: OctagonAlert,
 };
 
 const EMPTY_KINDS = [

@@ -11,6 +11,7 @@ import goals from "./goals.json";
 import help from "./help.json";
 import join from "./join.json";
 import labels from "./labels.json";
+import market from "./market.json";
 import nav from "./nav.json";
 import notifications from "./notifications.json";
 import onboarding from "./onboarding.json";
@@ -36,6 +37,7 @@ const messages = {
   "help": help,
   "join": join,
   "labels": labels,
+  "market": market,
   "nav": nav,
   "notifications": notifications,
   "onboarding": onboarding,
