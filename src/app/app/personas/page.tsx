@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Plus, UsersRound } from "lucide-react";
+import { Plus, Sparkles, UsersRound } from "lucide-react";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { getUserStartups, resolveActiveStartup } from "@/lib/startup";
 import { getActiveStartupId } from "@/lib/active-team";
@@ -64,12 +64,22 @@ export default async function PersonasPage() {
             : t("list.subtitle", { count: personas.length, startup: active.name })
         }
         action={
-          canEdit && !error ? (
-            <Button href="/app/personas/new">
-              <Plus aria-hidden="true" />
-              {t("list.add")}
-            </Button>
-          ) : null
+          error ? null : (
+            <div className="flex flex-wrap gap-2">
+              {personas.length > 0 ? (
+                <Button variant="secondary" href="/app/personas/simulate">
+                  <Sparkles aria-hidden="true" />
+                  {t("list.simulate")}
+                </Button>
+              ) : null}
+              {canEdit ? (
+                <Button href="/app/personas/new">
+                  <Plus aria-hidden="true" />
+                  {t("list.add")}
+                </Button>
+              ) : null}
+            </div>
+          )
         }
       />
 

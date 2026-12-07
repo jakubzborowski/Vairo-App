@@ -101,5 +101,6 @@
   "card.downloadError": "Nie udało się zapisać obrazka. Spróbuj jeszcze raz.",
   "wizard.saveChanges": "Zapisz zmiany",
   "wizard.updated": "Persona „{name}” zaktualizowana",
-  "wizard.crumbEdit": "Edycja persony · {startup}"
+  "wizard.crumbEdit": "Edycja persony · {startup}",
+  "list.simulate": "Symulacja rynku"
 }

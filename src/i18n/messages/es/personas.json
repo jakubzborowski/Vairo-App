@@ -101,5 +101,6 @@
   "card.downloadError": "No se pudo guardar la imagen. Inténtalo de nuevo.",
   "wizard.saveChanges": "Guardar cambios",
   "wizard.updated": "Persona «{name}» actualizada",
-  "wizard.crumbEdit": "Editar persona · {startup}"
+  "wizard.crumbEdit": "Editar persona · {startup}",
+  "list.simulate": "Simulación de mercado"
 }

@@ -18,6 +18,7 @@ import onboarding from "./onboarding.json";
 import personas from "./personas.json";
 import program from "./program.json";
 import score from "./score.json";
+import simulation from "./simulation.json";
 import settings from "./settings.json";
 import social from "./social.json";
 import stage from "./stage.json";
@@ -45,6 +46,7 @@ const messages = {
   "personas": personas,
   "program": program,
   "score": score,
+  "simulation": simulation,
   "settings": settings,
   "social": social,
   "stage": stage,

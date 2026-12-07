@@ -101,5 +101,6 @@
   "card.downloadError": "Couldn't save the image. Try again.",
   "wizard.saveChanges": "Save changes",
   "wizard.updated": "Persona “{name}” updated",
-  "wizard.crumbEdit": "Edit persona · {startup}"
+  "wizard.crumbEdit": "Edit persona · {startup}",
+  "list.simulate": "Market simulation"
 }

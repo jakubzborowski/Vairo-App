@@ -101,5 +101,6 @@
   "card.downloadError": "Не вдалося зберегти зображення. Спробуйте ще раз.",
   "wizard.saveChanges": "Зберегти зміни",
   "wizard.updated": "Персону «{name}» оновлено",
-  "wizard.crumbEdit": "Редагування персони · {startup}"
+  "wizard.crumbEdit": "Редагування персони · {startup}",
+  "list.simulate": "Симуляція ринку"
 }

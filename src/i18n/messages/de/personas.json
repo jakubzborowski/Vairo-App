@@ -101,5 +101,6 @@
   "card.downloadError": "Das Bild konnte nicht gespeichert werden. Versuch es noch einmal.",
   "wizard.saveChanges": "Änderungen speichern",
   "wizard.updated": "Persona „{name}“ aktualisiert",
-  "wizard.crumbEdit": "Persona bearbeiten · {startup}"
+  "wizard.crumbEdit": "Persona bearbeiten · {startup}",
+  "list.simulate": "Marktsimulation"
 }
