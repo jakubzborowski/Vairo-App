@@ -314,6 +314,18 @@
                       }
                     ]
                   }
+                },
+                {
+                  "key": "zlecenie",
+                  "kind": "action",
+                  "question": "Jeśli nie macie kogo poprosić, dodajcie zlecenie w marketplace — specjaliści sami złożą oferty.",
+                  "help": "Krok nieobowiązkowy. Zlecenie dodaje Founder albo Admin; płatność ustalacie bezpośrednio z wykonawcą.",
+                  "is_required": false,
+                  "config": {
+                    "href": "/app/market/new",
+                    "label": "Dodaj zlecenie",
+                    "confirm_label": "Zlecenie jest dodane"
+                  }
                 }
               ]
             }

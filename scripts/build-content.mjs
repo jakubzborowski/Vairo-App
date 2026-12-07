@@ -52,7 +52,8 @@ const MIGRATION_NUMBER = {
   // Kolejne wygenerowanie Preparation (po uwagach do redesignu: punkt
   // „Porozmawiaj z osobami” przeniesiony z Idei). 022–024 zostają historyczne.
   // 059: pola z personami w „Porozmawiaj z osobami” (persony, 056–057).
-  preparation: "059",
+  // 061: pole „Dodaj zlecenie” w „Osoby potrzebne do konkretnej pracy” (marketplace, 055).
+  preparation: "061",
   execution: "042",
   // MVP było na gałęzi pod 021 i zderzało się z 021_preparation_tools.
   // Treść MVP odwołuje się do typów celów z 025, więc idzie po Execution.

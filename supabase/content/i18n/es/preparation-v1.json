@@ -444,5 +444,9 @@
   "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.question": "Marcad en las tarjetas de persona qué suposiciones se confirmaron en las conversaciones y cuáles no.",
   "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.help": "Cada casilla de la tarjeta (objetivo, frustración, presupuesto…) tiene un estado: confirmado, no confirmado o sin comprobar. Paso opcional.",
   "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.confirm_label": "Las personas están actualizadas",
-  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.label": "Marcar en las tarjetas"
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.label": "Marcar en las tarjetas",
+  "general/scope/helpers/zlecenie.question": "Si no tenéis a quién pedírselo, publicad un encargo en el marketplace: los especialistas enviarán ofertas.",
+  "general/scope/helpers/zlecenie.help": "Paso opcional. Los encargos los publica el Founder o el Admin; el pago lo acordáis directamente con el especialista.",
+  "general/scope/helpers/zlecenie.config.label": "Añadir encargo",
+  "general/scope/helpers/zlecenie.config.confirm_label": "El encargo está publicado"
 }

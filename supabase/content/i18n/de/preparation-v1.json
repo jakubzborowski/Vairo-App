@@ -444,5 +444,9 @@
   "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.question": "Markiert auf den Persona-Karten, welche Annahmen sich in den Gesprächen bestätigt haben und welche nicht.",
   "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.help": "Jede Kachel auf der Karte (Ziel, Frust, Budget…) hat einen Status: bestätigt, nicht bestätigt oder nicht geprüft. Optionaler Schritt.",
   "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.confirm_label": "Personas sind aktualisiert",
-  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.label": "Auf den Karten markieren"
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.label": "Auf den Karten markieren",
+  "general/scope/helpers/zlecenie.question": "Wenn ihr niemanden fragen könnt, stellt einen Auftrag in den Marktplatz — Fachleute schicken selbst Angebote.",
+  "general/scope/helpers/zlecenie.help": "Optionaler Schritt. Aufträge stellen Founder oder Admin ein; die Zahlung vereinbart ihr direkt mit der Fachperson.",
+  "general/scope/helpers/zlecenie.config.label": "Auftrag hinzufügen",
+  "general/scope/helpers/zlecenie.config.confirm_label": "Der Auftrag ist eingestellt"
 }

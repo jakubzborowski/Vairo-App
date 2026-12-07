@@ -444,5 +444,9 @@
   "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.question": "Позначте на картках персон, які припущення підтвердилися в розмовах, а які ні.",
   "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.help": "Кожна плитка на картці (мета, що дратує, бюджет…) має статус: підтверджено, не підтвердилося або не перевірено. Необов'язковий крок.",
   "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.confirm_label": "Персони оновлено",
-  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.label": "Позначити на картках"
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.label": "Позначити на картках",
+  "general/scope/helpers/zlecenie.question": "Якщо немає кого попросити, додайте замовлення в маркетплейсі — фахівці самі надішлють пропозиції.",
+  "general/scope/helpers/zlecenie.help": "Необов'язковий крок. Замовлення додає Founder або Admin; оплату ви узгоджуєте напряму з виконавцем.",
+  "general/scope/helpers/zlecenie.config.label": "Додати замовлення",
+  "general/scope/helpers/zlecenie.config.confirm_label": "Замовлення додано"
 }

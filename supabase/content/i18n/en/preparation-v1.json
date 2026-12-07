@@ -444,5 +444,9 @@
   "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.question": "Mark on the persona cards which assumptions were confirmed in the conversations and which weren't.",
   "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.help": "Each tile on the card (goal, frustration, budget…) has a status: confirmed, not confirmed or not checked. Optional step.",
   "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.confirm_label": "Personas are updated",
-  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.label": "Mark on the cards"
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.label": "Mark on the cards",
+  "general/scope/helpers/zlecenie.question": "If there's no one to ask, add a listing in the marketplace — specialists will send offers themselves.",
+  "general/scope/helpers/zlecenie.help": "Optional step. Listings are added by the Founder or Admin; you agree on payment directly with the specialist.",
+  "general/scope/helpers/zlecenie.config.label": "Add a listing",
+  "general/scope/helpers/zlecenie.config.confirm_label": "The listing is added"
 }
