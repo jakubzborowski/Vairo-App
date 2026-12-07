@@ -17,6 +17,7 @@ import {
   Trophy,
   UserRound,
   Users,
+  UsersRound,
   Waypoints,
   type LucideIcon,
 } from "lucide-react";
@@ -66,6 +67,9 @@ export const navGroups: NavGroup[] = [
     items: [
       { labelKey: "start", href: "/app", icon: LayoutDashboard },
       { labelKey: "stage", href: "/app/stage", icon: Route },
+      // Persony klientów (migracja 056) — założenia zespołu o tym, dla kogo
+      // budują. Obok etapu, bo karty powstają razem z odpowiedziami w Idei.
+      { labelKey: "personas", href: "/app/personas", icon: UsersRound },
       { labelKey: "team", href: "/app/team", icon: Users },
       // Profil publiczny teamu był dostępny wyłącznie przez przycisk
       // w nagłówku strony Team — czyli trzy kliknięcia do rzeczy, którą

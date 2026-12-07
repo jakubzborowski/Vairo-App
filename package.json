@@ -16,6 +16,8 @@
   "dependencies": {
     "@anthropic-ai/sdk": "0.135.0",
     "@base-ui/react": "^1.6.0",
+    "@dicebear/core": "^11.0.0",
+    "@dicebear/styles": "^11.0.0",
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.111.0",
     "class-variance-authority": "^0.7.1",
