@@ -145,7 +145,12 @@ export function PersonaCard({
           </dl>
         ) : null}
 
-        {footer ? <div className="mt-auto border-t border-white/[0.06] pt-3.5">{footer}</div> : null}
+        {footer ? (
+          // data-export-ignore: przyciski pod kartą nie trafiają na obrazek PNG.
+          <div data-export-ignore="true" className="mt-auto border-t border-white/[0.06] pt-3.5">
+            {footer}
+          </div>
+        ) : null}
       </div>
     </article>
   );

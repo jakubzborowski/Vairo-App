@@ -84,6 +84,23 @@ export async function loadPersonas(
   return { personas, error: null };
 }
 
+/** Jedna persona z id startupu — do edycji. RLS: tylko zespół. */
+export async function loadPersona(
+  supabase: SupabaseClient,
+  personaId: string
+): Promise<{ persona: Persona; startupId: string } | null> {
+  const { data } = await supabase
+    .from("startup_personas")
+    .select("startup_id")
+    .eq("id", personaId)
+    .maybeSingle();
+  if (!data) return null;
+  const startupId = (data as { startup_id: string }).startup_id;
+  const { personas } = await loadPersonas(supabase, startupId);
+  const persona = personas.find((item) => item.id === personaId);
+  return persona ? { persona, startupId } : null;
+}
+
 /** Brak migracji 056 — tabela jeszcze nie istnieje. */
 export function isPersonasMissing(message: string | null | undefined) {
   if (!message) return false;

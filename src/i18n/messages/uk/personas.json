@@ -93,5 +93,13 @@
   "check.progress": "Перевірено в розмовах: {done} з {total}",
   "check.toggle": "{label}: {status}. Натисніть, щоб змінити.",
   "check.saved": "Статус збережено",
-  "wizard.crumbFromIdea": "Нова персона · {startup} · на основі відповідей з Idea"
+  "wizard.crumbFromIdea": "Нова персона · {startup} · на основі відповідей з Idea",
+  "meta.edit": "Редагування персони — Vairo",
+  "card.edit": "Редагувати",
+  "card.download": "Завантажити PNG",
+  "card.downloaded": "Картку «{name}» завантажено",
+  "card.downloadError": "Не вдалося зберегти зображення. Спробуйте ще раз.",
+  "wizard.saveChanges": "Зберегти зміни",
+  "wizard.updated": "Персону «{name}» оновлено",
+  "wizard.crumbEdit": "Редагування персони · {startup}"
 }

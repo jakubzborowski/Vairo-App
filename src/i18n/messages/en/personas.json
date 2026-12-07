@@ -93,5 +93,13 @@
   "check.progress": "Checked in conversations: {done} of {total}",
   "check.toggle": "{label}: {status}. Click to change.",
   "check.saved": "Status saved",
-  "wizard.crumbFromIdea": "New persona · {startup} · based on your Idea answers"
+  "wizard.crumbFromIdea": "New persona · {startup} · based on your Idea answers",
+  "meta.edit": "Edit persona — Vairo",
+  "card.edit": "Edit",
+  "card.download": "Download PNG",
+  "card.downloaded": "Card “{name}” downloaded",
+  "card.downloadError": "Couldn't save the image. Try again.",
+  "wizard.saveChanges": "Save changes",
+  "wizard.updated": "Persona “{name}” updated",
+  "wizard.crumbEdit": "Edit persona · {startup}"
 }

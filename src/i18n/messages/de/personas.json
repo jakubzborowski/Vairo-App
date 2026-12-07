@@ -93,5 +93,13 @@
   "check.progress": "In Gesprächen geprüft: {done} von {total}",
   "check.toggle": "{label}: {status}. Klicken zum Ändern.",
   "check.saved": "Status gespeichert",
-  "wizard.crumbFromIdea": "Neue Persona · {startup} · auf Basis der Antworten aus Idea"
+  "wizard.crumbFromIdea": "Neue Persona · {startup} · auf Basis der Antworten aus Idea",
+  "meta.edit": "Persona bearbeiten — Vairo",
+  "card.edit": "Bearbeiten",
+  "card.download": "PNG herunterladen",
+  "card.downloaded": "Karte „{name}“ heruntergeladen",
+  "card.downloadError": "Das Bild konnte nicht gespeichert werden. Versuch es noch einmal.",
+  "wizard.saveChanges": "Änderungen speichern",
+  "wizard.updated": "Persona „{name}“ aktualisiert",
+  "wizard.crumbEdit": "Persona bearbeiten · {startup}"
 }

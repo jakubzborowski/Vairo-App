@@ -78,5 +78,12 @@ export default async function NewPersonaPage({
     initial = { role: who.slice(0, PERSONA_LIMITS.role), currentWay: today.slice(0, PERSONA_LIMITS.text) };
   }
 
-  return <PersonaWizard startupId={active.id} startupName={active.name} initial={initial} />;
+  return (
+    <PersonaWizard
+      startupId={active.id}
+      startupName={active.name}
+      initial={initial}
+      fromIdea={Boolean(initial?.role || initial?.currentWay)}
+    />
+  );
 }

@@ -93,5 +93,13 @@
   "check.progress": "Sprawdzone w rozmowach: {done} z {total}",
   "check.toggle": "{label}: {status}. Kliknij, żeby zmienić.",
   "check.saved": "Zapisano status",
-  "wizard.crumbFromIdea": "Nowa persona · {startup} · na podstawie odpowiedzi z Idei"
+  "wizard.crumbFromIdea": "Nowa persona · {startup} · na podstawie odpowiedzi z Idei",
+  "meta.edit": "Edycja persony — Vairo",
+  "card.edit": "Edytuj",
+  "card.download": "Pobierz PNG",
+  "card.downloaded": "Karta „{name}” pobrana",
+  "card.downloadError": "Nie udało się zapisać obrazka. Spróbuj jeszcze raz.",
+  "wizard.saveChanges": "Zapisz zmiany",
+  "wizard.updated": "Persona „{name}” zaktualizowana",
+  "wizard.crumbEdit": "Edycja persony · {startup}"
 }

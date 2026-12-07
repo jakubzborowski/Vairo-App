@@ -93,5 +93,13 @@
   "check.progress": "Comprobado en conversaciones: {done} de {total}",
   "check.toggle": "{label}: {status}. Haz clic para cambiar.",
   "check.saved": "Estado guardado",
-  "wizard.crumbFromIdea": "Nueva persona · {startup} · a partir de las respuestas de Idea"
+  "wizard.crumbFromIdea": "Nueva persona · {startup} · a partir de las respuestas de Idea",
+  "meta.edit": "Editar persona — Vairo",
+  "card.edit": "Editar",
+  "card.download": "Descargar PNG",
+  "card.downloaded": "Tarjeta «{name}» descargada",
+  "card.downloadError": "No se pudo guardar la imagen. Inténtalo de nuevo.",
+  "wizard.saveChanges": "Guardar cambios",
+  "wizard.updated": "Persona «{name}» actualizada",
+  "wizard.crumbEdit": "Editar persona · {startup}"
 }

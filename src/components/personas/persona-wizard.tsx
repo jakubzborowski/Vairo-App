@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
-import { createPersona } from "@/app/app/personas/actions";
+import { createPersona, updatePersona } from "@/app/app/personas/actions";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { StepWizard, type WizardStep } from "@/components/ui/step-wizard";
 import { useToast } from "@/components/ui/toast";
@@ -31,11 +31,19 @@ export function PersonaWizard({
   startupId,
   startupName,
   initial,
+  personaId,
+  fromIdea = false,
 }: {
   startupId: string;
   startupName: string;
-  /** Tekst zespołu z Idei („Przykładowy użytkownik”) — punkt wyjścia, nie gotowa persona. */
-  initial?: { role?: string; currentWay?: string };
+  /**
+   * Punkt wyjścia: przy edycji cała persona, przy wejściu z Idei tekst
+   * zespołu z „Przykładowy użytkownik” — nigdy tekst od AI.
+   */
+  initial?: Partial<PersonaDraft>;
+  /** Edycja istniejącej persony zamiast tworzenia nowej. */
+  personaId?: string;
+  fromIdea?: boolean;
 }) {
   const t = useT("personas");
   const router = useRouter();
@@ -46,20 +54,21 @@ export function PersonaWizard({
   const [draft, setDraft] = useState<PersonaDraft>({
     name: "",
     age: null,
-    role: initial?.role ?? "",
+    role: "",
     quote: "",
     goal: "",
     frustration: "",
-    currentWay: initial?.currentWay ?? "",
+    currentWay: "",
     objection: "",
     whereToFind: "",
     budget: "",
     avatarStyle: "notionists",
     avatarSeed: "",
     color: "orange",
+    ...initial,
   });
   const [round, setRound] = useState(0);
-  const [ageText, setAgeText] = useState("");
+  const [ageText, setAgeText] = useState(initial?.age ? String(initial.age) : "");
 
   const set = <K extends keyof PersonaDraft>(key: K, value: PersonaDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -71,12 +80,18 @@ export function PersonaWizard({
   const finish = () => {
     setError(null);
     start(async () => {
-      const result = await createPersona(startupId, preview);
+      const result = personaId
+        ? await updatePersona(personaId, preview)
+        : await createPersona(startupId, preview);
       if (result.error) {
         setError(result.error);
         return;
       }
-      toast({ title: t("wizard.saved", { name: draft.name.trim() }) });
+      toast({
+        title: personaId
+          ? t("wizard.updated", { name: draft.name.trim() })
+          : t("wizard.saved", { name: draft.name.trim() }),
+      });
       router.push("/app/personas");
     });
   };
@@ -304,7 +319,7 @@ export function PersonaWizard({
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
         <StepWizard
           steps={steps}
-          finishLabel={t("wizard.finish")}
+          finishLabel={personaId ? t("wizard.saveChanges") : t("wizard.finish")}
           finishing={pending}
           error={error}
           onFinish={finish}
@@ -312,9 +327,11 @@ export function PersonaWizard({
           exitLabel={t("wizard.exit")}
           footerBack
           crumb={
-            initial?.role || initial?.currentWay
-              ? t("wizard.crumbFromIdea", { startup: startupName })
-              : t("wizard.crumb", { startup: startupName })
+            personaId
+              ? t("wizard.crumbEdit", { startup: startupName })
+              : fromIdea
+                ? t("wizard.crumbFromIdea", { startup: startupName })
+                : t("wizard.crumb", { startup: startupName })
           }
         />
         <aside aria-label={t("wizard.previewLabel")} className="hidden lg:sticky lg:top-6 lg:block">
