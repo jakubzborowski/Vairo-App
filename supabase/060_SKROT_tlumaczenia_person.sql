@@ -1,0 +1,26 @@
+-- 060 (skrót do SQL Editora) — tylko trzy nowe tłumaczenia pól person.
+-- Pełny plik 060_content_translations.sql jest za duży dla SQL Editora.
+-- Na bazie, na której wcześniej odpalono 052, ten skrót daje ten sam efekt.
+-- Na ŚWIEŻEJ bazie odpal pełny 060 (np. przez psql).
+
+begin;
+
+update public.stage_fields f set translations = '{"en":{"question":"Turn this description into a persona card — with a name, a face and a quote. It''s easier to remember who you''re building for.","help":"The wizard will use what''s already written here. Optional step.","config":{"confirm_label":"The persona is ready","label":"Create a persona card"}},"de":{"question":"Mach aus dieser Beschreibung eine Persona-Karte — mit Namen, Gesicht und Zitat. So bleibt im Kopf, für wen ihr baut.","help":"Der Assistent übernimmt, was hier schon steht. Optionaler Schritt.","config":{"confirm_label":"Die Persona ist fertig","label":"Persona-Karte erstellen"}},"uk":{"question":"Зробіть із цього опису картку персони — з ім''ям, обличчям і цитатою. Так легше пам''ятати, для кого ви створюєте продукт.","help":"Майстер візьме те, що вже тут написано. Необов''язковий крок.","config":{"confirm_label":"Персона готова","label":"Створити картку персони"}},"es":{"question":"Convierte esta descripción en una tarjeta de persona, con nombre, cara y una frase. Así es más fácil recordar para quién construís.","help":"El asistente usará lo que ya está escrito aquí. Paso opcional.","config":{"confirm_label":"La persona está lista","label":"Crear tarjeta de persona"}}}'::jsonb
+  from public.stage_subpoints s, public.stage_points p, public.stage_categories c, public.stage_templates t
+  where f.subpoint_id = s.id and s.point_id = p.id and p.category_id = c.id and c.template_id = t.id
+    and t.key = 'idea' and t.version = 1 and c.key = 'general' and p.key = 'zdefiniuj-problem'
+    and s.key = 'przykladowy-uzytkownik' and f.key = 'persona';
+
+update public.stage_fields f set translations = '{"en":{"question":"Look for people similar to your personas. The “Where to find them” tile on the card suggests where to meet them.","help":"Optional step. If you don''t have personas yet, you can add them under Customers.","config":{"confirm_label":"We know who we''re looking for","label":"Open personas"}},"de":{"question":"Sucht Menschen, die euren Personas ähneln. Die Kachel „Wo zu finden“ auf der Karte zeigt, wo man sie trifft.","help":"Optionaler Schritt. Wenn ihr noch keine Personas habt, könnt ihr sie unter Kunden anlegen.","config":{"confirm_label":"Wir wissen, wen wir suchen","label":"Personas öffnen"}},"uk":{"question":"Шукайте людей, схожих на ваші персони. Плитка «Де шукати» на картці підказує, де їх зустріти.","help":"Необов''язковий крок. Якщо персон ще немає, їх можна додати в розділі Клієнти.","config":{"confirm_label":"Знаємо, кого шукаємо","label":"Відкрити персони"}},"es":{"question":"Buscad personas parecidas a vuestras personas. La casilla «Dónde encontrarla» de la tarjeta indica dónde verlas.","help":"Paso opcional. Si aún no tenéis personas, podéis añadirlas en Clientes.","config":{"confirm_label":"Sabemos a quién buscamos","label":"Abrir personas"}}}'::jsonb
+  from public.stage_subpoints s, public.stage_points p, public.stage_categories c, public.stage_templates t
+  where f.subpoint_id = s.id and s.point_id = p.id and p.category_id = c.id and c.template_id = t.id
+    and t.key = 'preparation' and t.version = 1 and c.key = 'general' and p.key = 'rozmowy'
+    and s.key = 'znajdz-rozmowcow' and f.key = 'persony';
+
+update public.stage_fields f set translations = '{"en":{"question":"Mark on the persona cards which assumptions were confirmed in the conversations and which weren''t.","help":"Each tile on the card (goal, frustration, budget…) has a status: confirmed, not confirmed or not checked. Optional step.","config":{"confirm_label":"Personas are updated","label":"Mark on the cards"}},"de":{"question":"Markiert auf den Persona-Karten, welche Annahmen sich in den Gesprächen bestätigt haben und welche nicht.","help":"Jede Kachel auf der Karte (Ziel, Frust, Budget…) hat einen Status: bestätigt, nicht bestätigt oder nicht geprüft. Optionaler Schritt.","config":{"confirm_label":"Personas sind aktualisiert","label":"Auf den Karten markieren"}},"uk":{"question":"Позначте на картках персон, які припущення підтвердилися в розмовах, а які ні.","help":"Кожна плитка на картці (мета, що дратує, бюджет…) має статус: підтверджено, не підтвердилося або не перевірено. Необов''язковий крок.","config":{"confirm_label":"Персони оновлено","label":"Позначити на картках"}},"es":{"question":"Marcad en las tarjetas de persona qué suposiciones se confirmaron en las conversaciones y cuáles no.","help":"Cada casilla de la tarjeta (objetivo, frustración, presupuesto…) tiene un estado: confirmado, no confirmado o sin comprobar. Paso opcional.","config":{"confirm_label":"Las personas están actualizadas","label":"Marcar en las tarjetas"}}}'::jsonb
+  from public.stage_subpoints s, public.stage_points p, public.stage_categories c, public.stage_templates t
+  where f.subpoint_id = s.id and s.point_id = p.id and p.category_id = c.id and c.template_id = t.id
+    and t.key = 'preparation' and t.version = 1 and c.key = 'general' and p.key = 'rozmowy'
+    and s.key = 'podsumuj-rozmowy' and f.key = 'persony-sprawdzone';
+
+commit;

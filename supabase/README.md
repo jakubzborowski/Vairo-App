@@ -78,6 +78,8 @@ tabeli. Każdy plik jest idempotentny, więc ponowne odpalenie niczego nie psuje
 | 62 | `migrations/059_content_preparation_v1.sql` | treść Preparation z polami do person (041 historyczny) |
 | 63 | `migrations/060_content_translations.sql` | tłumaczenia treści etapów — obowiązuje zamiast 052 |
 
+> `060_content_translations.sql` ma ~1,6 MB — SQL Editor go nie przyjmie. Na bazie, na której wcześniej odpalono 052, wystarczy `supabase/060_SKROT_tlumaczenia_person.sql` (trzy nowe tłumaczenia). Na świeżej bazie pełny plik przez `psql`. Kopiując migracje w PowerShellu, zawsze `Get-Content … -Raw -Encoding UTF8` — bez tego polskie znaki psują się w bazie.
+
 > **022 i 023 to wcześniejsze wygenerowania tej samej treści co 024.** Każde
 > jest idempotentne i usuwa to, czego nie ma w swoim JSON-ie, więc odpalenie
 > wszystkich trzech po kolei kończy się stanem z 024. Można je pominąć na
