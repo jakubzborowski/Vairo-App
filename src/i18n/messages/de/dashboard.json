@@ -104,5 +104,7 @@
   "where.behindWithCurrent": "{count, plural, one {eine Phase geschafft} other {# Phasen geschafft}}, die {current}. läuft",
   "where.done": "Programm abgeschlossen",
   "where.first": "erste Phase läuft",
-  "yourRole": "Deine Rolle: {role}"
+  "yourRole": "Deine Rolle: {role}",
+  "next.personas": "Beschreibt, für wen ihr baut",
+  "next.personasWhy": "Eine Persona-Karte mit Namen, Gesicht und Zitat hält den Fokus auf einem Kunden — und hilft bei den Gesprächen in Preparation."
 }

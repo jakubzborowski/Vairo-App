@@ -9,6 +9,7 @@ import { canManageTeam } from "@/types/startup";
 import {
   PERSONA_LIMITS,
   isPersonaAvatarStyle,
+  isPersonaCheckKey,
   isPersonaColor,
   type PersonaDraft,
 } from "@/types/persona";
@@ -95,6 +96,46 @@ export async function deletePersona(personaId: string): Promise<Result> {
 
   if (error) return { error: (await translateDbError(error.message)) ?? t("errors.generic") };
   // RLS bez dopasowania nie rzuca błędu — oddaje zero wierszy.
+  if (!data || data.length === 0) return { error: t("errors.onlyManagers") };
+
+  revalidatePath("/app/personas");
+  return { error: null };
+}
+
+/**
+ * Status jednego założenia po rozmowach: potwierdzone, nie potwierdziło się
+ * albo (null) nie sprawdzone. Zapis przez politykę UPDATE z 056 — Founder/Admin.
+ */
+export async function setPersonaCheck(
+  personaId: string,
+  key: string,
+  status: "confirmed" | "rejected" | null
+): Promise<Result> {
+  const t = await getT("personas");
+  const { supabase, user } = await requireUser();
+  if (!user) return { error: await sessionExpired() };
+  if (!isPersonaCheckKey(key)) return { error: t("errors.generic") };
+
+  const { data: row, error: readError } = await supabase
+    .from("startup_personas")
+    .select("checks")
+    .eq("id", personaId)
+    .maybeSingle();
+  if (readError || !row) {
+    return { error: (await translateDbError(readError?.message)) ?? t("errors.generic") };
+  }
+
+  const checks = { ...((row.checks as Record<string, string> | null) ?? {}) };
+  if (status) checks[key] = status;
+  else delete checks[key];
+
+  const { data, error } = await supabase
+    .from("startup_personas")
+    .update({ checks })
+    .eq("id", personaId)
+    .select("id");
+
+  if (error) return { error: (await translateDbError(error.message)) ?? t("errors.generic") };
   if (!data || data.length === 0) return { error: t("errors.onlyManagers") };
 
   revalidatePath("/app/personas");

@@ -4,8 +4,7 @@ import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { getUserStartups, resolveActiveStartup } from "@/lib/startup";
 import { getActiveStartupId } from "@/lib/active-team";
 import { isPersonasMissing, loadPersonas } from "@/lib/personas";
-import { PersonaCard } from "@/components/personas/persona-card";
-import { DeletePersona } from "@/components/personas/delete-persona";
+import { PersonaListCard } from "@/components/personas/persona-list-card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ModuleHeader } from "@/components/ui/module-header";
@@ -91,14 +90,13 @@ export default async function PersonasPage() {
         />
       ) : (
         <>
-          <p className="mt-5 text-[13.5px] leading-relaxed text-[var(--text-subtle)]">{t("list.note")}</p>
+          <p className="mt-5 text-[13.5px] leading-relaxed text-[var(--text-subtle)]">
+            {t("list.note")} {canEdit ? t("list.checksHint") : ""}
+          </p>
           <ul className="stagger mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {personas.map((persona) => (
               <li key={persona.id}>
-                <PersonaCard
-                  persona={persona}
-                  footer={canEdit ? <DeletePersona personaId={persona.id} name={persona.name} /> : null}
-                />
+                <PersonaListCard persona={persona} canEdit={canEdit} />
               </li>
             ))}
           </ul>

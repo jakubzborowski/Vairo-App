@@ -436,5 +436,13 @@
   "b2c/returns/handling/flow.config.columns.product.label": "Що має уможливлювати продукт чи продаж",
   "b2c/returns/handling/flow.config.columns.product.placeholder": "Напр. знайти контакт і номер покупки",
   "b2c/returns/handling/flow.config.columns.manual.label": "Що ви зробите вручну",
-  "b2c/returns/handling/flow.config.columns.manual.placeholder": "Перевірка, відповідь, повернення грошей"
+  "b2c/returns/handling/flow.config.columns.manual.placeholder": "Перевірка, відповідь, повернення грошей",
+  "general/rozmowy/znajdz-rozmowcow/persony.question": "Шукайте людей, схожих на ваші персони. Плитка «Де шукати» на картці підказує, де їх зустріти.",
+  "general/rozmowy/znajdz-rozmowcow/persony.help": "Необов'язковий крок. Якщо персон ще немає, їх можна додати в розділі Клієнти.",
+  "general/rozmowy/znajdz-rozmowcow/persony.config.confirm_label": "Знаємо, кого шукаємо",
+  "general/rozmowy/znajdz-rozmowcow/persony.config.label": "Відкрити персони",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.question": "Позначте на картках персон, які припущення підтвердилися в розмовах, а які ні.",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.help": "Кожна плитка на картці (мета, що дратує, бюджет…) має статус: підтверджено, не підтвердилося або не перевірено. Необов'язковий крок.",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.confirm_label": "Персони оновлено",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.label": "Позначити на картках"
 }

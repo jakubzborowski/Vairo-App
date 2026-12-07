@@ -3,6 +3,7 @@ import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { getUserStartups } from "@/lib/startup";
 import { loadStageTree } from "@/lib/stage";
 import { takeToken } from "@/lib/rate-limit";
+import { loadPersonas, personasForAi } from "@/lib/personas";
 import { MENTOR_BASE, MODE_INSTRUCTIONS, languageInstruction, type AiMode } from "@/lib/ai/prompts";
 import { getLocale, getT } from "@/i18n/server";
 import { LOCALE_ENGLISH_NAMES } from "@/i18n/config";
@@ -110,7 +111,17 @@ export async function POST(request: Request) {
 
   const tl = await getT("labels");
   const categoryLabels = startup.categories.map((key) => tl.maybe(`category.${key}`, key));
-  const header = startupHeader({ name: startup.name, categories: categoryLabels, tree });
+  // Persony zespołu (056/057) — mentor podważa odpowiedzi w zderzeniu z nimi
+  // („Kasia ma budżet do 60 zł, a cena to 100 zł”). „Uporządkuj notatki”
+  // ich nie dostaje: ma porządkować wyłącznie to, co zespół wkleił.
+  const personaBlock =
+    mode === "organize" ? "" : personasForAi((await loadPersonas(supabase, startup.id)).personas);
+  const header = [
+    startupHeader({ name: startup.name, categories: categoryLabels, tree }),
+    personaBlock,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
   let task: string;
   let organizeAsList = false;
 

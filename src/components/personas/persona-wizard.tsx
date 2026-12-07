@@ -27,7 +27,16 @@ import { PersonaCard } from "./persona-card";
  * można dopisać później, więc kolejne kroki mają aktywne „Dalej”.
  * Wszystko piszą ludzie — AI niczego tu nie podpowiada wprost do pól.
  */
-export function PersonaWizard({ startupId, startupName }: { startupId: string; startupName: string }) {
+export function PersonaWizard({
+  startupId,
+  startupName,
+  initial,
+}: {
+  startupId: string;
+  startupName: string;
+  /** Tekst zespołu z Idei („Przykładowy użytkownik”) — punkt wyjścia, nie gotowa persona. */
+  initial?: { role?: string; currentWay?: string };
+}) {
   const t = useT("personas");
   const router = useRouter();
   const { toast } = useToast();
@@ -37,11 +46,11 @@ export function PersonaWizard({ startupId, startupName }: { startupId: string; s
   const [draft, setDraft] = useState<PersonaDraft>({
     name: "",
     age: null,
-    role: "",
+    role: initial?.role ?? "",
     quote: "",
     goal: "",
     frustration: "",
-    currentWay: "",
+    currentWay: initial?.currentWay ?? "",
     objection: "",
     whereToFind: "",
     budget: "",
@@ -302,7 +311,11 @@ export function PersonaWizard({ startupId, startupName }: { startupId: string; s
           onExit={() => router.push("/app/personas")}
           exitLabel={t("wizard.exit")}
           footerBack
-          crumb={t("wizard.crumb", { startup: startupName })}
+          crumb={
+            initial?.role || initial?.currentWay
+              ? t("wizard.crumbFromIdea", { startup: startupName })
+              : t("wizard.crumb", { startup: startupName })
+          }
         />
         <aside aria-label={t("wizard.previewLabel")} className="hidden lg:sticky lg:top-6 lg:block">
           <p className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--text-subtle)]">

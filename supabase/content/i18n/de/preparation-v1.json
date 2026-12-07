@@ -436,5 +436,13 @@
   "b2c/returns/handling/flow.config.columns.product.label": "Was Produkt oder Verkauf ermöglichen muss",
   "b2c/returns/handling/flow.config.columns.product.placeholder": "Z. B. Kontakt und Kaufnummer finden",
   "b2c/returns/handling/flow.config.columns.manual.label": "Was ihr von Hand erledigt",
-  "b2c/returns/handling/flow.config.columns.manual.placeholder": "Prüfung, Antwort, Rückerstattung"
+  "b2c/returns/handling/flow.config.columns.manual.placeholder": "Prüfung, Antwort, Rückerstattung",
+  "general/rozmowy/znajdz-rozmowcow/persony.question": "Sucht Menschen, die euren Personas ähneln. Die Kachel „Wo zu finden“ auf der Karte zeigt, wo man sie trifft.",
+  "general/rozmowy/znajdz-rozmowcow/persony.help": "Optionaler Schritt. Wenn ihr noch keine Personas habt, könnt ihr sie unter Kunden anlegen.",
+  "general/rozmowy/znajdz-rozmowcow/persony.config.confirm_label": "Wir wissen, wen wir suchen",
+  "general/rozmowy/znajdz-rozmowcow/persony.config.label": "Personas öffnen",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.question": "Markiert auf den Persona-Karten, welche Annahmen sich in den Gesprächen bestätigt haben und welche nicht.",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.help": "Jede Kachel auf der Karte (Ziel, Frust, Budget…) hat einen Status: bestätigt, nicht bestätigt oder nicht geprüft. Optionaler Schritt.",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.confirm_label": "Personas sind aktualisiert",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.label": "Auf den Karten markieren"
 }

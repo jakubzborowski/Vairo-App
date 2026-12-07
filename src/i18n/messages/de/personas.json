@@ -85,5 +85,13 @@
   "errors.onlyManagers": "Nur Founder oder Admin des Teams können eine Persona anlegen.",
   "errors.name": "Der Name muss 1 bis 40 Zeichen lang sein.",
   "errors.age": "Das Alter ist eine Zahl von 1 bis 120.",
-  "errors.generic": "Etwas ist schiefgelaufen. Versuch es noch einmal."
+  "errors.generic": "Etwas ist schiefgelaufen. Versuch es noch einmal.",
+  "list.checksHint": "Klickt nach den Gesprächen auf den Status unter einer Kachel, um zu markieren, was sich bestätigt hat.",
+  "check.none": "Nicht geprüft",
+  "check.confirmed": "Bestätigt",
+  "check.rejected": "Nicht bestätigt",
+  "check.progress": "In Gesprächen geprüft: {done} von {total}",
+  "check.toggle": "{label}: {status}. Klicken zum Ändern.",
+  "check.saved": "Status gespeichert",
+  "wizard.crumbFromIdea": "Neue Persona · {startup} · auf Basis der Antworten aus Idea"
 }

@@ -436,5 +436,13 @@
   "b2c/returns/handling/flow.config.columns.product.label": "What the product or the sale has to allow",
   "b2c/returns/handling/flow.config.columns.product.placeholder": "E.g. finding the contact and the purchase number",
   "b2c/returns/handling/flow.config.columns.manual.label": "What you'll do by hand",
-  "b2c/returns/handling/flow.config.columns.manual.placeholder": "Checking, replying, refunding"
+  "b2c/returns/handling/flow.config.columns.manual.placeholder": "Checking, replying, refunding",
+  "general/rozmowy/znajdz-rozmowcow/persony.question": "Look for people similar to your personas. The “Where to find them” tile on the card suggests where to meet them.",
+  "general/rozmowy/znajdz-rozmowcow/persony.help": "Optional step. If you don't have personas yet, you can add them under Customers.",
+  "general/rozmowy/znajdz-rozmowcow/persony.config.confirm_label": "We know who we're looking for",
+  "general/rozmowy/znajdz-rozmowcow/persony.config.label": "Open personas",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.question": "Mark on the persona cards which assumptions were confirmed in the conversations and which weren't.",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.help": "Each tile on the card (goal, frustration, budget…) has a status: confirmed, not confirmed or not checked. Optional step.",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.confirm_label": "Personas are updated",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.label": "Mark on the cards"
 }

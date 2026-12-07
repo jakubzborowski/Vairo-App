@@ -32,6 +32,18 @@
                     "item_max": 200
                   },
                   "shared": "idea.rozmowy.znajdz-rozmowcow.osoby"
+                },
+                {
+                  "key": "persony",
+                  "kind": "action",
+                  "question": "Szukaj osób podobnych do Waszych person. Kafelek „Gdzie szukać” na karcie podpowiada, gdzie je spotkać.",
+                  "help": "Krok nieobowiązkowy. Jeśli nie macie jeszcze person, można je dodać w zakładce Klienci.",
+                  "is_required": false,
+                  "config": {
+                    "href": "/app/personas",
+                    "label": "Otwórz persony",
+                    "confirm_label": "Wiem, kogo szukam"
+                  }
                 }
               ]
             },
@@ -90,6 +102,18 @@
                     "min": 60
                   },
                   "shared": "idea.rozmowy.podsumuj-rozmowy.za-i-przeciw"
+                },
+                {
+                  "key": "persony-sprawdzone",
+                  "kind": "action",
+                  "question": "Zaznacz na kartach person, które założenia potwierdziły się w rozmowach, a które nie.",
+                  "help": "Każdy kafelek na karcie (cel, frustracja, budżet…) ma status: potwierdzone, nie potwierdziło się albo nie sprawdzone. Krok nieobowiązkowy.",
+                  "is_required": false,
+                  "config": {
+                    "href": "/app/personas",
+                    "label": "Zaznacz na kartach",
+                    "confirm_label": "Persony są zaktualizowane"
+                  }
                 }
               ]
             }

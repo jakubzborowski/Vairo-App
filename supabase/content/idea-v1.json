@@ -64,6 +64,18 @@
                   "config": {
                     "min": 30
                   }
+                },
+                {
+                  "key": "persona",
+                  "kind": "action",
+                  "question": "Zrób z tego opisu kartę persony — z imieniem, twarzą i cytatem. Łatwiej potem pamiętać, dla kogo budujecie.",
+                  "help": "Kreator weźmie to, co już tu wpisano. Krok nieobowiązkowy.",
+                  "is_required": false,
+                  "config": {
+                    "href": "/app/personas/new?from=idea",
+                    "label": "Stwórz kartę persony",
+                    "confirm_label": "Persona jest gotowa"
+                  }
                 }
               ]
             },

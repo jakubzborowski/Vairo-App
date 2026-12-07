@@ -104,5 +104,7 @@
   "where.behindWithCurrent": "{count, plural, one {jeden etap za Wami} few {# etapy za Wami} many {# etapów za Wami} other {# etapu za Wami}}, {current}. w toku",
   "where.done": "program domknięty",
   "where.first": "pierwszy etap w toku",
-  "yourRole": "Twoja rola: {role}"
+  "yourRole": "Twoja rola: {role}",
+  "next.personas": "Opiszcie, dla kogo budujecie",
+  "next.personasWhy": "Karta persony z imieniem, twarzą i cytatem pomaga trzymać się jednego klienta — i przyda się przy rozmowach w Preparation."
 }

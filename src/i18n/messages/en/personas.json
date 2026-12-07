@@ -85,5 +85,13 @@
   "errors.onlyManagers": "Only the team's Founder or Admin can add a persona.",
   "errors.name": "The name must be 1 to 40 characters long.",
   "errors.age": "Age must be a number from 1 to 120.",
-  "errors.generic": "Something went wrong. Try again."
+  "errors.generic": "Something went wrong. Try again.",
+  "list.checksHint": "After your conversations, click the status under a tile to mark what was confirmed.",
+  "check.none": "Not checked",
+  "check.confirmed": "Confirmed",
+  "check.rejected": "Not confirmed",
+  "check.progress": "Checked in conversations: {done} of {total}",
+  "check.toggle": "{label}: {status}. Click to change.",
+  "check.saved": "Status saved",
+  "wizard.crumbFromIdea": "New persona · {startup} · based on your Idea answers"
 }

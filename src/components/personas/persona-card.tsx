@@ -3,7 +3,14 @@
 import { useT } from "@/i18n/client";
 import { personaAvatarUri } from "@/lib/persona-avatar";
 import { cn } from "@/lib/utils";
-import { PERSONA_COLOR_VAR, type PersonaDraft } from "@/types/persona";
+import { Check, X } from "lucide-react";
+import {
+  PERSONA_COLOR_VAR,
+  checkProgress,
+  type PersonaCheckKey,
+  type PersonaChecks,
+  type PersonaDraft,
+} from "@/types/persona";
 
 /**
  * Karta persony — ta sama na liście i w podglądzie kreatora, żeby to, co
@@ -16,24 +23,33 @@ export function PersonaCard({
   persona,
   preview = false,
   footer,
+  checks,
+  onCheck,
+  checkPending = false,
 }: {
   persona: PersonaDraft;
   preview?: boolean;
   footer?: React.ReactNode;
+  /** Statusy z rozmów (057). Bez nich karta nie pokazuje nic o sprawdzaniu. */
+  checks?: PersonaChecks;
+  /** Founder/Admin: kliknięcie w status kafelka zmienia go po kolei. */
+  onCheck?: (key: PersonaCheckKey) => void;
+  checkPending?: boolean;
 }) {
   const t = useT("personas");
   const accent = PERSONA_COLOR_VAR[persona.color];
   const name = persona.name.trim() || (preview ? t("card.namePlaceholder") : "");
   const initial = (persona.name.trim().charAt(0) || "?").toUpperCase();
 
-  const tiles = [
-    { key: "goal", label: t("card.goal"), value: persona.goal },
-    { key: "frustration", label: t("card.frustration"), value: persona.frustration },
-    { key: "currentWay", label: t("card.currentWay"), value: persona.currentWay },
-    { key: "objection", label: t("card.objection"), value: persona.objection },
-    { key: "whereToFind", label: t("card.whereToFind"), value: persona.whereToFind },
-    { key: "budget", label: t("card.budget"), value: persona.budget },
+  const tiles: { key: PersonaCheckKey; label: string; value: string | null }[] = [
+    { key: "goal" as const, label: t("card.goal"), value: persona.goal },
+    { key: "frustration" as const, label: t("card.frustration"), value: persona.frustration },
+    { key: "currentWay" as const, label: t("card.currentWay"), value: persona.currentWay },
+    { key: "objection" as const, label: t("card.objection"), value: persona.objection },
+    { key: "whereToFind" as const, label: t("card.whereToFind"), value: persona.whereToFind },
+    { key: "budget" as const, label: t("card.budget"), value: persona.budget },
   ].filter((tile) => preview || tile.value?.trim());
+  const progress = checks ? checkProgress({ ...persona, checks }) : null;
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-[22px] border border-white/[0.07] bg-[var(--surface)] lift-1">
@@ -84,31 +100,104 @@ export function PersonaCard({
           </p>
         ) : null}
 
+        {progress && progress.total > 0 ? (
+          <p className="text-[12.5px] text-[var(--text-subtle)]">
+            {t("check.progress", { done: progress.done, total: progress.total })}
+          </p>
+        ) : null}
+
         {tiles.length > 0 ? (
           <dl className="grid grid-cols-2 gap-2.5">
-            {tiles.map((tile) => (
-              <div
-                key={tile.key}
-                className={cn(
-                  "rounded-xl p-3",
-                  tile.value?.trim()
-                    ? "border border-white/[0.07]"
-                    : "border border-dashed border-white/10"
-                )}
-              >
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-subtle)]">
-                  {tile.label}
-                </dt>
-                <dd className="mt-1 text-[13px] leading-snug text-[var(--text-muted)]">
-                  {tile.value?.trim() || "—"}
-                </dd>
-              </div>
-            ))}
+            {tiles.map((tile) => {
+              const filled = Boolean(tile.value?.trim());
+              const status = checks?.[tile.key];
+              return (
+                <div
+                  key={tile.key}
+                  className={cn(
+                    "flex flex-col rounded-xl p-3",
+                    !filled
+                      ? "border border-dashed border-white/10"
+                      : status === "confirmed"
+                        ? "border border-[var(--success)]/35"
+                        : status === "rejected"
+                          ? "border border-[var(--danger)]/35"
+                          : "border border-white/[0.07]"
+                  )}
+                >
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-subtle)]">
+                    {tile.label}
+                  </dt>
+                  <dd className="mt-1 text-[13px] leading-snug text-[var(--text-muted)]">
+                    {tile.value?.trim() || "—"}
+                  </dd>
+                  {checks && filled ? (
+                    <CheckBadge
+                      status={status}
+                      label={tile.label}
+                      onClick={onCheck ? () => onCheck(tile.key) : undefined}
+                      disabled={checkPending}
+                    />
+                  ) : null}
+                </div>
+              );
+            })}
           </dl>
         ) : null}
 
         {footer ? <div className="mt-auto border-t border-white/[0.06] pt-3.5">{footer}</div> : null}
       </div>
     </article>
+  );
+}
+
+/**
+ * Status założenia na kafelku. Dla Foundera/Admina to przycisk, który przełącza
+ * „nie sprawdzone → potwierdzone → nie potwierdziło się”; dla reszty — napis.
+ * Kolor nigdy nie mówi sam: obok zawsze stoi słowo (docs/design.md).
+ */
+function CheckBadge({
+  status,
+  label,
+  onClick,
+  disabled,
+}: {
+  status: "confirmed" | "rejected" | undefined;
+  label: string;
+  onClick?: () => void;
+  disabled?: boolean;
+}) {
+  const t = useT("personas");
+  const text = status ? t(`check.${status}`) : t("check.none");
+  const content = (
+    <>
+      {status === "confirmed" ? <Check className="size-3.5" aria-hidden="true" /> : null}
+      {status === "rejected" ? <X className="size-3.5" aria-hidden="true" /> : null}
+      {text}
+    </>
+  );
+  const tone =
+    status === "confirmed"
+      ? "text-[var(--success)]"
+      : status === "rejected"
+        ? "text-[var(--danger)]"
+        : "text-[var(--text-subtle)]";
+
+  if (!onClick) {
+    return <span className={cn("mt-2 inline-flex items-center gap-1 text-[12px] font-medium", tone)}>{content}</span>;
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={t("check.toggle", { label, status: text })}
+      className={cn(
+        "mt-2 inline-flex min-h-11 items-center gap-1 self-start rounded-lg text-[12px] font-medium underline decoration-white/20 underline-offset-4 hover:decoration-current disabled:opacity-60 sm:min-h-0",
+        tone
+      )}
+    >
+      {content}
+    </button>
   );
 }

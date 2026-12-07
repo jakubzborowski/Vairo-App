@@ -458,5 +458,9 @@
   "hardware/regulacje/certyfikaty/ograniczenia.question": "Які критичні обмеження вони накладають на продукт?",
   "hardware/regulacje/decyzja.title": "Ухвали рішення про перехід далі",
   "hardware/regulacje/decyzja/podsumowanie.question": "Зістав зібраний попит, думку інженера й оцінки витрат. Чи виправдовує проєкт перехід до детальної специфікації?",
-  "hardware/regulacje/decyzja/podsumowanie.help": "Це момент для чесної відповіді. Залізо пробачає менше, ніж програми, — помилка на цьому етапі коштує місяців і грошей."
+  "hardware/regulacje/decyzja/podsumowanie.help": "Це момент для чесної відповіді. Залізо пробачає менше, ніж програми, — помилка на цьому етапі коштує місяців і грошей.",
+  "general/zdefiniuj-problem/przykladowy-uzytkownik/persona.question": "Зробіть із цього опису картку персони — з ім'ям, обличчям і цитатою. Так легше пам'ятати, для кого ви створюєте продукт.",
+  "general/zdefiniuj-problem/przykladowy-uzytkownik/persona.help": "Майстер візьме те, що вже тут написано. Необов'язковий крок.",
+  "general/zdefiniuj-problem/przykladowy-uzytkownik/persona.config.confirm_label": "Персона готова",
+  "general/zdefiniuj-problem/przykladowy-uzytkownik/persona.config.label": "Створити картку персони"
 }

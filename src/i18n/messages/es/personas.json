@@ -85,5 +85,13 @@
   "errors.onlyManagers": "Solo el Founder o el Admin del equipo pueden añadir una persona.",
   "errors.name": "El nombre debe tener entre 1 y 40 caracteres.",
   "errors.age": "La edad es un número del 1 al 120.",
-  "errors.generic": "Algo ha fallado. Inténtalo de nuevo."
+  "errors.generic": "Algo ha fallado. Inténtalo de nuevo.",
+  "list.checksHint": "Después de las conversaciones, haz clic en el estado bajo una casilla para marcar lo que se confirmó.",
+  "check.none": "Sin comprobar",
+  "check.confirmed": "Confirmado",
+  "check.rejected": "No se confirmó",
+  "check.progress": "Comprobado en conversaciones: {done} de {total}",
+  "check.toggle": "{label}: {status}. Haz clic para cambiar.",
+  "check.saved": "Estado guardado",
+  "wizard.crumbFromIdea": "Nueva persona · {startup} · a partir de las respuestas de Idea"
 }

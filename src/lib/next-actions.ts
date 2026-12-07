@@ -78,6 +78,7 @@ export async function loadNextActions(
     { count: skillCount },
     tree,
     openWork,
+    { count: personaCount, error: personaError },
   ] = await Promise.all([
     canManage
       ? supabase
@@ -117,6 +118,14 @@ export async function loadNextActions(
         })
       : Promise.resolve(null),
     loadOpenWork(supabase, active.id, userId),
+    // Persony (056): podpowiedź tylko w Idei i Preparation, tylko dla tych,
+    // którzy mogą je tworzyć. Bez migracji zapytanie zwraca błąd — wtedy nic.
+    canManage && (current?.key === "idea" || current?.key === "preparation")
+      ? supabase
+          .from("startup_personas")
+          .select("id", { count: "exact", head: true })
+          .eq("startup_id", active.id)
+      : Promise.resolve({ count: null, error: null }),
   ]);
 
   const actions: NextAction[] = [];
@@ -177,6 +186,19 @@ export async function loadNextActions(
         });
       }
     }
+  }
+
+  // 2b. Persony — wcześnie w programie, póki zespół dopiero ustala, dla kogo
+  //     buduje. Liczba z bazy: zero person = podpowiedź, inaczej nic.
+  if (!personaError && personaCount === 0 && actions.length < MAX_ACTIONS) {
+    actions.push({
+      key: "personas",
+      title: t("next.personas"),
+      why: t("next.personasWhy"),
+      href: current?.key === "idea" ? "/app/personas/new?from=idea" : "/app/personas/new",
+      tone: "neutral",
+      meta: t("next.managersMeta"),
+    });
   }
 
   const shownGoalIds = new Set<string>();

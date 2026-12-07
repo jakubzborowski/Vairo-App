@@ -104,5 +104,7 @@
   "where.behindWithCurrent": "{count, plural, one {una etapa completada} other {# etapas completadas}}, la {current}.ª en curso",
   "where.done": "programa completado",
   "where.first": "primera etapa en curso",
-  "yourRole": "Tu rol: {role}"
+  "yourRole": "Tu rol: {role}",
+  "next.personas": "Describid para quién construís",
+  "next.personasWhy": "Una tarjeta de persona con nombre, cara y una frase os mantiene centrados en un cliente, y ayuda en las conversaciones de Preparation."
 }

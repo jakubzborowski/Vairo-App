@@ -85,5 +85,13 @@
   "errors.onlyManagers": "Personę może dodać tylko Founder albo Admin zespołu.",
   "errors.name": "Imię musi mieć od 1 do 40 znaków.",
   "errors.age": "Wiek to liczba od 1 do 120.",
-  "errors.generic": "Coś poszło nie tak. Spróbuj jeszcze raz."
+  "errors.generic": "Coś poszło nie tak. Spróbuj jeszcze raz.",
+  "list.checksHint": "Po rozmowach kliknij status pod kafelkiem, żeby zaznaczyć, co się potwierdziło.",
+  "check.none": "Nie sprawdzone",
+  "check.confirmed": "Potwierdzone",
+  "check.rejected": "Nie potwierdziło się",
+  "check.progress": "Sprawdzone w rozmowach: {done} z {total}",
+  "check.toggle": "{label}: {status}. Kliknij, żeby zmienić.",
+  "check.saved": "Zapisano status",
+  "wizard.crumbFromIdea": "Nowa persona · {startup} · na podstawie odpowiedzi z Idei"
 }

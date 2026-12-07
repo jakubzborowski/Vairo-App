@@ -482,11 +482,15 @@ Migracje w `supabase/migrations/`, odpalane ręcznie w Supabase → SQL Editor,
 | `053_tester_panel` | Panel testowy: `platform_testers` (bez polityk RLS, dopisywanie tylko w SQL), `is_platform_tester()`, `tester_startups()`, `tester_jump_to_stage()` — przeskok etapów w dowolnym startupie |
 | `054_invite_responses_and_names` | Odpowiedź na zaproszenie od zespołu to `invite_accepted` / `invite_declined` (zapraszający dostawał „Jesteś w {team}"), nowa wersja `notify_join_request()`; `my_join_request_parties()` — nazwa i logo zespołu oraz nazwa zapraszającego dla osoby, której prośba dotyczy (RLS odcinał jej embed) |
 | `056_personas` | Klienci: `startup_personas` — karta persony pisana przez zespół (imię, wiek, zajęcie, cytat, cel, frustracja, obecny sposób, obiekcja, gdzie szukać, budżet), awatar jako styl + seed DiceBear (bez plików w Storage), kolor z palety kategorii. RLS: czyta zespół, pisze Founder/Admin; bez widoku `public_*` |
+| `057_persona_checks` | `startup_personas.checks` — co z persony potwierdziło się w rozmowach (`confirmed` / `rejected`, brak klucza = nie sprawdzone); strażnik `persona_checks_valid()`. Karta liczy „X z Y sprawdzone” |
+| `058_content_idea_v1` | treść Idei (generowana): w „Przykładowy użytkownik” nieobowiązkowe pole `action` → `/app/personas/new?from=idea`. 040 zostaje historyczny |
+| `059_content_preparation_v1` | treść Preparation (generowana): w „Porozmawiaj z osobami” dwa nieobowiązkowe pola `action` do person (szukanie rozmówców, zaznaczenie wyników). 041 zostaje historyczny |
+| `060_content_translations` | tłumaczenia treści etapów (generowane) z nowymi polami person — obowiązuje zamiast 052 |
 
 **Schemat bazowy leży POZA `migrations/`.** Tabela `profiles` i onboarding
 powstały przed wprowadzeniem numeracji, więc na świeżej bazie kolejność jest
 taka: `supabase/profiles.sql` → `supabase/fix_ensure_profile.sql` → dopiero
-`migrations/002`…`056`. Zaczęcie od `002` kończy się błędem „relation does not
+`migrations/002`…`060`. Zaczęcie od `002` kończy się błędem „relation does not
 exist", bo ta migracja robi `alter table public.profiles`. Pełna tabela
 kolejności: [supabase/README.md](supabase/README.md).
 
@@ -562,7 +566,7 @@ Cztery tryby (`POST /api/ai/assist`): „Podpowiedz” (szybki model), „Oceń 
 odpowiedź”, „Uporządkuj notatki” (JSON → podgląd → „Wstaw”, nic nie trafia do
 pola bez kliknięcia) i przegląd mentora dla punktu oraz przed decyzją o etapie
 (decyzja zostaje przy zespole). Kontekst: pytanie, podpowiedź i przewodnik
-programu + odpowiedzi zespołu z etapu (`src/lib/ai/context.ts`).
+programu + odpowiedzi zespołu z etapu (`src/lib/ai/context.ts`) + persony zespołu ze statusem z rozmów (`personasForAi()` w `src/lib/personas.ts`; poza trybem „Uporządkuj notatki”). Persony idą jako ZAŁOŻENIA — mentor ma wskazywać sprzeczności, nie traktować ich jak danych.
 
 Bezpieczeństwo i koszty: `ANTHROPIC_API_KEY` tylko na serwerze; bez klucza
 przyciski się nie pokazują (`AiProvider` na stronie etapu). Etap czytany
@@ -570,6 +574,6 @@ klientem zalogowanej osoby — RLS wpuszcza tylko członków teamu. Limity na
 osobę w pamięci instancji (`src/lib/rate-limit.ts`). Modele przez
 `AI_MODEL_FAST` / `AI_MODEL_SMART` (domyślnie `claude-haiku-5-5` /
 `claude-sonnet-5-5`); stała część instrukcji z cache promptów. Śledzenie kosztów
-w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `056`.
+w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `060`.
 
 Ścieżka Partner — dopiero w alfie.

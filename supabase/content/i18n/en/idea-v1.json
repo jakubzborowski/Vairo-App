@@ -458,5 +458,9 @@
   "hardware/regulacje/certyfikaty/ograniczenia.question": "What critical restrictions do they impose on the product?",
   "hardware/regulacje/decyzja.title": "Decide whether to move on",
   "hardware/regulacje/decyzja/podsumowanie.question": "Put together the collected demand, the engineer's opinion and the cost estimates. Does the project justify moving on to a detailed specification?",
-  "hardware/regulacje/decyzja/podsumowanie.help": "This is the moment for an honest answer. Hardware forgives less than software — a mistake at this stage costs months and money."
+  "hardware/regulacje/decyzja/podsumowanie.help": "This is the moment for an honest answer. Hardware forgives less than software — a mistake at this stage costs months and money.",
+  "general/zdefiniuj-problem/przykladowy-uzytkownik/persona.question": "Turn this description into a persona card — with a name, a face and a quote. It's easier to remember who you're building for.",
+  "general/zdefiniuj-problem/przykladowy-uzytkownik/persona.help": "The wizard will use what's already written here. Optional step.",
+  "general/zdefiniuj-problem/przykladowy-uzytkownik/persona.config.confirm_label": "The persona is ready",
+  "general/zdefiniuj-problem/przykladowy-uzytkownik/persona.config.label": "Create a persona card"
 }

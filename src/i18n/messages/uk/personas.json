@@ -85,5 +85,13 @@
   "errors.onlyManagers": "Додати персону може лише Founder або Admin команди.",
   "errors.name": "Ім'я має містити від 1 до 40 символів.",
   "errors.age": "Вік — це число від 1 до 120.",
-  "errors.generic": "Щось пішло не так. Спробуйте ще раз."
+  "errors.generic": "Щось пішло не так. Спробуйте ще раз.",
+  "list.checksHint": "Після розмов натисніть статус під плиткою, щоб позначити, що підтвердилося.",
+  "check.none": "Не перевірено",
+  "check.confirmed": "Підтверджено",
+  "check.rejected": "Не підтвердилося",
+  "check.progress": "Перевірено в розмовах: {done} з {total}",
+  "check.toggle": "{label}: {status}. Натисніть, щоб змінити.",
+  "check.saved": "Статус збережено",
+  "wizard.crumbFromIdea": "Нова персона · {startup} · на основі відповідей з Idea"
 }

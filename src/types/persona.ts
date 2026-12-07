@@ -45,10 +45,46 @@ export type Persona = {
   avatarStyle: PersonaAvatarStyle;
   avatarSeed: string;
   color: PersonaColor;
+  /** Co potwierdziło się w rozmowach (migracja 057). Brak klucza = nie sprawdzone. */
+  checks: PersonaChecks;
 };
 
-/** Szkic w kreatorze — te same pola, bez id. */
-export type PersonaDraft = Omit<Persona, "id">;
+/** Szkic w kreatorze — te same pola, bez id i bez statusów z rozmów. */
+export type PersonaDraft = Omit<Persona, "id" | "checks">;
+
+/**
+ * Założenia na karcie, które da się sprawdzić w rozmowie. Te same klucze co
+ * w `persona_checks_valid()` w migracji 057.
+ */
+export const PERSONA_CHECK_KEYS = [
+  "goal",
+  "frustration",
+  "currentWay",
+  "objection",
+  "whereToFind",
+  "budget",
+] as const;
+export type PersonaCheckKey = (typeof PERSONA_CHECK_KEYS)[number];
+export type PersonaCheckStatus = "confirmed" | "rejected";
+export type PersonaChecks = Partial<Record<PersonaCheckKey, PersonaCheckStatus>>;
+
+export function isPersonaCheckKey(value: unknown): value is PersonaCheckKey {
+  return (PERSONA_CHECK_KEYS as readonly string[]).includes(String(value));
+}
+
+/** Kolejność kliknięć na kafelku: nie sprawdzone → potwierdzone → nie potwierdziło się. */
+export function nextCheckStatus(current: PersonaCheckStatus | undefined): PersonaCheckStatus | null {
+  if (!current) return "confirmed";
+  if (current === "confirmed") return "rejected";
+  return null;
+}
+
+/** Ile wypełnionych założeń ma status — „2 z 5 sprawdzone”. */
+export function checkProgress(persona: Pick<Persona, PersonaCheckKey | "checks">) {
+  const filled = PERSONA_CHECK_KEYS.filter((key) => persona[key]?.trim());
+  const done = filled.filter((key) => persona.checks[key]);
+  return { done: done.length, total: filled.length };
+}
 
 export function isPersonaColor(value: unknown): value is PersonaColor {
   return (PERSONA_COLORS as readonly string[]).includes(String(value));

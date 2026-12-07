@@ -52,11 +52,14 @@ ma. Dlatego `MIGRATION_NUMBER.idea` = `034`: kolejne wygenerowanie Idei
 nadpisuje 034, a 007 zostaje jako historyczny — tak samo jak 022 i 023 przy
 Preparation. Na świeżej bazie biegną oba; 034 usuwa to, czego już nie ma.
 
-**Aktualne numery (od listopada 2026): Ambition `039`, Idea `040`,
-Preparation `041`, Execution `042`, MVP `028`.** Powód: treść przepisana na
+**Aktualne numery (od grudnia 2026): Ambition `039`, Idea `058`,
+Preparation `059`, Execution `042`, MVP `028`, tłumaczenia `060`.**
+Ambition i Execution — powód: treść przepisana na
 formy bezosobowe (bez „pomyślałeś”, „pracujesz sam”). Nowe wygenerowanie
 nadpisuje plik pod aktualnym numerem; zmiana numeru = tylko wtedy, gdy plik
 pod obecnym numerem był już u kogoś odpalony, a treść się zmienia.
+Idea (058) i Preparation (059) dostały nieobowiązkowe pola `action`
+prowadzące do person (056–057); 040 i 041 zostają historyczne.
 
 Warunek z polem `checkmark` zapisujemy jako `"equals": true`, nie `one_of`:
 aplikacja porównuje `one_of` wyłącznie z tekstem, więc zaznaczenie (`true`)
