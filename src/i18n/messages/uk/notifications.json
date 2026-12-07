@@ -52,5 +52,11 @@
   "describe.invite_accepted": "{who} приєднується до {team} — запрошення прийнято",
   "describe.invite_declined": "{who} не приймає запрошення до {team}",
   "live.invite_accepted": "Запрошення прийнято — нова людина в команді",
-  "live.invite_declined": "Запрошення до команди відхилено"
+  "live.invite_declined": "Запрошення до команди відхилено",
+  "live.market_offer_received": "Нова пропозиція на ваше замовлення",
+  "live.market_offer_accepted": "Вашу пропозицію прийнято — можна спілкуватися",
+  "live.market_offer_declined": "Замовлення закрито — обрано іншу пропозицію",
+  "describe.market_offer_received": "Нова пропозиція на замовлення в {team}",
+  "describe.market_offer_accepted": "Вашу пропозицію прийнято — розмова чекає в Повідомленнях",
+  "describe.market_offer_declined": "Цього разу обрано іншу пропозицію або замовлення закрито"
 }

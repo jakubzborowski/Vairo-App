@@ -1,0 +1,107 @@
+import type { MessageKey } from "@/i18n/messages";
+import type { Translate } from "@/i18n/translator";
+
+/**
+ * Marketplace (migracja 055): zlecenia od startupów i oferty specjalistów.
+ *
+ * Stałe i typy leżą tutaj, a nie w `actions.ts` — pliki `"use server"`
+ * eksportują wyłącznie funkcje async.
+ */
+
+/** Kategorie zlecenia — ta sama lista co `market_listing_category_valid`. */
+export const MARKET_CATEGORIES = [
+  "web_apps",
+  "dev_it",
+  "design",
+  "marketing",
+  "multimedia",
+  "legal_finance",
+  "pitch_fundraising",
+  "research",
+  "students",
+] as const;
+
+export type MarketCategory = (typeof MARKET_CATEGORIES)[number];
+
+export function isMarketCategory(value: unknown): value is MarketCategory {
+  return (MARKET_CATEGORIES as readonly string[]).includes(String(value));
+}
+
+export type ListingStatus = "open" | "in_progress" | "closed";
+export type OfferStatus = "pending" | "accepted" | "declined" | "withdrawn";
+
+/** Limity pól — te same co ograniczenia w bazie. */
+export const MARKET_LIMITS = {
+  titleMin: 5,
+  titleMax: 120,
+  descriptionMin: 20,
+  descriptionMax: 4000,
+  offerMax: 2000,
+  daysMax: 365,
+  skillsMax: 8,
+} as const;
+
+/** Wiersz z widoku `public_market_listings` — to, co widzi każdy. */
+export type PublicListing = {
+  id: string;
+  startupId: string;
+  /** null, gdy profil startupu jest ukryty (`is_discoverable = false`). */
+  startupName: string | null;
+  startupLogoUrl: string | null;
+  /** Tylko za zgodą Foundera (`show_stage_publicly`). */
+  stageLabel: string | null;
+  title: string;
+  description: string;
+  category: MarketCategory;
+  budgetMin: number | null;
+  budgetMax: number | null;
+  budgetNegotiable: boolean;
+  dueInDays: number | null;
+  expiresAt: string;
+  createdAt: string;
+  offersCount: number;
+  skills: { id: string; label: string }[];
+};
+
+export type MarketOffer = {
+  id: string;
+  profileId: string;
+  message: string;
+  price: number | null;
+  etaDays: number | null;
+  status: OfferStatus;
+  createdAt: string;
+  /** Nazwa publiczna autora — tylko w widoku zespołu, który dostał ofertę. */
+  authorName: string | null;
+  authorAvatarUrl: string | null;
+};
+
+/** Ile dni zostało do wygaśnięcia — zaokrąglone w górę, nigdy poniżej 0. */
+export function daysLeft(expiresAt: string, now = Date.now()) {
+  const ms = new Date(expiresAt).getTime() - now;
+  return Math.max(0, Math.ceil(ms / 86_400_000));
+}
+
+/** Wyjątki z `market_offer_guard()` i `respond_market_offer()` po ludzku. */
+export function translateMarketError(
+  t: Translate<MessageKey<"market">>,
+  message: string | null | undefined
+) {
+  if (!message) return null;
+  if (message.includes("market_offer_unique")) return t("errors.offerExists");
+  if (message.includes("own_listing")) return t("errors.ownListing");
+  if (message.includes("listing_not_open")) return t("errors.listingClosed");
+  if (message.includes("listing_not_found")) return t("errors.listingMissing");
+  if (message.includes("offer_not_pending")) return t("errors.offerHandled");
+  if (message.includes("offer_not_found")) return t("errors.offerMissing");
+  if (message.includes("not_allowed")) return t("errors.notAllowed");
+  if (
+    message.includes("market_listings") ||
+    message.includes("market_offers") ||
+    message.includes("public_market_listings") ||
+    message.includes("respond_market_offer")
+  ) {
+    return t("errors.migration055");
+  }
+  return null;
+}

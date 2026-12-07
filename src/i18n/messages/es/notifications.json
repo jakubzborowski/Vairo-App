@@ -52,5 +52,11 @@
   "describe.invite_accepted": "{who} ha aceptado la invitación a {team}",
   "describe.invite_declined": "{who} ha rechazado la invitación a {team}",
   "live.invite_accepted": "Invitación aceptada — nueva persona en el equipo",
-  "live.invite_declined": "Invitación al equipo rechazada"
+  "live.invite_declined": "Invitación al equipo rechazada",
+  "live.market_offer_received": "Nueva oferta para vuestro encargo",
+  "live.market_offer_accepted": "Tu oferta fue aceptada — ya podéis hablar",
+  "live.market_offer_declined": "Encargo cerrado — se eligió otra oferta",
+  "describe.market_offer_received": "Nueva oferta para un encargo en {team}",
+  "describe.market_offer_accepted": "Tu oferta fue aceptada — la conversación te espera en Mensajes",
+  "describe.market_offer_declined": "Esta vez se eligió otra oferta o el encargo se cerró"
 }

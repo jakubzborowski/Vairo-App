@@ -52,5 +52,11 @@
   "describe.invite_accepted": "{who} accepted the invitation to {team}",
   "describe.invite_declined": "{who} declined the invitation to {team}",
   "live.invite_accepted": "Invitation accepted — new person on the team",
-  "live.invite_declined": "Team invitation declined"
+  "live.invite_declined": "Team invitation declined",
+  "live.market_offer_received": "New offer on your listing",
+  "live.market_offer_accepted": "Your offer was accepted — you can talk now",
+  "live.market_offer_declined": "Listing closed — another offer was chosen",
+  "describe.market_offer_received": "New offer on a listing in {team}",
+  "describe.market_offer_accepted": "Your offer was accepted — the conversation is waiting in Messages",
+  "describe.market_offer_declined": "Another offer was chosen this time, or the listing was closed"
 }
