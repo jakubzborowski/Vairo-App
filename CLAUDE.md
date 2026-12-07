@@ -255,7 +255,8 @@ src/
       layout.tsx            user + lista teamów + aktywny kontekst (raz dla całości)
       page.tsx              dashboard: pasek etapów + karta bieżącego etapu
       stage/                ekran etapu + akcje zapisu odpowiedzi
-      personas/             Klienci: karty person zespołu, new/ kreator z podglądem karty (awatary DiceBear, CC0)
+      personas/             Klienci: karty person zespołu, new/ kreator z podglądem karty (awatary DiceBear, CC0), [id]/edit/ edycja, simulate/ symulacja rynku
+      pitch/                one-pager i pitch deck z odpowiedzi zespołu (od zamknięcia Idei), druk do PDF
       settings/profile/     edytor profilu osobowego
       startups/new/         kreator zakładania startupu
       team/                 skład, role, otwarte role, zgłoszenia
@@ -488,11 +489,14 @@ Migracje w `supabase/migrations/`, odpalane ręcznie w Supabase → SQL Editor,
 | `058_content_idea_v1` | treść Idei (generowana): w „Przykładowy użytkownik” nieobowiązkowe pole `action` → `/app/personas/new?from=idea`. 040 zostaje historyczny |
 | `059_content_preparation_v1` | treść Preparation (generowana): w „Porozmawiaj z osobami” dwa nieobowiązkowe pola `action` do person (szukanie rozmówców, zaznaczenie wyników). 041 zostaje historyczny |
 | `060_content_translations` | tłumaczenia treści etapów (generowane) z nowymi polami person — obowiązuje zamiast 052 |
+| `061_content_preparation_v1` | treść Preparation (generowana): w „Kto pomoże przy mniejszych zadaniach” nieobowiązkowe pole `action` → `/app/market/new` (zlecenie w marketplace). 059 zostaje historyczny |
+| `062_content_translations` | tłumaczenia treści etapów (generowane) z polem zlecenia — obowiązuje zamiast 060 |
+| `063_market_simulations` | Symulacja rynku: `market_simulations` (opis pomysłu + wynik jsonb). RLS: czyta zespół, uruchamia i kasuje Founder/Admin. Bez widoku `public_*` |
 
 **Schemat bazowy leży POZA `migrations/`.** Tabela `profiles` i onboarding
 powstały przed wprowadzeniem numeracji, więc na świeżej bazie kolejność jest
 taka: `supabase/profiles.sql` → `supabase/fix_ensure_profile.sql` → dopiero
-`migrations/002`…`060`. Zaczęcie od `002` kończy się błędem „relation does not
+`migrations/002`…`063`. Zaczęcie od `002` kończy się błędem „relation does not
 exist", bo ta migracja robi `alter table public.profiles`. Pełna tabela
 kolejności: [supabase/README.md](supabase/README.md).
 
@@ -553,8 +557,9 @@ znów była ostatnia.
 
 CRM · osobny czat zespołowy · finanse · pełny HR · zaawansowana analityka ·
 time tracking · kreator arkuszy · silnik automatyzacji diagramów · webhooki ·
-AI poza mentorem w etapach (patrz niżej — decyzja zespołu po uwagach do
-redesignu). „Współpracownik" w dokumencie **nie** oznacza asystenta AI.
+AI poza mentorem w etapach i symulacją rynku (patrz niżej — decyzje zespołu
+po uwagach do redesignu, symulacja od 12.2026). „Współpracownik" w dokumencie
+**nie** oznacza asystenta AI.
 
 ### Mentor AI w etapach (Claude)
 
@@ -576,6 +581,34 @@ klientem zalogowanej osoby — RLS wpuszcza tylko członków teamu. Limity na
 osobę w pamięci instancji (`src/lib/rate-limit.ts`). Modele przez
 `AI_MODEL_FAST` / `AI_MODEL_SMART` (domyślnie `claude-haiku-5-5` /
 `claude-sonnet-5-5`); stała część instrukcji z cache promptów. Śledzenie kosztów
-w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `060`.
+w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `063`.
+
+### Symulacja rynku na personach (`/app/personas/simulate`)
+
+Druga, świadomie dopuszczona funkcja AI. AI odgrywa wirtualnych klientów na
+podstawie person zespołu i reaguje na opis pomysłu. **To nie jest badanie
+rynku** — ekran mówi to wprost nad wynikiem. Symulacja dobrze pokazuje
+możliwe zastrzeżenia, słabo przewiduje sprzedaż, dlatego kończy się listą
+pytań na PRAWDZIWE rozmowy, a nie oceną pomysłu. Nie wpisuje niczego do
+odpowiedzi w etapach.
+
+`POST /api/ai/simulate`: do 4 person × 5 nastawień (sceptyk, oszczędny,
+zabiegany, przywiązany do starego sposobu, ciekawski — rozdaje je kod, więc
+skład jest powtarzalny), jedno wywołanie szybkiego modelu na kupującego,
+podliczenie w kodzie, podsumowanie mocniejszym modelem (ryzykowne założenia
++ pytania o przeszłość, nie o opinie). Liczby to „X z N wirtualnych
+klientów”, nigdy „% rynku”. Wynik w `market_simulations` (063), ponowne
+otwarcie nic nie kosztuje. Uruchamia Founder/Admin, 5 na dobę na osobę.
+Instrukcje: `src/lib/ai/simulation-prompts.ts`.
+
+### One-pager i pitch deck (`/app/pitch`)
+
+**Bez AI.** Każda linijka to odpowiedź zespołu z etapu (po `answer_key`),
+persona albo członek składu — `src/lib/pitch.ts` mówi, który klucz idzie do
+której sekcji. Pusta odpowiedź = brak sekcji/slajdu i nazwa na liście
+„Jeszcze puste” nad dokumentem. Odblokowuje się po zamknięciu Idei — pitch
+robi się zwykle długo przed MVP. Druk przeglądarki = PDF: one-pager na A4,
+deck po slajdzie 16:9 na stronę (`@page deck`, klasy `.paper`,
+`.print-root`, `.deck-slide` w `globals.css`; powłoka ma `print:hidden`).
 
 Ścieżka Partner — dopiero w alfie.

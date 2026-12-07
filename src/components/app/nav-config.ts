@@ -10,6 +10,7 @@ import {
   LifeBuoy,
   ListTodo,
   Mail,
+  Presentation,
   MessageSquare,
   Settings,
   Store,
@@ -71,6 +72,7 @@ export const navGroups: NavGroup[] = [
       // Persony klientów (migracja 056) — założenia zespołu o tym, dla kogo
       // budują. Obok etapu, bo karty powstają razem z odpowiedziami w Idei.
       { labelKey: "personas", href: "/app/personas", icon: UsersRound },
+      { labelKey: "pitch", href: "/app/pitch", icon: Presentation },
       { labelKey: "team", href: "/app/team", icon: Users },
       // Profil publiczny teamu był dostępny wyłącznie przez przycisk
       // w nagłówku strony Team — czyli trzy kliknięcia do rzeczy, którą

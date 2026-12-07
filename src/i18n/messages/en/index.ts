@@ -16,6 +16,7 @@ import nav from "./nav.json";
 import notifications from "./notifications.json";
 import onboarding from "./onboarding.json";
 import personas from "./personas.json";
+import pitch from "./pitch.json";
 import program from "./program.json";
 import score from "./score.json";
 import simulation from "./simulation.json";
@@ -44,6 +45,7 @@ const messages = {
   "notifications": notifications,
   "onboarding": onboarding,
   "personas": personas,
+  "pitch": pitch,
   "program": program,
   "score": score,
   "simulation": simulation,
