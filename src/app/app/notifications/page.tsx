@@ -4,11 +4,13 @@ import {
   Bell,
   CalendarDays,
   Flag,
+  Handshake,
   ListTodo,
   Mail,
   MailCheck,
   MessageSquare,
   OctagonAlert,
+  Store,
   UserPlus,
   Users,
   type LucideIcon,
@@ -45,6 +47,9 @@ const KIND_ICON: Record<NotificationKind, LucideIcon> = {
   goal_blocked: OctagonAlert,
   goal_due: CalendarDays,
   invite_link_joined: UserPlus,
+  market_offer_received: Store,
+  market_offer_accepted: Handshake,
+  market_offer_declined: Store,
 };
 
 const EMPTY_KINDS = [

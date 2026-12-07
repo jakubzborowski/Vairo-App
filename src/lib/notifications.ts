@@ -30,6 +30,11 @@ export const NOTIFICATION_KINDS = [
   "goal_blocked",
   "goal_due",
   "invite_link_joined",
+  // Marketplace (migracja 055). Zdania nie niosą nazwiska: autor oferty
+  // jest spoza zespołu, a jego nazwa i tak czeka na stronie zlecenia.
+  "market_offer_received",
+  "market_offer_accepted",
+  "market_offer_declined",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

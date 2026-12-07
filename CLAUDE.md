@@ -267,6 +267,7 @@ src/
       social/start/         kreator profilu publicznego (wejście do Social)
       social/invites/       jedna skrzynka: zaczepki i sprawy teamu
       social/messages/      skrzynka i wątki rozmów
+      market/               marketplace: lista zleceń (?category=), [id]/ zlecenie i oferty, new/ kreator
       notifications/        dzwonek: wszystkie zdarzenia w jednym miejscu
       help/                 Pomoc i opinie: zgłoszenie → mail do skrzynki zespołu (Reply-To = autor)
       program/              jak działa Vairo — pięć etapów, z bazy
@@ -481,6 +482,7 @@ Migracje w `supabase/migrations/`, odpalane ręcznie w Supabase → SQL Editor,
 | `052_content_translations` | tłumaczenia treści etapów w EN, DE, UK, ES (generowane) — obowiązuje zamiast 050 |
 | `053_tester_panel` | Panel testowy: `platform_testers` (bez polityk RLS, dopisywanie tylko w SQL), `is_platform_tester()`, `tester_startups()`, `tester_jump_to_stage()` — przeskok etapów w dowolnym startupie |
 | `054_invite_responses_and_names` | Odpowiedź na zaproszenie od zespołu to `invite_accepted` / `invite_declined` (zapraszający dostawał „Jesteś w {team}"), nowa wersja `notify_join_request()`; `my_join_request_parties()` — nazwa i logo zespołu oraz nazwa zapraszającego dla osoby, której prośba dotyczy (RLS odcinał jej embed) |
+| `055_marketplace` | Marketplace: `market_listings` (zlecenie startupu, dodaje Founder/Admin), `market_listing_skills`, `market_offers` (jedna oferta na osobę, trigger `market_offer_guard`: tylko otwarte, nie na zlecenie własnego zespołu), widok `public_market_listings` (otwarte + nazwa z `public_startups` + liczba ofert bez autorów), `respond_market_offer()` (przyjęcie = odmowa pozostałych + rozmowa z wiadomością z oferty), powiadomienia `market_offer_*`. Bez płatności |
 | `056_personas` | Klienci: `startup_personas` — karta persony pisana przez zespół (imię, wiek, zajęcie, cytat, cel, frustracja, obecny sposób, obiekcja, gdzie szukać, budżet), awatar jako styl + seed DiceBear (bez plików w Storage), kolor z palety kategorii. RLS: czyta zespół, pisze Founder/Admin; bez widoku `public_*` |
 | `057_persona_checks` | `startup_personas.checks` — co z persony potwierdziło się w rozmowach (`confirmed` / `rejected`, brak klucza = nie sprawdzone); strażnik `persona_checks_valid()`. Karta liczy „X z Y sprawdzone” |
 | `058_content_idea_v1` | treść Idei (generowana): w „Przykładowy użytkownik” nieobowiązkowe pole `action` → `/app/personas/new?from=idea`. 040 zostaje historyczny |

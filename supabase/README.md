@@ -72,11 +72,12 @@ tabeli. Każdy plik jest idempotentny, więc ponowne odpalenie niczego nie psuje
 | 56 | `migrations/052_content_translations.sql` | tłumaczenia treści etapów (EN/DE/UK/ES), generowane |
 | 57 | `migrations/053_tester_panel.sql` | Panel testowy: lista testerów i przeskok etapów. Tester dopisywany ręcznie: `insert into public.platform_testers (email) values ('ktos@example.com');` |
 | 58 | `migrations/054_invite_responses_and_names.sql` | Powiadomienie o odpowiedzi na zaproszenie zespołu (`invite_accepted` / `invite_declined`) i `my_join_request_parties()` — osoba zaproszona widzi nazwę zespołu i zapraszającego |
-| 59 | `migrations/056_personas.sql` | Klienci: persony zespołu (`startup_personas`), RLS jak etapy — czyta zespół, pisze Founder/Admin. Numer 055 zajmuje marketplace (`feature/marketplace`) — obie są niezależne |
-| 60 | `migrations/057_persona_checks.sql` | statusy założeń persony po rozmowach (`checks`) |
-| 61 | `migrations/058_content_idea_v1.sql` | treść Idei z polem do kreatora person (040 historyczny) |
-| 62 | `migrations/059_content_preparation_v1.sql` | treść Preparation z polami do person (041 historyczny) |
-| 63 | `migrations/060_content_translations.sql` | tłumaczenia treści etapów — obowiązuje zamiast 052 |
+| 59 | `migrations/055_marketplace.sql` | Marketplace: zlecenia startupów, oferty specjalistów, widok `public_market_listings`, `respond_market_offer()`, powiadomienia `market_offer_*` |
+| 60 | `migrations/056_personas.sql` | Klienci: persony zespołu (`startup_personas`), RLS jak etapy — czyta zespół, pisze Founder/Admin. |
+| 61 | `migrations/057_persona_checks.sql` | statusy założeń persony po rozmowach (`checks`) |
+| 62 | `migrations/058_content_idea_v1.sql` | treść Idei z polem do kreatora person (040 historyczny) |
+| 63 | `migrations/059_content_preparation_v1.sql` | treść Preparation z polami do person (041 historyczny) |
+| 64 | `migrations/060_content_translations.sql` | tłumaczenia treści etapów — obowiązuje zamiast 052 |
 
 > `060_content_translations.sql` ma ~1,6 MB — SQL Editor go nie przyjmie. Na bazie, na której wcześniej odpalono 052, wystarczy `supabase/060_SKROT_tlumaczenia_person.sql` (trzy nowe tłumaczenia). Na świeżej bazie pełny plik przez `psql`. Kopiując migracje w PowerShellu, zawsze `Get-Content … -Raw -Encoding UTF8` — bez tego polskie znaki psują się w bazie.
 

@@ -52,5 +52,11 @@
   "describe.invite_accepted": "{who} dołącza do {team} — zaproszenie przyjęte",
   "describe.invite_declined": "{who} nie przyjmuje zaproszenia do {team}",
   "live.invite_accepted": "Zaproszenie przyjęte — nowa osoba w zespole",
-  "live.invite_declined": "Zaproszenie do zespołu odrzucone"
+  "live.invite_declined": "Zaproszenie do zespołu odrzucone",
+  "live.market_offer_received": "Nowa oferta na Wasze zlecenie",
+  "live.market_offer_accepted": "Twoja oferta przyjęta — możecie rozmawiać",
+  "live.market_offer_declined": "Zlecenie zamknięte — wybrano inną ofertę",
+  "describe.market_offer_received": "Nowa oferta na zlecenie w {team}",
+  "describe.market_offer_accepted": "Twoja oferta została przyjęta — rozmowa czeka w Wiadomościach",
+  "describe.market_offer_declined": "Tym razem wybrano inną ofertę albo zlecenie zostało zamknięte"
 }

@@ -12,6 +12,7 @@ import {
   Mail,
   MessageSquare,
   Settings,
+  Store,
   Route,
   Globe,
   Trophy,
@@ -127,6 +128,14 @@ export const navGroups: NavGroup[] = [
         labelKey: "findPeople",
         href: "/app/social/people",
         icon: Users,
+      },
+      {
+        // Zlecenia od startupów i oferty specjalistów (migracja 055).
+        // Obok talii, bo to ta sama warstwa — „znajdź kogoś do pracy” —
+        // tylko do jednej konkretnej rzeczy zamiast do zespołu.
+        labelKey: "market",
+        href: "/app/market",
+        icon: Store,
       },
       {
         labelKey: "messages",

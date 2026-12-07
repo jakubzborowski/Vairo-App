@@ -215,6 +215,39 @@ odpowiedź" — dla wysyłającego to pierwsza wiadomość do kogoś. W Zaprosze
 
 ---
 
+## Marketplace — zlecenia od startupów (migracja 055)
+
+Trzecia droga obok dwóch talii: zespół nie szuka kogoś **do zespołu**, tylko
+**do jednej konkretnej pracy** (strona, prototyp, umowa, badania).
+Founder albo Admin dodaje zlecenie kreatorem (`/app/market/new`), każdy
+zalogowany przegląda listę (`/app/market`, kategoria w adresie:
+`?category=design`) i składa ofertę na stronie zlecenia.
+
+**Pętla jak przy zaczepkach: oferta → przyjęcie → rozmowa.** Rozmowa powstaje
+dopiero w `respond_market_offer()`, w jednej transakcji z przeniesieniem
+wiadomości z oferty i odmową dla pozostałych. Skrzynka nie zapełnia się
+ofertami, na które nikt nie odpowiedział.
+
+**Granice prywatności:**
+
+| Dane | Kto widzi |
+|---|---|
+| tytuł, opis, budżet, kategoria zlecenia | wszyscy — founder pisze je świadomie dla obcych (kreator mówi to wprost przy opisie) |
+| nazwa i logo startupu przy zleceniu | tylko przez `public_startups` — ukryty startup pokazuje się jako „Startup” |
+| etap startupu przy zleceniu | tylko za zgodą (`show_stage_publicly`) |
+| treść i cena oferty | jej autor + Founder/Admin startupu |
+| liczba ofert | wszyscy (widok liczy, nie pokazuje autorów) |
+| zamknięte zlecenie | tylko zespół |
+
+**Bez płatności i bez „bezpiecznej płatności” w UI.** Vairo nie pośredniczy
+w pieniądzach i kreator mówi to jednym zdaniem przy budżecie. Pasek
+„depozyt” albo „płatność chroniona” wróci dopiero razem z działającą
+integracją płatności — wcześniej byłby fake UI.
+
+**Przyjęty wykonawca NIE dostaje roli Member.** Członkostwo dałoby mu wgląd
+w cały workspace, łącznie z `idea_description`. Współpraca toczy się
+w rozmowie; ewentualny dostęp do jednego zadania to osobna decyzja.
+
 ## Nawigacja — w menu jest tylko to, co działa
 
 Żadnej pozycji wyszarzonej, żadnego „wkrótce", żadnego linku do ekranu
