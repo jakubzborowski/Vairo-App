@@ -22,6 +22,7 @@ import {
   UsersRound,
   Waypoints,
   type LucideIcon,
+  Briefcase,
 } from "lucide-react";
 import type { MessageKey } from "@/i18n/messages";
 
@@ -125,6 +126,14 @@ export const navGroups: NavGroup[] = [
         labelKey: "findProject",
         href: "/app/social/teams",
         icon: Compass,
+      },
+      {
+        // Tablica ról (067): wszystkie otwarte role w jednym miejscu, trzy
+        // widoki do wyboru. Obok „Szukam projektu”, bo to ta sama potrzeba
+        // od strony konkretnej pracy zamiast całego zespołu.
+        labelKey: "roles",
+        href: "/app/social/roles",
+        icon: Briefcase,
       },
       {
         labelKey: "findPeople",

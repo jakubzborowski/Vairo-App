@@ -218,6 +218,11 @@ Trzy rzeczy z tej warstwy wiążą wszędzie, więc stoją tutaj:
 - **Publiczne jest to, co człowiek napisał dla obcych; prywatne jest to, co
   system o nim policzył.** Wyliczony etap walidacji wychodzi na zewnątrz
   wyłącznie za zgodą (`show_stage_publicly`, migracja 016).
+- **Tablica ról (`/app/social/roles`) to te same dane w trzech widokach**
+  (Lista, Półki, Talia), wybór zostaje w przeglądarce. Kolejność zawsze od
+  najnowszych; filtry („Pasuje do moich umiejętności”, obszar, czas, zadanie
+  próbne) włącza człowiek. Płatne wyróżnienie roli z mockupu NIE jest
+  wdrożone — wymaga płatności i świadomej zmiany zasady niżej.
 - **Nie budujemy algorytmu rekomendacji.** Karta nazywa pokrycie, które i tak
   jest w danych. Nie liczymy wyniku, nie sortujemy „od najlepszych", nikogo
   nie ukrywamy — wymyślony powód to fake UI.
@@ -263,6 +268,7 @@ src/
       team/profile/         profil publiczny teamu (to, co widzą obcy)
       social/people/        talia „szukam ludzi" (+ [id]/ profil osoby)
       social/teams/         talia „szukam projektu" (+ [id]/ profil teamu)
+      social/roles/         Tablica ról: otwarte role wszystkich startupów, widoki Lista / Półki / Talia do wyboru (067)
       social/discover/      stary adres — tylko przekierowanie
       social/me/            podgląd własnej karty + ustawienia widoczności
       social/start/         kreator profilu publicznego (wejście do Social)
@@ -495,11 +501,12 @@ Migracje w `supabase/migrations/`, odpalane ręcznie w Supabase → SQL Editor,
 | `064_market_delivery_reviews` | Marketplace — realizacja i opinie (wzór Useme/Fiverr, bez płatności): statusy `delivered` / `completed`, `deliver_market_work()` (tylko wykonawca), `respond_market_delivery()` (akceptacja albo poprawki, Founder/Admin), strażnik `market_work_guard` (status realizacji zmieniają wyłącznie te funkcje), `market_reviews` + `leave_market_review()` (raz na stronę, 1–5), widok `public_market_reviews` — opinie ślepe: widać je, gdy obie strony wystawiły albo minęło 14 dni. Wykonawca widzi zlecenie przez `is_market_contractor()`. Lista rodzajów powiadomień = 055 + `market_work_*`, `market_review_received` |
 | `065_content_idea_v1` | treść Idei (generowana): przyciski „Zacznij od” (`config.starters`) w 6 polach tekstowych punktu „Zdefiniuj problem” — pilot nowej formy etapów; pytania i `answer_key` bez zmian. 058 zostaje historyczny |
 | `066_content_translations` | tłumaczenia treści etapów (generowane) z przyciskami „Zacznij od” — obowiązuje zamiast 062. Skrót: `supabase/066_SKROT_tlumaczenia_zacznij_od.sql` |
+| `067_role_board` | Tablica ról: `startup_open_roles` + `area` (tech/design/marketing/sales/product/other), `trial_task`, `trial_hours` (zadanie próbne); widok `public_open_roles` (otwarte role z widocznych, aktywnych startupów — przez `public_startups`, etap za zgodą); `open_role_marks` (zapisane/pominięte, tylko właściciel). Zgłoszenie = `startup_join_requests` z „Dlaczego Ty?” |
 
 **Schemat bazowy leży POZA `migrations/`.** Tabela `profiles` i onboarding
 powstały przed wprowadzeniem numeracji, więc na świeżej bazie kolejność jest
 taka: `supabase/profiles.sql` → `supabase/fix_ensure_profile.sql` → dopiero
-`migrations/002`…`066`. Zaczęcie od `002` kończy się błędem „relation does not
+`migrations/002`…`067`. Zaczęcie od `002` kończy się błędem „relation does not
 exist", bo ta migracja robi `alter table public.profiles`. Pełna tabela
 kolejności: [supabase/README.md](supabase/README.md).
 
@@ -584,7 +591,7 @@ klientem zalogowanej osoby — RLS wpuszcza tylko członków teamu. Limity na
 osobę w pamięci instancji (`src/lib/rate-limit.ts`). Modele przez
 `AI_MODEL_FAST` / `AI_MODEL_SMART` (domyślnie `claude-haiku-5-5` /
 `claude-sonnet-5-5`); stała część instrukcji z cache promptów. Śledzenie kosztów
-w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `066`.
+w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `067`.
 
 ### Symulacja rynku na personach (`/app/personas/simulate`)
 

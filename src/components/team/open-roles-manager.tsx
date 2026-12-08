@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { ROLE_AREAS, ROLE_LIMITS } from "@/types/roles";
+import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Pencil, Plus, Trash2, UserPlus } from "lucide-react";
 import {
@@ -35,6 +37,9 @@ type Draft = {
   hours: string;
   description: string;
   skillIds: string[];
+  area: string;
+  trialTask: string;
+  trialHours: string;
 };
 
 const EMPTY: Draft = {
@@ -43,6 +48,9 @@ const EMPTY: Draft = {
   hours: "",
   description: "",
   skillIds: [],
+  area: "",
+  trialTask: "",
+  trialHours: "",
 };
 
 /**
@@ -70,6 +78,7 @@ export function OpenRolesManager({
   skillCatalogue,
 }: Props) {
   const t = useT("team");
+  const tr = useT("roles");
   const tl = useT("labels");
   const tc = useT("common");
   const router = useRouter();
@@ -101,6 +110,9 @@ export function OpenRolesManager({
       description: draft.description,
       weeklyHours: draft.hours.trim() ? Number(draft.hours) : null,
       skillIds: draft.skillIds,
+      area: draft.area || null,
+      trialTask: draft.trialTask,
+      trialHours: draft.trialHours.trim() ? Number(draft.trialHours) : null,
     };
     run(
       () =>
@@ -212,6 +224,9 @@ export function OpenRolesManager({
                             hours: role.weeklyHours ? String(role.weeklyHours) : "",
                             description: role.description ?? "",
                             skillIds: role.skills.map((skill) => skill.id),
+                            area: role.area ?? "",
+                            trialTask: role.trialTask ?? "",
+                            trialHours: role.trialHours ? String(role.trialHours) : "",
                           });
                           close();
                         }}
@@ -319,6 +334,32 @@ export function OpenRolesManager({
             )}
           </Field>
 
+          {/* Obszar (067) — po nim filtruje i grupuje Tablica ról. */}
+          <div>
+            <p className="mb-2 text-[13px] font-medium text-[var(--text-muted)]">
+              {tr("editor.area")}
+              <span className="ml-2 font-normal text-[var(--text-subtle)]">{t("roles.optional")}</span>
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {ROLE_AREAS.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={draft.area === key}
+                  onClick={() => setDraft({ ...draft, area: draft.area === key ? "" : key })}
+                  className={cn(
+                    "min-h-9 rounded-full px-3 text-[13px] ring-1 ring-inset",
+                    draft.area === key
+                      ? "bg-[var(--surface-2)] text-white ring-white/25"
+                      : "text-[var(--text-muted)] ring-white/10 hover:text-white"
+                  )}
+                >
+                  {tr(`area.${key}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Jedyne pole roli, które da się porównać maszynowo — i dlatego
               jedyne, dzięki któremu Odkrywaj potrafi powiedzieć komuś wprost,
               że ta rola pyta o to, co on ma w profilu. */}
@@ -355,6 +396,38 @@ export function OpenRolesManager({
               />
             )}
           </Field>
+
+          {/* Zadanie próbne (067) — mała część pracy na start. */}
+          <Field
+            label={tr("editor.trial")}
+            hint={tr("editor.trialHint")}
+            counter={{ value: draft.trialTask.length, max: ROLE_LIMITS.trialMax }}
+          >
+            {({ id }) => (
+              <Textarea
+                id={id}
+                value={draft.trialTask}
+                onChange={(event) => setDraft({ ...draft, trialTask: event.target.value })}
+                rows={2}
+                maxLength={ROLE_LIMITS.trialMax}
+                placeholder={tr("editor.trialPlaceholder")}
+              />
+            )}
+          </Field>
+          {draft.trialTask.trim() ? (
+            <Field label={tr("editor.trialHours")} hint={t("roles.optional")}>
+              {({ id }) => (
+                <Input
+                  id={id}
+                  type="number"
+                  min={1}
+                  max={ROLE_LIMITS.trialHoursMax}
+                  value={draft.trialHours}
+                  onChange={(event) => setDraft({ ...draft, trialHours: event.target.value })}
+                />
+              )}
+            </Field>
+          ) : null}
 
           {error ? (
             <p className="rounded-lg border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-3 py-2 text-[13px] text-[var(--danger)]">
