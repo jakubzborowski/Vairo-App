@@ -289,6 +289,7 @@ src/
       calendar/             terminy celów i zadań
       docs/ files/          wspólne notatki i biblioteka plików (od Preparation)
     onboarding/             ścieżka: path → name → idea → categories
+    stats/                  Panel wyników na subdomenie stats.… (proxy.ts przepisuje „/” → /stats i nie wpuszcza tam reszty aplikacji); dostęp: metrics_viewers
   components/
     app/                    powłoka aplikacji: sidebar, switcher, profil
     stage/                  silnik etapów: listy, modal, 14 typów pól, odczyt
@@ -505,11 +506,12 @@ Migracje w `supabase/migrations/`, odpalane ręcznie w Supabase → SQL Editor,
 | `066_content_translations` | tłumaczenia treści etapów (generowane) z przyciskami „Zacznij od” — obowiązuje zamiast 062. Skrót: `supabase/066_SKROT_tlumaczenia_zacznij_od.sql` |
 | `067_role_board` | Tablica ról: `startup_open_roles` + `area` (tech/design/marketing/sales/product/other), `trial_task`, `trial_hours` (zadanie próbne); widok `public_open_roles` (otwarte role z widocznych, aktywnych startupów — przez `public_startups`, etap za zgodą); `open_role_marks` (zapisane/pominięte, tylko właściciel). Zgłoszenie = `startup_join_requests` z „Dlaczego Ty?” |
 | `068_market_safety` | Ochrona przed nadużyciami: auto-akceptacja oddanej pracy po 7 dniach (`auto_accept_market_deliveries()`, pg_cron jeśli włączony + wołana przy wejściu na Marketplace), limit poprawek (`revisions_allowed`/`revisions_used`, nowa `respond_market_delivery()`), „Bez wynagrodzenia” (`is_unpaid` w `public_market_listings`), zadanie próbne domyślnie płatne (`trial_paid`, bezpłatne ≤ 4 h), oferta ≥ 40 znaków i limit 10/30 na dobę (nowa `market_offer_guard()`), „Zgłoś” (`content_reports`, 20/dobę) + kolejka i blokada w Panelu testowym (`tester_reports()`, `tester_resolve_report()`, `tester_set_market_ban()`, `market_bans`). Ostatnia definicja `market_work_guard`, `respond_market_delivery`, `market_offer_guard`, `public_market_listings`, `public_open_roles` |
+| `069_metrics_panel` | Panel wyników (`stats.vairo-network.com`): `metrics_viewers` (e-maile, dopisywanie tylko w SQL), `is_metrics_viewer()` (viewer albo tester), `metrics_overview()` — WYŁĄCZNIE agregaty (konta, lejek, tygodnie, retencja kohort, etapy, Social, Marketplace), bez nazw, e-maili i treści |
 
 **Schemat bazowy leży POZA `migrations/`.** Tabela `profiles` i onboarding
 powstały przed wprowadzeniem numeracji, więc na świeżej bazie kolejność jest
 taka: `supabase/profiles.sql` → `supabase/fix_ensure_profile.sql` → dopiero
-`migrations/002`…`068`. Zaczęcie od `002` kończy się błędem „relation does not
+`migrations/002`…`069`. Zaczęcie od `002` kończy się błędem „relation does not
 exist", bo ta migracja robi `alter table public.profiles`. Pełna tabela
 kolejności: [supabase/README.md](supabase/README.md).
 
@@ -594,7 +596,7 @@ klientem zalogowanej osoby — RLS wpuszcza tylko członków teamu. Limity na
 osobę w pamięci instancji (`src/lib/rate-limit.ts`). Modele przez
 `AI_MODEL_FAST` / `AI_MODEL_SMART` (domyślnie `claude-haiku-5-5` /
 `claude-sonnet-5-5`); stała część instrukcji z cache promptów. Śledzenie kosztów
-w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `068`.
+w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `069`.
 
 ### Symulacja rynku na personach (`/app/personas/simulate`)
 

@@ -56,3 +56,14 @@ Odsłony stron liczy sam PostHog (`$pageview`, bez autocapture i nagrań).
    `offer_accepted` → `work_delivered` → `work_accepted` → `review_left`.
 4. **Tablica ról** (Trends): `role_created` vs `role_application_sent`
    tygodniowo — czy jest podaż i popyt.
+
+## Panel wyników (`stats.vairo-network.com`, migracja 069)
+
+Dla wspólników bez konta w PostHogu. Liczby z bazy, nie z PostHoga — więc
+bez odsłon, za to odporne na blokery. `metrics_overview()` oddaje wyłącznie
+sumy; nowa liczba w panelu = nowe pole w tej funkcji, nigdy zapytanie o
+pojedyncze osoby. „Aktywny” = ślad w bazie (odpowiedź, wiadomość, oferta,
+zlecenie, zgłoszenie). Dostęp: `insert into public.metrics_viewers (email)
+values ('…');` w SQL Editorze. Subdomena to ten sam projekt na Vercelu —
+`src/proxy.ts` przepisuje `/` na `/stats` i odsyła resztę ścieżek na `/`.
+Sesja jest per host, więc na subdomenie loguje się osobno.

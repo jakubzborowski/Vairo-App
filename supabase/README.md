@@ -86,6 +86,7 @@ tabeli. Każdy plik jest idempotentny, więc ponowne odpalenie niczego nie psuje
 | 70 | `migrations/066_content_translations.sql` | tłumaczenia treści etapów — obowiązuje zamiast 062 (na bazie po 062: skrót `066_SKROT_tlumaczenia_zacznij_od.sql`) |
 | 71 | `migrations/067_role_board.sql` | Tablica ról: obszar i zadanie próbne przy roli, widok `public_open_roles`, zapisane/pominięte |
 | 72 | `migrations/068_market_safety.sql` | Ochrona przed nadużyciami w Marketplace i Tablicy ról: auto-akceptacja, limit poprawek, „Bez wynagrodzenia”, limity ofert, zgłoszenia i blokady. pg_cron nieobowiązkowy |
+| 73 | `migrations/069_metrics_panel.sql` | Panel wyników: `metrics_viewers`, `metrics_overview()` (same agregaty) |
 
 > `060_content_translations.sql` ma ~1,6 MB — SQL Editor go nie przyjmie. Na bazie, na której wcześniej odpalono 052, wystarczy `supabase/060_SKROT_tlumaczenia_person.sql` (trzy nowe tłumaczenia). Tak samo 062: po 060 wystarczy `supabase/062_SKROT_tlumaczenie_zlecenia.sql`. Na świeżej bazie pełne pliki przez `psql`. Kopiując migracje w PowerShellu, zawsze `Get-Content … -Raw -Encoding UTF8` — bez tego polskie znaki psują się w bazie.
 
