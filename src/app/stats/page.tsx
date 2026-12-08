@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { isStatsHost, loadMetrics, type MetricsOverview } from "@/lib/metrics";
+import { loadPosthogStats, type PosthogOverview, type Ranked } from "@/lib/posthog-stats";
 import { getLocale, getT } from "@/i18n/server";
 import { LOCALE_TAGS } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
@@ -13,8 +14,10 @@ export async function generateMetadata() {
 export const dynamic = "force-dynamic";
 
 /**
- * Panel wyników (069) — stats.vairo-network.com. Same agregaty z bazy
- * (metrics_overview), dostęp: metrics_viewers albo tester platformy.
+ * Panel wyników (069) — stats.vairo-network.com. Najpierw ruch z PostHoga
+ * (posthog-stats.ts, klucz tylko na serwerze), pod nim agregaty z bazy
+ * (metrics_overview). Dostęp: metrics_viewers albo tester platformy —
+ * sprawdzany przez bazę, zanim cokolwiek pójdzie do PostHoga.
  * Celowo poza /app: bez menu aplikacji, bez danych zespołów.
  */
 export default async function StatsPage() {
@@ -36,6 +39,7 @@ export default async function StatsPage() {
     );
   }
 
+  const posthog = await loadPosthogStats();
   const nf = new Intl.NumberFormat(LOCALE_TAGS[locale]);
   const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : "—");
 
@@ -53,6 +57,17 @@ export default async function StatsPage() {
           })}
         </p>
       </header>
+
+      <SectionHeading title={t("ph.section")} subtitle={t("ph.sectionSubtitle")} />
+      {posthog.state === "ok" ? (
+        <PosthogBlock data={posthog.data} locale={locale} nf={nf} t={t} />
+      ) : (
+        <p className="rounded-2xl border border-white/[0.07] bg-[var(--surface)] px-5 py-4 text-[13.5px] text-[var(--text-muted)]">
+          {posthog.state === "missing" ? t("ph.missing") : t("ph.error")}
+        </p>
+      )}
+
+      <SectionHeading title={t("db.section")} subtitle={t("db.sectionSubtitle")} />
 
       {/* Kafelki — pojedyncze liczby to nie wykres */}
       <section aria-label={t("totals.label")} className="grid grid-cols-2 gap-3 md:grid-cols-5">
@@ -256,5 +271,141 @@ function WeeklyBars({
       </div>
       <p className="mt-2 text-[12px] text-[var(--text-subtle)]">{labels.legend}</p>
     </div>
+  );
+}
+
+type T = Awaited<ReturnType<typeof getT<"stats">>>;
+
+function SectionHeading({ title, subtitle }: { title: string; subtitle: string }) {
+  return (
+    <div className="-mb-4 border-t border-white/[0.08] pt-6">
+      <h2 className="font-heading text-[20px] font-semibold text-white">{title}</h2>
+      <p className="mt-1 text-[13px] text-[var(--text-muted)]">{subtitle}</p>
+    </div>
+  );
+}
+
+function PosthogBlock({
+  data,
+  locale,
+  nf,
+  t,
+}: {
+  data: PosthogOverview;
+  locale: Parameters<typeof formatDate>[0];
+  nf: Intl.NumberFormat;
+  t: T;
+}) {
+  const max = Math.max(1, ...data.weekly.map((w) => w.visitors));
+  const sourceLabel = (label: string) => (label === "$direct" ? t("ph.direct") : label);
+  const deviceLabel = (label: string) => t.maybe(`ph.device.${label}`, label === "?" ? t("ph.unknown") : label);
+  return (
+    <>
+      <section aria-label={t("ph.section")} className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <Tile label={t("ph.visitors")} value={nf.format(data.visitors7)} note={t("ph.last30", { value: nf.format(data.visitors30) })} />
+        <Tile label={t("ph.sessions")} value={nf.format(data.sessions7)} note={t("ph.last30", { value: nf.format(data.sessions30) })} />
+        <Tile label={t("ph.pageviews")} value={nf.format(data.pageviews7)} note={t("ph.last30", { value: nf.format(data.pageviews30) })} />
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-2">
+        <Panel title={t("ph.weekly")} subtitle={t("ph.weeklySubtitle")}>
+          <div className="flex h-[160px] items-end gap-2" role="list" aria-label={t("ph.weekly")}>
+            {data.weekly.map((w) => {
+              const date = formatDate(locale, w.week, { day: "numeric", month: "short" });
+              return (
+                <div
+                  key={w.week}
+                  role="listitem"
+                  className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
+                  title={t("ph.weeklyTip", { date, visitors: w.visitors, pageviews: w.pageviews })}
+                >
+                  <span className="text-[11.5px] text-[var(--text-muted)]">{w.visitors}</span>
+                  <div
+                    className="w-full max-w-[34px] rounded-t-[4px] bg-[var(--cat-b2b)]"
+                    style={{ height: `${Math.max(2, (w.visitors / max) * 120)}px` }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-2 flex gap-2 border-t border-white/[0.08] pt-2">
+            {data.weekly.map((w) => (
+              <div key={w.week} className="min-w-0 flex-1 text-center text-[11px] text-[var(--text-subtle)]">
+                {formatDate(locale, w.week, { day: "numeric", month: "short" })}
+              </div>
+            ))}
+          </div>
+        </Panel>
+        <Panel title={t("ph.sources")} subtitle={t("ph.sourcesSubtitle")}>
+          <RankedBars rows={data.sources.map((r) => ({ ...r, label: sourceLabel(r.label) }))} nf={nf} empty={t("ph.empty")} />
+        </Panel>
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <Panel title={t("ph.pages")} subtitle={t("ph.pagesSubtitle")}>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[420px] text-left text-[13.5px]">
+                <thead className="text-[12px] text-[var(--text-subtle)]">
+                  <tr>
+                    <th className="py-2 pr-4 font-medium">{t("ph.page")}</th>
+                    <th className="py-2 pr-4 text-right font-medium">{t("ph.views")}</th>
+                    <th className="py-2 text-right font-medium">{t("ph.people")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.pages.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="py-3 text-[var(--text-subtle)]">{t("ph.empty")}</td>
+                    </tr>
+                  ) : (
+                    data.pages.map((row) => (
+                      <tr key={row.path} className="border-t border-white/[0.06]">
+                        <td className="max-w-[360px] truncate py-2 pr-4 font-mono text-[12.5px] text-white">{row.path}</td>
+                        <td className="py-2 pr-4 text-right text-white">{nf.format(row.views)}</td>
+                        <td className="py-2 text-right text-[var(--text-muted)]">{nf.format(row.visitors)}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        </div>
+        <div className="flex flex-col gap-6">
+          <Panel title={t("ph.devices")}>
+            <RankedBars rows={data.devices.map((r) => ({ ...r, label: deviceLabel(r.label) }))} nf={nf} empty={t("ph.empty")} />
+          </Panel>
+          <Panel title={t("ph.countries")}>
+            <RankedBars
+              rows={data.countries.map((r) => ({ ...r, label: r.label === "?" ? t("ph.unknown") : r.label }))}
+              nf={nf}
+              empty={t("ph.empty")}
+            />
+          </Panel>
+        </div>
+      </section>
+    </>
+  );
+}
+
+/** Ranking — jeden kolor, etykieta i liczba tekstem, pasek tylko pokazuje proporcję. */
+function RankedBars({ rows, nf, empty }: { rows: Ranked[]; nf: Intl.NumberFormat; empty: string }) {
+  if (rows.length === 0) return <p className="text-[13.5px] text-[var(--text-subtle)]">{empty}</p>;
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return (
+    <ul className="flex flex-col gap-2.5">
+      {rows.map((row) => (
+        <li key={row.label}>
+          <div className="flex items-baseline justify-between gap-3 text-[13.5px]">
+            <span className="min-w-0 truncate text-[var(--text-muted)]">{row.label}</span>
+            <span className="font-semibold text-white">{nf.format(row.value)}</span>
+          </div>
+          <div className="mt-1 h-2 rounded-full bg-white/[0.06]" aria-hidden="true">
+            <div className="h-2 rounded-full bg-[var(--cat-b2b)]" style={{ width: `${Math.max(2, (row.value / max) * 100)}%` }} />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
