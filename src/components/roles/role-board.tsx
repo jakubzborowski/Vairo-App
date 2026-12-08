@@ -24,6 +24,15 @@ import {
 } from "@/types/roles";
 
 type Hours = "all" | "lo" | "mid" | "hi";
+
+/**
+ * Zapis wyboru widoku do ciasteczka (rok ważności) — serwer odczyta go przy
+ * następnym wejściu. Poza komponentem: reguła react-hooks/immutability nie
+ * pozwala zmieniać `document` w ciele komponentu.
+ */
+function rememberView(view: RoleBoardView) {
+  document.cookie = `${ROLE_VIEW_COOKIE}=${view}; path=/; max-age=31536000; samesite=lax`;
+}
 const VIEW_ICON = { list: LayoutList, shelves: Rows3, deck: Layers } as const;
 
 /** Kolor obszaru = znacznik (kreska), nigdy tekst ani przycisk — docs/design.md. */
@@ -77,8 +86,7 @@ export function RoleBoard({
 
   const pickView = (next: RoleBoardView) => {
     setView(next);
-    // Rok ważności; serwer odczyta wybór przy następnym wejściu.
-    document.cookie = `${ROLE_VIEW_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+    rememberView(next);
   };
 
   const mine = useMemo(() => new Set(mySkills.map((s) => s.toLowerCase())), [mySkills]);
