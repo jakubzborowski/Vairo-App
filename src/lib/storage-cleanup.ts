@@ -164,7 +164,7 @@ export async function purgeOwnAccountFiles(
     await Promise.all([
       ...soloFounderStartupIds.map((id) => purgeStartupFiles(supabase, id)),
       purgeFolder(supabase, "avatars", userId),
-      // Obrazy portfolio usług (055) leżą pod id osoby, która je wgrała.
+      // Obrazy portfolio usług (070) leżą pod id osoby, która je wgrała.
       purgeFolder(supabase, "market-portfolio", userId),
     ]);
   } catch (error) {

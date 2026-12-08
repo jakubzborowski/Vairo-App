@@ -20,7 +20,7 @@ import { MARKET_LIMITS } from "@/types/market";
 
 /**
  * Akcje marketplace. Każda przechodzi przez funkcję `market_*` w bazie —
- * to ona sprawdza uprawnienia i stan (migracja 055). Ukryty przycisk to
+ * to ona sprawdza uprawnienia i stan (migracja 070). Ukryty przycisk to
  * tylko uprzejmość; prawdziwą bramką jest baza.
  */
 
@@ -54,6 +54,13 @@ const MARKET_CODES = [
   "market_review_exists",
   "market_resolution_note",
   "market_not_found",
+  "market_banned",
+  "market_offer_too_short",
+  "market_offer_limit",
+  "market_revisions_exhausted",
+  "market_dispute_unpaid",
+  "market_unpaid_locked",
+  "market_extension_used",
 ] as const;
 
 type MarketCode = (typeof MARKET_CODES)[number];
@@ -111,7 +118,7 @@ export type ListingPayload = {
   description: string;
   category: string;
   skills: string[];
-  budget_kind?: "fixed" | "range" | "negotiable";
+  budget_kind?: "fixed" | "range" | "negotiable" | "unpaid";
   budget_min?: number | null;
   budget_max?: number | null;
   price_from?: number | null;
@@ -119,6 +126,7 @@ export type ListingPayload = {
   delivery_days?: number | null;
   first_gig?: boolean;
   valid_days?: number;
+  revisions_included?: number;
   portfolio_links?: string[];
   portfolio_images?: string[];
 };
@@ -147,6 +155,14 @@ export async function deleteListing(id: string): Promise<MarketResult> {
 
 export async function reportListing(id: string, reason: string): Promise<MarketResult> {
   const { error } = await rpc("market_report_listing", { p_listing: id, p_reason: reason });
+  if (error) return { error };
+  return { error: null };
+}
+
+/** Zgłoszenie oferty — może je złożyć wyłącznie strona, do której trafiła. */
+export async function reportOffer(id: string, reason: string): Promise<MarketResult> {
+  if (!isUuid(id)) return { error: await marketError("market_not_found") };
+  const { error } = await rpc("market_report_offer", { p_offer: id, p_reason: reason });
   if (error) return { error };
   return { error: null };
 }
@@ -213,8 +229,11 @@ export async function refreshPayout(): Promise<MarketResult<{ ready: boolean }>>
   if (state.provider !== "stripe" || !state.accountRef) return { error: null, ready: state.ready };
   const service = createServiceClient();
   const account = await retrieveAccount(state.accountRef);
-  if (!account.ok || !service) return { error: null, ready: state.ready };
-  const ready = account.data.payouts_enabled && account.data.details_submitted;
+  if (!account.ok || !service) {
+    if (!account.ok) console.error("[market] stripe account read", account.error);
+    return { error: null, ready: state.ready };
+  }
+  const ready = account.data.ready;
   await service.rpc("market_sys_set_payout_account", {
     p_profile: user.id,
     p_ref: state.accountRef,
@@ -416,6 +435,14 @@ export async function acceptDelivery(orderId: string): Promise<MarketResult> {
   return { error: null };
 }
 
+/** „Potrzebuję więcej czasu” — jednorazowe przedłużenie terminu oceny (071). */
+export async function extendReview(orderId: string): Promise<MarketResult> {
+  const { error } = await rpc("market_extend_review", { p_order: orderId });
+  if (error) return { error };
+  refresh();
+  return { error: null };
+}
+
 export async function requestRevision(orderId: string, body: string): Promise<MarketResult> {
   const { error } = await rpc("market_request_revision", { p_order: orderId, p_body: body });
   if (error) return { error };
@@ -477,6 +504,16 @@ export async function resolveDispute(input: {
   });
   if (error) return { error };
   await settle();
+  refresh();
+  revalidatePath("/app/moderation");
+  return { error: null };
+}
+
+/** Blokada konta w marketplace (Moderacja). Zamówienia w toku zostają. */
+export async function setMarketBan(profileId: string, banned: boolean, reason: string): Promise<MarketResult> {
+  if (!isUuid(profileId)) return { error: await marketError("market_not_found") };
+  const { error } = await rpc("market_set_ban", { p_profile: profileId, p_banned: banned, p_reason: reason });
+  if (error) return { error };
   refresh();
   revalidatePath("/app/moderation");
   return { error: null };

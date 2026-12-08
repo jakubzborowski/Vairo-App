@@ -23,6 +23,7 @@ import {
   payOrder,
   rejectOffer,
   reportListing,
+  reportOffer,
   sendInquiry,
   sendOffer,
   withdrawInquiry,
@@ -80,12 +81,14 @@ export function OfferForm({
   settings,
   onClose,
 }: {
-  listing: Pick<MarketListing, "id" | "title" | "kind" | "startupId">;
+  listing: Pick<MarketListing, "id" | "title" | "kind" | "startupId" | "isUnpaid">;
   inquiryId?: string | null;
   sides: ActingSide[];
   settings: MarketSettings;
   onClose: () => void;
 }) {
+  // „Bez wynagrodzenia”: bez kwoty i bez konta wypłat — nie ma czego wypłacać.
+  const unpaid = listing.isUnpaid;
   const t = useT("market");
   const locale = useLocale();
   const router = useRouter();
@@ -105,7 +108,7 @@ export function OfferForm({
   const submit = () => {
     const min = formatMoney(locale, settings.minAmount);
     const max = formatMoney(locale, settings.maxAmount);
-    if (grosze === null || grosze < settings.minAmount || grosze > settings.maxAmount) {
+    if (!unpaid && (grosze === null || grosze < settings.minAmount || grosze > settings.maxAmount)) {
       setError({ field: "amount", text: t("wizard.budget.outOfRange", { min, max }) });
       return;
     }
@@ -114,8 +117,8 @@ export function OfferForm({
       setError({ field: "days", text: t("offer.daysInvalid") });
       return;
     }
-    if (message.trim().length < MARKET_LIMITS.messageMin) {
-      setError({ field: "message", text: t("offer.messageTooShort", { count: MARKET_LIMITS.messageMin }) });
+    if (message.trim().length < MARKET_LIMITS.offerMin) {
+      setError({ field: "message", text: t("offer.messageTooShort", { count: MARKET_LIMITS.offerMin }) });
       return;
     }
     setError(null);
@@ -124,7 +127,7 @@ export function OfferForm({
         listingId: listing.id,
         inquiryId,
         startupId: inquiryId ? listing.startupId : side,
-        amount: grosze,
+        amount: unpaid ? 0 : (grosze ?? 0),
         days: dayCount,
         message: message.trim(),
       });
@@ -138,7 +141,7 @@ export function OfferForm({
     });
   };
 
-  if (current && !current.payoutReady) {
+  if (!unpaid && current && !current.payoutReady) {
     return (
       <Modal title={t("offer.title")} onClose={onClose}>
         <PayoutRequired team={Boolean(current.id)} next={`/app/market/${listing.kind === "job" ? "jobs" : "services"}/${listing.id}`} />
@@ -166,19 +169,24 @@ export function OfferForm({
         {!inquiryId ? (
           <SideSelect sides={sides} value={side} onChange={setSide} label={t("offer.as")} />
         ) : null}
+        {unpaid ? (
+          <p className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-[13px] text-[var(--text-muted)]">{t("offer.unpaidNote")}</p>
+        ) : null}
         <div className="grid grid-cols-2 gap-3">
-          <Field label={t("offer.amount")} error={error?.field === "amount" ? error.text : null}>
-            {({ id, invalid }) => (
-              <Input id={id} aria-invalid={invalid} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1200" autoFocus />
-            )}
-          </Field>
+          {!unpaid ? (
+            <Field label={t("offer.amount")} error={error?.field === "amount" ? error.text : null}>
+              {({ id, invalid }) => (
+                <Input id={id} aria-invalid={invalid} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1200" autoFocus />
+              )}
+            </Field>
+          ) : null}
           <Field label={t("offer.days")} hint={t("offer.daysHint")} error={error?.field === "days" ? error.text : null}>
             {({ id, invalid }) => (
               <Input id={id} aria-invalid={invalid} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="10" />
             )}
           </Field>
         </div>
-        {estimate ? (
+        {estimate && !unpaid ? (
           <p className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-[13px] text-[var(--text-muted)]">
             {t("offer.estimate", { payout: formatMoney(locale, estimate.payout), amount: formatMoney(locale, grosze ?? 0) })}
             {estimate.fee > 0 || estimate.commission > 0 ? (
@@ -193,7 +201,7 @@ export function OfferForm({
         ) : null}
         <Field
           label={t("offer.message")}
-          hint={t("offer.messageHint")}
+          hint={t("offer.messageHint", { count: MARKET_LIMITS.offerMin })}
           counter={{ value: message.length, max: MARKET_LIMITS.messageMax }}
           error={error?.field === "message" ? error.text : null}
         >
@@ -234,6 +242,8 @@ export function PayoutRequired({ team, next }: { team: boolean; next: string }) 
  */
 export function OfferRow({ offer, canAct, mode }: { offer: MarketOffer; canAct: boolean; mode: MarketSettings["mode"] }) {
   const t = useT("market");
+  // Kwota 0 istnieje wyłącznie przy zleceniu „Bez wynagrodzenia” (pilnuje baza).
+  const unpaid = offer.amount === 0;
   const money = useMoney();
   const { formatDay } = useDateFormat();
   const router = useRouter();
@@ -269,7 +279,7 @@ export function OfferRow({ offer, canAct, mode }: { offer: MarketOffer; canAct: 
         <span className="tabular text-[12px] text-[var(--text-subtle)]">{formatDay(offer.createdAt)}</span>
       </div>
       <p className="mt-3 flex flex-wrap items-baseline gap-x-3 text-[15px]">
-        <span className="tabular font-semibold text-white">{money(offer.amount)}</span>
+        <span className="tabular font-semibold text-white">{unpaid ? t("budget.unpaid") : money(offer.amount)}</span>
         <span className="text-[13px] text-[var(--text-muted)]">{t("offer.inDays", { count: offer.days })}</span>
       </p>
       <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-[var(--text-muted)]">{offer.message}</p>
@@ -278,7 +288,7 @@ export function OfferRow({ offer, canAct, mode }: { offer: MarketOffer; canAct: 
       ) : canAct ? (
         <div className="mt-4 flex flex-wrap gap-2">
           <Button size="sm" onClick={() => setConfirm(true)} disabled={pending}>
-            {offer.pendingOrderId ? t("offer.continuePayment") : t("offer.acceptPay")}
+            {unpaid ? t("offer.acceptUnpaid") : offer.pendingOrderId ? t("offer.continuePayment") : t("offer.acceptPay")}
           </Button>
           <Button size="sm" variant="secondary" onClick={talk} disabled={pending}>
             <MessageSquare />
@@ -289,6 +299,9 @@ export function OfferRow({ offer, canAct, mode }: { offer: MarketOffer; canAct: 
           </Button>
         </div>
       ) : null}
+      <div className="mt-3">
+        <ReportButton offerId={offer.id} />
+      </div>
       {confirm ? <AcceptPayModal offer={offer} mode={mode} onClose={() => setConfirm(false)} /> : null}
     </li>
   );
@@ -302,12 +315,19 @@ function AcceptPayModal({ offer, mode, onClose }: { offer: MarketOffer; mode: Ma
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
+  const unpaid = offer.amount === 0;
+
   const go = () =>
     startTransition(async () => {
       setError(null);
       const accepted = await acceptOffer(offer.id);
       if (accepted.error !== null) {
         setError(accepted.error);
+        return;
+      }
+      if (unpaid) {
+        toast({ tone: "success", title: t("pay.unpaidStarted") });
+        router.push(`/app/market/orders/${accepted.orderId}`);
         return;
       }
       const paid = await payOrder(accepted.orderId);
@@ -322,6 +342,32 @@ function AcceptPayModal({ offer, mode, onClose }: { offer: MarketOffer; mode: Ma
       toast({ tone: "success", title: t("pay.paidMock"), description: t("pay.paidHint") });
       router.push(`/app/market/orders/${accepted.orderId}`);
     });
+
+  if (unpaid) {
+    return (
+      <Modal
+        title={t("pay.unpaidTitle")}
+        description={t("pay.unpaidDescription", { days: offer.days })}
+        onClose={onClose}
+        footer={
+          <>
+            <Button variant="ghost" onClick={onClose}>
+              {t("common.cancel")}
+            </Button>
+            <Button onClick={go} loading={pending}>
+              {t("offer.acceptUnpaid")}
+            </Button>
+          </>
+        }
+      >
+        <ul className="flex flex-col gap-2 text-[13px] leading-relaxed text-[var(--text-muted)]">
+          <li>• {t("pay.unpaidPoint1")}</li>
+          <li>• {t("pay.unpaidPoint2")}</li>
+        </ul>
+        {error ? <p className="mt-3 text-[13px] text-[var(--danger)]">{error}</p> : null}
+      </Modal>
+    );
+  }
 
   return (
     <Modal
@@ -361,7 +407,9 @@ export function MyOffer({ offer }: { offer: MarketOffer }) {
     <div className="rounded-xl border border-white/[0.07] bg-[var(--surface-2)] p-4">
       <p className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[var(--text-subtle)]">{t("offer.yours")}</p>
       <p className="mt-2 flex flex-wrap items-baseline gap-x-3">
-        <span className="tabular text-[15px] font-semibold text-white">{money(offer.amount)}</span>
+        <span className="tabular text-[15px] font-semibold text-white">
+          {offer.amount === 0 ? t("budget.unpaid") : money(offer.amount)}
+        </span>
         <span className="text-[13px] text-[var(--text-muted)]">{t("offer.inDays", { count: offer.days })}</span>
       </p>
       <p className="mt-1 text-[13px] text-[var(--text-muted)]">{t(`offerStatus.${offer.status}`)}</p>
@@ -469,7 +517,7 @@ export function InquiryRow({
   payoutReady,
 }: {
   inquiry: MarketInquiry;
-  listing: Pick<MarketListing, "id" | "title" | "kind" | "startupId">;
+  listing: Pick<MarketListing, "id" | "title" | "kind" | "startupId" | "isUnpaid">;
   canAct: boolean;
   settings: MarketSettings;
   payoutReady: boolean;
@@ -679,7 +727,8 @@ export function ListingManage({ listing }: { listing: MarketListing }) {
   );
 }
 
-export function ReportButton({ listingId }: { listingId: string }) {
+/** „Zgłoś” — ogłoszenie (każdy) albo ofertę (strona, do której trafiła). */
+export function ReportButton(target: { listingId: string } | { offerId: string }) {
   const t = useT("market");
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -693,7 +742,10 @@ export function ReportButton({ listingId }: { listingId: string }) {
       return;
     }
     startTransition(async () => {
-      const result = await reportListing(listingId, reason.trim());
+      const result =
+        "offerId" in target
+          ? await reportOffer(target.offerId, reason.trim())
+          : await reportListing(target.listingId, reason.trim());
       if (result.error !== null) {
         setError(result.error);
         return;
@@ -712,11 +764,11 @@ export function ReportButton({ listingId }: { listingId: string }) {
         className="inline-flex items-center gap-1.5 rounded-md text-[12px] text-[var(--text-subtle)] hover:text-white focus-visible:outline-2 focus-visible:outline-[var(--vairo)]"
       >
         <Flag className="size-3.5" aria-hidden="true" />
-        {t("report.cta")}
+        {"offerId" in target ? t("report.ctaOffer") : t("report.cta")}
       </button>
       {open ? (
         <Modal
-          title={t("report.title")}
+          title={"offerId" in target ? t("report.titleOffer") : t("report.title")}
           description={t("report.description")}
           onClose={() => setOpen(false)}
           footer={

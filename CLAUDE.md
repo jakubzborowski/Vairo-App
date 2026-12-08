@@ -79,7 +79,7 @@ profiles ──< contact_signals >── profiles                (zaczepka, matc
              └── po przyjęciu → conversations ──< messages
                                              ──< conversation_participants
 
-MARKETPLACE (055) — strona = osoba albo zespół
+MARKETPLACE (070) — strona = osoba albo zespół
   market_listings (job | service) ──< market_inquiries ──┐
                                   ──< market_offers ◀─────┘
                                         └── przyjęta i opłacona → market_orders
@@ -190,7 +190,7 @@ prywatnych danych.** Ukrycie przycisku to nie zabezpieczenie — to tylko uprzej
 wobec usera. W bazie pilnują tego polityki RLS oparte na `startup_role()`.
 
 **Moderator to nie Admin ani Tester.** Spory i zgłoszone ogłoszenia
-w marketplace rozstrzyga lista `platform_moderators` (migracja 055, ten sam
+w marketplace rozstrzyga lista `platform_moderators` (migracja 070, ten sam
 wzór co testerzy). W UI nazywa się „Moderacja”. Moderacja widzi zamówienie
 wyłącznie po otwarciu w nim sporu. → [docs/marketplace.md](docs/marketplace.md).
 
@@ -282,7 +282,7 @@ src/
       social/invites/       jedna skrzynka: zaczepki i sprawy teamu
       social/messages/      skrzynka i wątki rozmów
       notifications/        dzwonek: wszystkie zdarzenia w jednym miejscu
-      market/               Zlecenia i usługi: listy, ogłoszenie, kreator, zamówienie, konto wypłat (055)
+      market/               Zlecenia i usługi: listy, ogłoszenie, kreator, zamówienie, konto wypłat (070)
       moderation/           spory i zgłoszone ogłoszenia (tylko `platform_moderators`, reszta 404)
       help/                 Pomoc i opinie: zgłoszenie → mail do skrzynki zespołu (Reply-To = autor)
       program/              jak działa Vairo — pięć etapów, z bazy
@@ -499,12 +499,13 @@ Migracje w `supabase/migrations/`, odpalane ręcznie w Supabase → SQL Editor,
 | `052_content_translations` | tłumaczenia treści etapów w EN, DE, UK, ES (generowane) — obowiązuje zamiast 050 |
 | `053_tester_panel` | Panel testowy: `platform_testers` (bez polityk RLS, dopisywanie tylko w SQL), `is_platform_tester()`, `tester_startups()`, `tester_jump_to_stage()` — przeskok etapów w dowolnym startupie |
 | `054_invite_responses_and_names` | Odpowiedź na zaproszenie od zespołu to `invite_accepted` / `invite_declined` (zapraszający dostawał „Jesteś w {team}"), nowa wersja `notify_join_request()`; `my_join_request_parties()` — nazwa i logo zespołu oraz nazwa zapraszającego dla osoby, której prośba dotyczy (RLS odcinał jej embed) |
-| `055_marketplace` | Zlecenia i usługi: ogłoszenia, zapytania, oferty, zamówienia z płatnością chronioną (tryb `off`/`mock`/`stripe` w `market_settings`), oś zdarzeń, spory, `platform_moderators`, opinie, zgłoszenia, kolejka maili, buckety `market-files`/`market-portfolio`, `market_tick()` w `pg_cron`; `delete_own_account()` odmawia przy zamówieniu w toku. → [docs/marketplace.md](docs/marketplace.md) |
+| `070_marketplace` | Zlecenia i usługi: ogłoszenia, zapytania, oferty, zamówienia z płatnością chronioną (tryb `off`/`mock`/`stripe` w `market_settings`), oś zdarzeń, spory, `platform_moderators`, opinie obu stron (ślepe), poprawki w cenie, „Bez wynagrodzenia”, blokady i limity ofert, zgłoszenia, kolejka maili, buckety `market-files`/`market-portfolio`, `market_tick()` w `pg_cron`; `delete_own_account()` odmawia przy zamówieniu w toku. **Zastępuje pierwszą wersję** z `feature/founder-tools` (055/064/068): usuwa jej obiekty, przepina Panel testowy i panel wyników (069). → [docs/marketplace.md](docs/marketplace.md) |
+| `071_market_review_extension` | „Potrzebuję więcej czasu”: zamawiający raz na oddanie przesuwa automatyczną akceptację o `market_settings.review_extension_days` (7); `market_extend_review()`, nowe wersje `market_deliver()` i `market_tick()` |
 
 **Schemat bazowy leży POZA `migrations/`.** Tabela `profiles` i onboarding
 powstały przed wprowadzeniem numeracji, więc na świeżej bazie kolejność jest
 taka: `supabase/profiles.sql` → `supabase/fix_ensure_profile.sql` → dopiero
-`migrations/002`…`055`. Zaczęcie od `002` kończy się błędem „relation does not
+`migrations/002`…`071`. Zaczęcie od `002` kończy się błędem „relation does not
 exist", bo ta migracja robi `alter table public.profiles`. Pełna tabela
 kolejności: [supabase/README.md](supabase/README.md).
 
@@ -590,6 +591,6 @@ klientem zalogowanej osoby — RLS wpuszcza tylko członków teamu. Limity na
 osobę w pamięci instancji (`src/lib/rate-limit.ts`). Modele przez
 `AI_MODEL_FAST` / `AI_MODEL_SMART` (domyślnie `claude-haiku-5-5` /
 `claude-sonnet-5-5`); stała część instrukcji z cache promptów. Śledzenie kosztów
-w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `055`.
+w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `071`.
 
 Ścieżka Partner — dopiero w alfie.

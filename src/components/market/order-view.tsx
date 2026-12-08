@@ -30,6 +30,7 @@ import {
   acceptDelivery,
   cancelLate,
   deliverWork,
+  extendReview,
   leaveReview,
   openDispute,
   postOrderMessage,
@@ -38,9 +39,17 @@ import {
   resolveDispute,
   respondCancel,
 } from "@/app/app/market/actions";
-import { MARKET_LIMITS, type MarketEvent, type MarketFile, type MarketOrder, type MarketSettings } from "@/types/market";
+import {
+  MARKET_LIMITS,
+  type MarketEvent,
+  type MarketFile,
+  type MarketOrder,
+  type MarketReview,
+  type MarketSettings,
+} from "@/types/market";
 import { OrderStatusBadge, PartyChip, useMoney } from "./bits";
 import { UnpaidOrderActions } from "./offer-components";
+import { ReviewList } from "./review-list";
 
 export type OrderViewer = {
   userId: string;
@@ -57,7 +66,8 @@ type Props = {
   viewer: OrderViewer;
   settings: MarketSettings;
   hasRevision: boolean;
-  review: { rating: number; body: string | null } | null;
+  /** Opinie z tego zamówienia, które oglądający może zobaczyć (własna zawsze, druga po odsłonięciu). */
+  reviews: MarketReview[];
   disputeOpen: { reason: string; openedAt: string } | null;
   lastResolution: { resolution: "scope" | "release" | "refund"; note: string | null } | null;
   checkout: "success" | "cancel" | null;
@@ -66,6 +76,12 @@ type Props = {
 };
 
 const STEPS = ["paid", "work", "delivered", "accepted", "payout"] as const;
+// „Bez wynagrodzenia”: bez płatności i wypłaty — start, praca, oddanie, akceptacja.
+const UNPAID_STEPS = ["started", "work", "delivered", "accepted"] as const;
+
+function isUnpaid(order: MarketOrder) {
+  return order.paymentProvider === "none";
+}
 
 function stepIndex(order: MarketOrder): number {
   switch (order.status) {
@@ -77,7 +93,7 @@ function stepIndex(order: MarketOrder): number {
     case "delivered":
       return 2;
     case "completed":
-      return order.payoutStatus === "paid" ? 4 : 3;
+      return isUnpaid(order) || order.payoutStatus !== "paid" ? 3 : 4;
     default:
       return -1;
   }
@@ -97,6 +113,8 @@ export function OrderView(props: Props) {
   const { formatDayLong } = useDateFormat();
   const current = stepIndex(order);
   const ended = ["refunded", "cancelled"].includes(order.status);
+  const unpaid = isUnpaid(order);
+  const steps: readonly ((typeof STEPS)[number] | (typeof UNPAID_STEPS)[number])[] = unpaid ? UNPAID_STEPS : STEPS;
 
   return (
     <div className="flex flex-col gap-6">
@@ -115,7 +133,9 @@ export function OrderView(props: Props) {
           <span className="inline-flex items-center gap-2">
             {t("order.seller")} <PartyChip party={order.seller} showStage={false} />
           </span>
-          <span className="tabular text-[15px] font-semibold text-white">{money(order.amount)}</span>
+          <span className="tabular text-[15px] font-semibold text-white">
+            {unpaid ? t("budget.unpaid") : money(order.amount)}
+          </span>
           {order.dueAt && !ended && order.status !== "completed" ? (
             <span>{t("order.due", { date: formatDayLong(order.dueAt) })}</span>
           ) : null}
@@ -129,13 +149,13 @@ export function OrderView(props: Props) {
       ) : null}
 
       {!ended && order.status !== "awaiting_payment" ? (
-        <ol className="grid grid-cols-5 gap-1.5" aria-label={t("order.progress")}>
-          {STEPS.map((step, index) => (
+        <ol className={cn("grid gap-1.5", unpaid ? "grid-cols-4" : "grid-cols-5")} aria-label={t("order.progress")}>
+          {steps.map((step, index) => (
             <li key={step} className="flex flex-col gap-2">
               <span
                 className={cn(
                   "h-1 rounded-full",
-                  index < current || (index === current && step === "payout")
+                  index < current || (index === current && (step === "payout" || (unpaid && step === "accepted")))
                     ? "bg-[var(--success)]/70"
                     : index === current
                       ? "bg-[var(--vairo)]"
@@ -177,8 +197,15 @@ export function OrderView(props: Props) {
           <YourMove {...props} />
           {viewer.isModerator && order.status === "disputed" ? <ModeratorPanel order={order} /> : null}
           {order.status !== "awaiting_payment" ? (
-            <Card className="p-5 text-[13px] text-[var(--text-muted)]">
-              <MoneySummary order={order} settings={settings} viewer={viewer} />
+            <Card className="flex flex-col gap-3 p-5 text-[13px] text-[var(--text-muted)]">
+              {unpaid ? (
+                <p>{t("money.unpaid")}</p>
+              ) : (
+                <MoneySummary order={order} settings={settings} viewer={viewer} />
+              )}
+              <p className="tabular border-t border-white/[0.06] pt-3">
+                {t("order.revisions", { used: order.revisionsUsed, included: order.revisionsIncluded })}
+              </p>
             </Card>
           ) : null}
         </aside>
@@ -230,7 +257,7 @@ function MoneySummary({ order, viewer }: { order: MarketOrder; settings: MarketS
 
 // ---- Twój ruch -------------------------------------------------------------
 
-function YourMove({ order, viewer, settings, hasRevision, review, disputeOpen, lastResolution, now }: Props) {
+function YourMove({ order, viewer, settings, hasRevision, reviews, disputeOpen, lastResolution, now }: Props) {
   const t = useT("market");
   const { formatDayLong } = useDateFormat();
   const router = useRouter();
@@ -238,7 +265,9 @@ function YourMove({ order, viewer, settings, hasRevision, review, disputeOpen, l
   const [modal, setModal] = useState<null | "deliver" | "revision" | "dispute" | "review">(null);
 
   const autoAcceptAt = order.deliveredAt
-    ? new Date(new Date(order.deliveredAt).getTime() + settings.autoAcceptDays * 86400000).toISOString()
+    ? new Date(
+        new Date(order.deliveredAt).getTime() + (settings.autoAcceptDays + order.reviewExtensionDays) * 86400000
+      ).toISOString()
     : null;
   const lateCancelAt = order.dueAt
     ? new Date(new Date(order.dueAt).getTime() + settings.lateCancelDays * 86400000).toISOString()
@@ -251,6 +280,15 @@ function YourMove({ order, viewer, settings, hasRevision, review, disputeOpen, l
     order.status === "completed" &&
     order.completedAt &&
     new Date(order.completedAt).getTime() + settings.reviewDays * 86400000 > now;
+  const unpaid = isUnpaid(order);
+  // Spór rozstrzyga o pieniądzach — bez wynagrodzenia go nie ma.
+  const canDispute = !unpaid;
+  const revisionsLeft = order.revisionsIncluded - order.revisionsUsed;
+  // Opinie obu stron: moja strona pisze swoją, drugą widzi po odsłonięciu.
+  const myDirection = viewer.buyerSide ? "buyer" : viewer.sellerSide ? "seller" : null;
+  const canWriteReview = myDirection === "buyer" ? viewer.canActBuyer : myDirection === "seller" ? viewer.canActSeller : false;
+  const myReview = reviews.find((r) => r.direction === myDirection) ?? null;
+  const otherReview = reviews.find((r) => r.direction !== myDirection && r.revealed) ?? null;
 
   let title = "";
   let body: React.ReactNode = null;
@@ -269,7 +307,7 @@ function YourMove({ order, viewer, settings, hasRevision, review, disputeOpen, l
       actions = (
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => setModal("deliver")}>{t("move.deliver")}</Button>
-          {hasRevision ? (
+          {hasRevision && canDispute ? (
             <Button variant="secondary" onClick={() => setModal("dispute")}>
               {t("move.dispute")}
             </Button>
@@ -286,9 +324,11 @@ function YourMove({ order, viewer, settings, hasRevision, review, disputeOpen, l
       actions = viewer.canActBuyer && overdue ? (
         <div className="flex flex-wrap gap-2">
           {canLateCancel ? <LateCancelButton orderId={order.id} /> : null}
-          <Button variant="secondary" onClick={() => setModal("dispute")}>
-            {t("move.dispute")}
-          </Button>
+          {canDispute ? (
+            <Button variant="secondary" onClick={() => setModal("dispute")}>
+              {t("move.dispute")}
+            </Button>
+          ) : null}
         </div>
       ) : null;
     }
@@ -299,14 +339,28 @@ function YourMove({ order, viewer, settings, hasRevision, review, disputeOpen, l
       actions = (
         <div className="flex flex-col gap-2">
           <AcceptButton orderId={order.id} />
+          {revisionsLeft <= 0 ? (
+            <p className="text-[12px] text-[var(--text-subtle)]">
+              {canDispute ? t("move.revisionsExhausted") : t("move.revisionsExhaustedUnpaid")}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => setModal("revision")}>
-              {t("move.revision")}
-            </Button>
-            <Button variant="ghost" onClick={() => setModal("dispute")}>
-              {t("move.dispute")}
-            </Button>
+            {revisionsLeft > 0 ? (
+              <Button variant="secondary" onClick={() => setModal("revision")}>
+                {t("move.revisionLeft", { count: revisionsLeft })}
+              </Button>
+            ) : null}
+            {canDispute ? (
+              <Button variant="ghost" onClick={() => setModal("dispute")}>
+                {t("move.dispute")}
+              </Button>
+            ) : null}
           </div>
+          {order.reviewExtensionDays === 0 ? (
+            <ExtendReviewButton orderId={order.id} days={settings.reviewExtensionDays} />
+          ) : (
+            <p className="text-[12px] text-[var(--text-subtle)]">{t("extend.used")}</p>
+          )}
         </div>
       );
     } else {
@@ -331,21 +385,33 @@ function YourMove({ order, viewer, settings, hasRevision, review, disputeOpen, l
         : order.completionKind === "moderator"
           ? t("move.completedModerator")
           : t("move.completedBuyer");
-    if (viewer.canActBuyer && !review && reviewOpen) {
-      actions = <Button onClick={() => setModal("review")}>{t("review.cta")}</Button>;
-    } else if (review) {
-      actions = (
-        <p className="text-[13px] text-[var(--text-muted)]">
-          {t("review.yours")} <span className="text-white">{"★".repeat(review.rating)}</span>
-        </p>
-      );
-    }
+    actions = (
+      <div className="flex flex-col gap-3">
+        {canWriteReview && !myReview && reviewOpen ? (
+          <Button onClick={() => setModal("review")} className="self-start">
+            {myDirection === "buyer" ? t("review.cta") : t("review.ctaSeller")}
+          </Button>
+        ) : null}
+        {myReview ? (
+          <p className="text-[13px] text-[var(--text-muted)]">
+            {t("review.yours")} <span className="text-white">{"★".repeat(myReview.rating)}</span>
+            {!myReview.revealed ? <span className="mt-1 block text-[12px] text-[var(--text-subtle)]">{t("review.blind")}</span> : null}
+          </p>
+        ) : null}
+        {otherReview ? (
+          <div className="border-t border-white/[0.06] pt-3">
+            <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-[var(--text-subtle)]">{t("review.aboutYou")}</p>
+            <ReviewList reviews={[otherReview]} />
+          </div>
+        ) : null}
+      </div>
+    );
   } else if (order.status === "refunded") {
     title = t("move.refundedTitle");
     body = t("move.refundedBody");
   } else {
     title = t("move.cancelledTitle");
-    body = t("move.cancelledBody");
+    body = unpaid ? t("move.cancelledUnpaidBody") : t("move.cancelledBody");
   }
 
   const canRequestCancel =
@@ -406,7 +472,9 @@ function YourMove({ order, viewer, settings, hasRevision, review, disputeOpen, l
           onClose={() => setModal(null)}
         />
       ) : null}
-      {modal === "review" ? <ReviewModal orderId={order.id} onClose={() => setModal(null)} /> : null}
+      {modal === "review" ? (
+        <ReviewModal orderId={order.id} seller={myDirection === "seller"} onClose={() => setModal(null)} />
+      ) : null}
     </Card>
   );
 
@@ -419,6 +487,62 @@ function YourMove({ order, viewer, settings, hasRevision, review, disputeOpen, l
     toast({ tone: "success", title: t("cancel.requested"), description: t("cancel.requestedHint") });
     router.refresh();
   }
+}
+
+/**
+ * „Potrzebuję więcej czasu” — RAZ na oddanie termin automatycznej akceptacji
+ * przesuwa się o kilka dni. Dla kogoś na urlopie; wykonawca dostaje znać.
+ */
+function ExtendReviewButton({ orderId, days }: { orderId: string; days: number }) {
+  const t = useT("market");
+  const router = useRouter();
+  const { toast } = useToast();
+  const [confirm, setConfirm] = useState(false);
+  const [pending, startTransition] = useTransition();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setConfirm(true)}
+        className="self-start rounded-md text-[13px] text-[var(--text-subtle)] underline decoration-white/20 underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-[var(--vairo)]"
+      >
+        {t("extend.cta")}
+      </button>
+      {confirm ? (
+        <Modal
+          title={t("extend.title")}
+          description={t("extend.description", { count: days })}
+          onClose={() => setConfirm(false)}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setConfirm(false)}>
+                {t("common.cancel")}
+              </Button>
+              <Button
+                loading={pending}
+                onClick={() =>
+                  startTransition(async () => {
+                    const result = await extendReview(orderId);
+                    if (result.error !== null) {
+                      toast({ tone: "error", title: result.error });
+                      return;
+                    }
+                    toast({ tone: "success", title: t("extend.done"), description: t("extend.doneHint") });
+                    setConfirm(false);
+                    router.refresh();
+                  })
+                }
+              >
+                {t("extend.submit", { count: days })}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-[13px] text-[var(--text-muted)]">{t("extend.body")}</p>
+        </Modal>
+      ) : null}
+    </>
+  );
 }
 
 function AcceptButton({ orderId }: { orderId: string }) {
@@ -764,7 +888,7 @@ function DeliverModal({ orderId, onClose }: { orderId: string; onClose: () => vo
   );
 }
 
-function ReviewModal({ orderId, onClose }: { orderId: string; onClose: () => void }) {
+function ReviewModal({ orderId, seller, onClose }: { orderId: string; seller: boolean; onClose: () => void }) {
   const t = useT("market");
   const router = useRouter();
   const { toast } = useToast();
@@ -790,7 +914,7 @@ function ReviewModal({ orderId, onClose }: { orderId: string; onClose: () => voi
   };
   return (
     <Modal
-      title={t("review.title")}
+      title={seller ? t("review.titleSeller") : t("review.title")}
       description={t("review.description")}
       onClose={onClose}
       footer={
@@ -976,6 +1100,8 @@ function Timeline({ order, events, viewer }: Props) {
 
 const SYSTEM_EVENTS = new Set<MarketEvent["kind"]>([
   "paid",
+  "review_extended",
+  "started",
   "accepted",
   "auto_accepted",
   "cancel_requested",

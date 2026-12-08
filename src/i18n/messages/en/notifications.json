@@ -82,5 +82,13 @@
   "describe.market_dispute_resolved": "Dispute resolved",
   "live.market_dispute_resolved": "Dispute resolved",
   "describe.market_cancel_requested": "Proposal to cancel an order",
-  "live.market_cancel_requested": "Proposal to cancel an order"
+  "live.market_cancel_requested": "Proposal to cancel an order",
+  "describe.market_order_started": "Offer accepted — you can start",
+  "describe.market_order_cancelled": "Order cancelled",
+  "describe.market_review_received": "The other side left a review — leave yours",
+  "live.market_order_started": "Offer accepted — you can start",
+  "live.market_order_cancelled": "Order cancelled",
+  "live.market_review_received": "The other side left a review — leave yours",
+  "describe.market_review_extended": "The client needs more time to review",
+  "live.market_review_extended": "The client needs more time to review"
 }

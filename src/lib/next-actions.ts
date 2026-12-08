@@ -124,7 +124,7 @@ export async function loadNextActions(
 
   // 1. Rzeczy, na które czeka drugi człowiek.
   //
-  // Zamówienia ZESPOŁU z marketplace (migracja 055): oddanie do oceny,
+  // Zamówienia ZESPOŁU z marketplace (migracja 070): oddanie do oceny,
   // praca do wykonania, płatność do dokończenia. Prywatne zamówienia osoby
   // idą do „Moje” i do dzwonka, nie na dashboard zespołu.
   if (canManage) {

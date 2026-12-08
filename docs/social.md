@@ -236,7 +236,7 @@ Stan docelowy menu:
 Preparation decyzją „kontynuuj" (`requiresExecution`, kolumna
 `startups.execution_unlocked_at`). Ponowne otwarcie Preparation ich nie chowa.
 
-\*\*\* Marketplace (055): pozycja istnieje tylko, gdy `market_settings.payments_mode`
+\*\*\* Marketplace (070): pozycja istnieje tylko, gdy `market_settings.payments_mode`
 nie jest `off` (`requiresMarket`). „Moderacja” stoi w menu konta, jak Panel
 testowy — tylko dla `platform_moderators`. → [marketplace.md](marketplace.md).
 

@@ -38,9 +38,9 @@ export async function deleteOwnAccount(confirmEmail: string): Promise<Result> {
     return { error: t("delete.mismatchServer") };
   }
 
-  // Zamówienie w toku w marketplace (055) blokuje usunięcie. Pytamy PRZED
+  // Zamówienie w toku w marketplace (070) blokuje usunięcie. Pytamy PRZED
   // sprzątaniem plików — odmowa po skasowaniu avatara zostawiłaby konto bez
-  // zdjęcia. Bez migracji 055 funkcji nie ma i nic nie blokuje.
+  // zdjęcia. Bez migracji 070 funkcji nie ma i nic nie blokuje.
   const { data: activeOrder, error: blockerError } = await supabase.rpc("market_account_delete_blocker");
   if (!blockerError && typeof activeOrder === "string" && activeOrder) {
     return { error: await translateDbError(`market_active_order: ${activeOrder}`) };

@@ -54,9 +54,9 @@ type AppShellProps = {
   executionUnlocked?: boolean;
   /** Osoba z listy testerów (migracja 053) — w menu konta pojawia się Panel testowy. */
   isTester?: boolean;
-  /** Marketplace działa (tryb płatności inny niż 'off', migracja 055). */
+  /** Marketplace działa (tryb płatności inny niż 'off', migracja 070). */
   marketEnabled?: boolean;
-  /** Osoba z listy moderatorów (055) — w menu konta pojawia się Moderacja. */
+  /** Osoba z listy moderatorów (070) — w menu konta pojawia się Moderacja. */
   isModerator?: boolean;
   children: React.ReactNode;
 };

@@ -72,7 +72,8 @@ tabeli. Każdy plik jest idempotentny, więc ponowne odpalenie niczego nie psuje
 | 56 | `migrations/052_content_translations.sql` | tłumaczenia treści etapów (EN/DE/UK/ES), generowane |
 | 57 | `migrations/053_tester_panel.sql` | Panel testowy: lista testerów i przeskok etapów. Tester dopisywany ręcznie: `insert into public.platform_testers (email) values ('ktos@example.com');` |
 | 58 | `migrations/054_invite_responses_and_names.sql` | Powiadomienie o odpowiedzi na zaproszenie zespołu (`invite_accepted` / `invite_declined`) i `my_join_request_parties()` — osoba zaproszona widzi nazwę zespołu i zapraszającego |
-| 59 | `migrations/055_marketplace.sql` | Zlecenia i usługi (marketplace): ogłoszenia, oferty, zamówienia, spory, moderatorzy, opinie, buckety `market-files` i `market-portfolio`, zegar `market_tick()` w `pg_cron` (gdy włączony). Domyślnie wyłączone — `update public.market_settings set payments_mode = 'mock';` włącza tryb testowy. Moderator: `insert into public.platform_moderators (email) values ('ktos@example.com');` Szczegóły: `docs/marketplace.md` |
+| 59 | `migrations/070_marketplace.sql` | **Odpalać po 069** (numer 055 zajęła pierwsza wersja marketplace'u z `feature/founder-tools`; 070 ją zastępuje i sprząta). Zlecenia i usługi: ogłoszenia, oferty, zamówienia z płatnością chronioną, spory, moderatorzy, opinie obu stron, poprawki w cenie, „Bez wynagrodzenia”, blokady, buckety `market-files` i `market-portfolio`, zegar `market_tick()` w `pg_cron` (gdy włączony). Domyślnie wyłączone — `update public.market_settings set payments_mode = 'mock';` włącza tryb testowy. Moderator: `insert into public.platform_moderators (email) values ('ktos@example.com');` Szczegóły: `docs/marketplace.md` |
+| 60 | `migrations/071_market_review_extension.sql` | „Potrzebuję więcej czasu” — jednorazowe przedłużenie terminu oceny oddanej pracy (o 7 dni). Odpalać po 070 |
 
 > **022 i 023 to wcześniejsze wygenerowania tej samej treści co 024.** Każde
 > jest idempotentne i usuwa to, czego nie ma w swoim JSON-ie, więc odpalenie
@@ -100,8 +101,8 @@ Wszystkie powstają z migracji:
 | `avatars` | 002 + 002b | 15 MB |
 | `stage-files` | 005 | wg migracji |
 | `startup-logos` | 009 | 15 MB |
-| `market-files` | 055 | 25 MB, prywatny |
-| `market-portfolio` | 055 | 10 MB, tylko obrazy, publiczny odczyt |
+| `market-files` | 070 | 25 MB, prywatny |
+| `market-portfolio` | 070 | 10 MB, tylko obrazy, publiczny odczyt |
 
 ## Pliki pomocnicze — nie są częścią kolejności
 

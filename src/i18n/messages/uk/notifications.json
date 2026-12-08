@@ -82,5 +82,13 @@
   "describe.market_dispute_resolved": "Спір вирішено",
   "live.market_dispute_resolved": "Спір вирішено",
   "describe.market_cancel_requested": "Пропозиція скасувати угоду",
-  "live.market_cancel_requested": "Пропозиція скасувати угоду"
+  "live.market_cancel_requested": "Пропозиція скасувати угоду",
+  "describe.market_order_started": "Пропозицію прийнято — можна починати",
+  "describe.market_order_cancelled": "Замовлення скасовано",
+  "describe.market_review_received": "Інша сторона залишила відгук — залиш свій",
+  "live.market_order_started": "Пропозицію прийнято — можна починати",
+  "live.market_order_cancelled": "Замовлення скасовано",
+  "live.market_review_received": "Інша сторона залишила відгук — залиш свій",
+  "describe.market_review_extended": "Замовнику потрібно більше часу на перевірку",
+  "live.market_review_extended": "Замовнику потрібно більше часу на перевірку"
 }

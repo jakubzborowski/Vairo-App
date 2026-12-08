@@ -699,7 +699,7 @@ export async function deleteStartup(input: {
     return { error: (await getT("team"))("errors.nameMismatch") };
   }
 
-  // Zamówienie zespołu w toku (marketplace, 055) blokuje usunięcie — pytamy
+  // Zamówienie zespołu w toku (marketplace, 070) blokuje usunięcie — pytamy
   // przed sprzątaniem plików, żeby odmowa nie zostawiła startupu bez logo.
   const { data: activeOrder, error: blockerError } = await supabase.rpc("market_active_order_for", {
     p_profile: null,

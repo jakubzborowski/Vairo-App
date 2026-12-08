@@ -1,20 +1,21 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  Gavel,
-  PackageCheck,
-  Store,
-  Wallet,
   Bell,
   CalendarDays,
   Flag,
+  Gavel,
   ListTodo,
   Mail,
   MailCheck,
   MessageSquare,
   OctagonAlert,
+  PackageCheck,
+  Star,
+  Store,
   UserPlus,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
@@ -64,6 +65,10 @@ const KIND_ICON: Record<NotificationKind, LucideIcon> = {
   market_dispute_opened: Gavel,
   market_dispute_resolved: Gavel,
   market_cancel_requested: OctagonAlert,
+  market_order_started: PackageCheck,
+  market_order_cancelled: OctagonAlert,
+  market_review_received: Star,
+  market_review_extended: CalendarDays,
 };
 
 const EMPTY_KINDS = [

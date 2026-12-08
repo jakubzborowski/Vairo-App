@@ -2,9 +2,21 @@
 
 > Płatna, zamknięta praca: zlecenia, usługi, oferty, zamówienia z płatnością
 > chronioną, spory i moderacja. Obowiązuje przy każdej zmianie w
-> `/app/market`, `/app/moderation`, `src/lib/market/` i migracji 055.
+> `/app/market`, `/app/moderation`, `src/lib/market/` i migracji 070.
 > Pojęcia: [GLOSSARY.md](../GLOSSARY.md). Decyzja o pieniądzach:
 > [adr/0001](adr/0001-marketplace-stripe-connect.md). Skrót w [CLAUDE.md](../CLAUDE.md).
+
+## Skąd 070, a nie 055
+
+Pierwsza wersja marketplace'u powstała równolegle na `feature/founder-tools`
+(055, 064, 068: zlecenia zespołów bez płatności, opinie obu stron, limit
+poprawek, „Bez wynagrodzenia”, blokady, limit ofert). Ustalenie z 2026-12-08:
+**obowiązuje ta wersja**, a z tamtej przeszło wszystko, czego tu brakowało.
+070 na wejściu usuwa tabele, funkcje i widoki pierwszej wersji (dane były
+testowe), zostawia `market_bans` (ten sam kształt) i ogólne `content_reports`
+(role, profile — Panel testowy), a funkcje Panelu testowego i panelu
+wyników (069) przepina na nasze kolumny. Kod marketplace'u z
+`feature/founder-tools` przy scaleniu ustępuje temu.
 
 ## Granica z Odkrywaj
 
@@ -64,12 +76,30 @@ przyjęcie oferty → awaiting_payment ──płatność──▶ in_progress �
   może nikomu zabrać szansy. Płatność, która dojdzie po zajęciu miejsca
   (oferta odrzucona albo zlecenie opłacone inną ofertą), wraca w całości.
 - **Spór**: wykonawca może go otworzyć po prośbie o poprawki, zamawiający po
-  oddaniu albo po terminie. Limitu poprawek nie ma, bo wentylem jest spór.
+  oddaniu albo po terminie.
+- **Poprawki w cenie** (`revisions_included`, domyślnie 2, 0–10): ustawia
+  autor ogłoszenia, przechodzą do zamówienia przy przyjęciu oferty. Po ich
+  wykorzystaniu zostaje akceptacja albo spór — liczba z góry ucina kłótnię
+  „czy to jeszcze poprawka”.
+- **„Bez wynagrodzenia”** (`budget_kind = 'unpaid'`, tylko zlecenie, jawna
+  etykieta): oferta bez kwoty, bez konta wypłat; przyjęcie od razu startuje
+  pracę (`payment_provider = 'none'`, zdarzenie `started`). Nie ma płatności,
+  wypłaty ani sporu (`market_dispute_unpaid`) — zostaje oddanie, poprawki,
+  opinie i anulowanie (status `cancelled`, nie `refunded`).
 - **Anulowanie**: za zgodą obu stron w dowolnym momencie przed akceptacją
   (pełny zwrot), a zamawiający sam, gdy nic nie oddano, a termin minął
   o 3 dni.
+- **Automatyczna akceptacja** po `auto_accept_days` (7) dniach ciszy
+  zamawiającego — bez niej mógłby zablokować pieniądze wykonawcy na zawsze.
+  Otwarty spór ją wstrzymuje. **„Potrzebuję więcej czasu”** (071): zamawiający
+  może RAZ na oddanie przesunąć termin o `review_extension_days` (7);
+  wykonawca dostaje powiadomienie, a przypomnienie „jutro akceptacja” przychodzi
+  jeszcze raz. Nowe oddanie (po poprawkach) zeruje przedłużenie. Zasadę trzeba
+  opisać w regulaminie marketplace'u.
 - Automatyczna akceptacja, przypomnienia (3. i 6. dzień) i wygasanie zleceń
-  idą przez `market_tick()`: `pg_cron` co 15 minut, a awaryjnie `/api/market/cron`.
+  idą przez `market_tick()`: `pg_cron` co 15 minut, `/api/market/cron`,
+  a do tego `market_tick_light()` przy każdym wejściu na `/app/market`
+  (najwyżej raz na 5 minut) — działa więc także bez `pg_cron`.
 
 ## Kto może co
 
@@ -85,6 +115,11 @@ Blokady (w bazie, `market_same_side`): nie da się złożyć oferty na własne
 zlecenie, zamówić własnej usługi ani handlować z własnym zespołem.
 
 **Oferenci nie widzą się nawzajem.** Publiczna jest tylko liczba ofert.
+
+**Ochrona przed spamem** (z 068): oferta na zlecenie ma co najmniej
+40 znaków, a jedna osoba złoży ich najwyżej 10 na dobę (konto młodsze niż
+14 dni) albo 30. Odpowiedź na zapytanie się nie liczy — ktoś o nią prosił.
+Ofertę może zgłosić strona, do której trafiła (`market_report_offer`).
 
 **Moderacja widzi zamówienie wyłącznie po otwarciu w nim sporu**
 (`market_moderator_can_see`). Strony wiedzą o tym z góry (podpis przy osi
@@ -104,6 +139,12 @@ insert into public.platform_moderators (email, note)
 values ('ktos@example.com', 'spory marketplace') on conflict do nothing;
 ```
 
+**Blokada konta** (`market_bans`, `market_set_ban`): zablokowany nie
+wystawi ogłoszenia, zapytania ani oferty; jego czekające oferty i zapytania
+wygasają, otwarte ogłoszenia się chowają. Zamówienia w toku zostają —
+druga strona nie może na blokadzie stracić. Blokuje Moderacja (przy
+zgłoszeniu) albo Panel testowy (`tester_set_market_ban`, ta sama logika).
+
 Rozstrzygnięcia: **wiążący zakres** (praca wraca z nowym terminem),
 **wymagania spełnione** (wypłata) albo **zwrot**. Podział kwoty świadomie nie
 istnieje w v1. Każde rozstrzygnięcie ma uzasadnienie widoczne dla obu stron.
@@ -115,12 +156,18 @@ kolumna to decyzja o ujawnieniu.
 
 | Widok | Co ujawnia | Czego nie ma |
 |---|---|---|
-| `market_listing_cards` | ogłoszenie, liczba ofert, średnia opinii, liczba zakończonych zamówień | treści ofert |
+| `market_listing_cards` | ogłoszenie, liczba ofert, średnia **odsłoniętych** opinii o stronie ogłoszenia, liczba zakończonych zamówień | treści ofert |
+| `market_review_feed` | opinie odsłonięte (wszystkim zalogowanym) i napisane przez moją stronę | nieodsłoniętych cudzych opinii |
 | `market_people` | nazwa publiczna, awatar, headline osób aktywnych w marketplace albo powiązanych z Tobą ofertą/zamówieniem | e-mail, imię z konta (gdy jest pseudonim) |
 | `market_teams` | nazwa, logo, etap **tylko** przy `show_stage_publicly` | opis pomysłu |
 
-Opinie (`market_reviews`) są publiczne dla zalogowanych. Powstają wyłącznie
-z opłaconych i zakończonych zamówień, więc nie da się ich wymyślić.
+**Opinie wystawiają obie strony i są „ślepe”** (ustalenie z 2026-12-08):
+zamawiający o wykonawcy (`direction = 'buyer'`), wykonawca o zamawiającym
+(`'seller'`). Druga strona i obcy widzą opinię dopiero, gdy obie ją
+wystawiły albo minęło `review_days` (14) od zakończenia
+(`market_review_revealed`). Inaczej druga opinia byłaby odpowiedzią na
+pierwszą. Tabelę czyta wprost tylko strona autora; reszta idzie przez
+`market_review_feed`. Opinie powstają wyłącznie z zakończonych zamówień.
 
 ## Pieniądze poza bazą
 
@@ -149,11 +196,23 @@ przychodzi z `unpaid`, a pieniądze potwierdza `async_payment_succeeded`.
 
 1. Konto Stripe z **Connect** (typ Express, kraj PL).
 2. Zmienne (bez `NEXT_PUBLIC_`): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
-   `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`.
-3. Webhook na `https://<domena>/api/stripe/webhook` ze zdarzeniami
-   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-   `account.updated` (zaznaczone „Connected accounts”).
+   `STRIPE_CONNECT_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`.
+3. **Dwa** webhooki na ten sam adres `https://<domena>/api/stripe/webhook`
+   (Stripe nie łączy obu źródeł w jednym endpoincie i każdy ma własny sekret):
+   - „Your account”: `checkout.session.completed`,
+     `checkout.session.async_payment_succeeded` → `STRIPE_WEBHOOK_SECRET`;
+   - „Connected accounts”: `account.updated` → `STRIPE_CONNECT_WEBHOOK_SECRET`.
+     Bez niego konto wypłat odświeża się dopiero po powrocie osoby ze Stripe.
 4. `update public.market_settings set payments_mode = 'stripe';`
+
+**Lokalnie** (`localhost:3000`) Stripe nie dosięgnie adresu webhooka, więc
+zamiast endpointów z punktu 3 działa Stripe CLI:
+`stripe listen --forward-to localhost:3000/api/stripe/webhook`. Przekazuje też
+zdarzenia kont Connect i podpisuje wszystko jednym sekretem (wypisuje go przy
+starcie) → `STRIPE_WEBHOOK_SECRET` w `.env.local`;
+`STRIPE_CONNECT_WEBHOOK_SECRET` niepotrzebny. Vercel Cron lokalnie nie biegnie:
+wypłaty po automatycznej akceptacji dobiera ręczne wywołanie `GET /api/market/cron`
+z nagłówkiem `Authorization: Bearer $CRON_SECRET`.
 
 Vercel Cron (`vercel.json`) woła `/api/market/cron` raz dziennie, bo plan
 Hobby nie pozwala na częściej. Na Pro można zwiększyć częstotliwość. Zegar
@@ -193,7 +252,8 @@ Opłacone, niezakończone zamówienie to cudze pieniądze w zawieszeniu:
 | `/app/market/orders/[id]` | zamówienie: pięć kroków, panel „Twój ruch”, oś zdarzeń |
 | `/app/market/payouts` | konto wypłat osoby i odbiorca wypłat zespołu |
 | `/app/market/how` | jak działa płatność chroniona |
-| `/app/moderation` | kolejka sporów i zgłoszonych ogłoszeń |
+| `/app/moderation` | spory, zgłoszone ogłoszenia i oferty, blokady kont |
+| `/app/market/new`, `/app/market/[id]` | przekierowania adresów z pierwszej wersji (przycisk w treści Preparation 061, Panel testowy) |
 
 Licznik przy „Zlecenia i usługi” w menu i przy zakładce „Moje” liczy to samo
 (`countMarketWaiting`): oferty do decyzji, zapytania do odpowiedzi, oddania do
@@ -202,8 +262,15 @@ trafiają też na listę „co teraz” na `/app`.
 
 ## Test bazy
 
-Migracja 055 była sprawdzona na pełnym łańcuchu (od `profiles.sql`) na
-świeżym Postgresie ze stubami `auth`/`storage`: przepływ osoba–osoba (oferty,
-płatność mock, oddanie, poprawki, spór, moderacja, opinia, anulowanie,
-usunięcie konta) i zespołowy (Member bez prawa działania, odbiorca wypłat,
-blokady). Ponowne odpalenie 055 nic nie psuje.
+Migracja 070 była sprawdzona na dwóch łańcuchach na świeżym Postgresie ze
+stubami `auth`/`storage`:
+
+- `feature/founder-tools` do 069 **z danymi pierwszej wersji** → 070 (dwa
+  razy): sprzątanie, zachowana blokada, przepływ osoba–osoba i zespołowy,
+  „Bez wynagrodzenia”, limit poprawek, ślepe opinie, limit ofert, zgłoszenie
+  oferty, blokada, Panel testowy i panel wyników na nowych kolumnach;
+- `main` (do 054 + 069) → 070: te same przepływy podstawowe.
+
+071 (przedłużenie terminu oceny) — na pierwszym łańcuchu, dwa razy: przed
+oddaniem i dla wykonawcy odmowa, drugie przedłużenie odmowa, 10 dni po
+oddaniu bez akceptacji, 15 dni — automatyczna akceptacja.

@@ -82,5 +82,13 @@
   "describe.market_dispute_resolved": "Streitfall entschieden",
   "live.market_dispute_resolved": "Streitfall entschieden",
   "describe.market_cancel_requested": "Vorschlag, eine Bestellung zu stornieren",
-  "live.market_cancel_requested": "Vorschlag, eine Bestellung zu stornieren"
+  "live.market_cancel_requested": "Vorschlag, eine Bestellung zu stornieren",
+  "describe.market_order_started": "Angebot angenommen — du kannst loslegen",
+  "describe.market_order_cancelled": "Auftrag storniert",
+  "describe.market_review_received": "Die andere Seite hat bewertet — gib deine Bewertung ab",
+  "live.market_order_started": "Angebot angenommen — du kannst loslegen",
+  "live.market_order_cancelled": "Auftrag storniert",
+  "live.market_review_received": "Die andere Seite hat bewertet — gib deine Bewertung ab",
+  "describe.market_review_extended": "Der Auftraggeber braucht mehr Zeit für die Prüfung",
+  "live.market_review_extended": "Der Auftraggeber braucht mehr Zeit für die Prüfung"
 }

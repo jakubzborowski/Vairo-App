@@ -35,7 +35,8 @@ export default async function MarketMinePage() {
   const ctx = await getMarketContext();
   const t = await getT("market");
   const locale = await getLocale();
-  const money = (value: number) => formatMoney(locale, value);
+  // Kwota 0 = „Bez wynagrodzenia” (jedyny przypadek, na który pozwala baza).
+  const price = (value: number) => (value === 0 ? t("budget.unpaid") : formatMoney(locale, value));
 
   const [listings, orders, myOffers, myInquiries, offersToMe, waiting, payout] = await Promise.all([
     listListingsOf(ctx.supabase, ctx.user.id, ctx.teamIds),
@@ -92,7 +93,7 @@ export default async function MarketMinePage() {
                   key={offer.id}
                   href={`/app/market/${offer.inquiryId ? "services" : "jobs"}/${offer.listingId}`}
                   title={listingTitle.get(offer.listingId) ?? t("mine.offerFor")}
-                  meta={t("mine.newOffer", { amount: money(offer.amount) })}
+                  meta={t("mine.newOffer", { amount: price(offer.amount) })}
                   party={<PartyChip party={offer.seller} size="xs" />}
                 />
               ))}
@@ -124,7 +125,7 @@ export default async function MarketMinePage() {
                     key={order.id}
                     href={`/app/market/orders/${order.id}`}
                     title={order.title}
-                    meta={`${asBuyer ? t("mine.asBuyer") : t("mine.asSeller")} · ${money(order.amount)}`}
+                    meta={`${asBuyer ? t("mine.asBuyer") : t("mine.asSeller")} · ${price(order.amount)}`}
                     party={<PartyChip party={asBuyer ? order.seller : order.buyer} size="xs" showStage={false} />}
                     right={<OrderStatusBadge status={order.status} />}
                   />
@@ -168,7 +169,7 @@ export default async function MarketMinePage() {
                 <Row
                   key={offer.id}
                   href={`/app/market/${offer.inquiryId ? "services" : "jobs"}/${offer.listingId}`}
-                  title={t("mine.offerRow", { amount: money(offer.amount), days: offer.days })}
+                  title={t("mine.offerRow", { amount: price(offer.amount), days: offer.days })}
                   meta={t(`offerStatus.${offer.status}`)}
                   party={<PartyChip party={offer.buyer} size="xs" showStage={false} />}
                 />

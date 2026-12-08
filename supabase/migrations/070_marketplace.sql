@@ -1,10 +1,17 @@
 -- =============================================================================
--- 055 — Marketplace „Zlecenia i usługi”
+-- 070 — Marketplace „Zlecenia i usługi”
 --
--- Odpal PO 054. Idempotentna. Słownik: GLOSSARY.md, decyzja o pieniądzach:
+-- Odpal PO 069. Idempotentna. Słownik: GLOSSARY.md, decyzja o pieniądzach:
 -- docs/adr/0001-marketplace-stripe-connect.md, reguły: docs/marketplace.md.
 --
+-- ZASTĘPUJE pierwszą wersję marketplace'u z gałęzi `feature/founder-tools`
+-- (055, 064, 068 — zlecenia zespołów bez płatności). Sekcja 0 usuwa jej
+-- tabele, funkcje i widoki, jeśli są w bazie; zostają `market_bans`
+-- (ten sam kształt) i ogólne `content_reports` (role, profile). Dane tamtej
+-- wersji NIE są przenoszone — były testowe (ustalenie z 2026-12-08).
+--
 -- Co jest w środku:
+--   0. Sprzątanie po pierwszej wersji.
 --   1. Moderatorzy platformy (`platform_moderators`) — wzór z 053.
 --   2. Ustawienia (`market_settings`): tryb płatności, prowizja, limity, terminy.
 --   3. Konta wypłat osób i zespołów.
@@ -33,6 +40,53 @@
 -- =============================================================================
 
 begin;
+
+-- ---------------------------------------------------------------------------
+-- 0. Sprzątanie po pierwszej wersji (055/064/068 z `feature/founder-tools`)
+-- ---------------------------------------------------------------------------
+-- Rozpoznajemy ją po `market_listings` bez kolumny `kind`. Przy ponownym
+-- odpaleniu 070 tabela ma już `kind`, więc tabele zostają nietknięte.
+-- Funkcje tamtej wersji mają inne nazwy niż nasze — kasujemy je zawsze.
+
+do $$
+declare
+  fn record;
+begin
+  if to_regclass('public.market_listings') is not null and not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'market_listings' and column_name = 'kind'
+  ) then
+    drop view if exists public.public_market_listings cascade;
+    drop view if exists public.public_market_reviews cascade;
+    drop table if exists public.market_reviews cascade;
+    drop table if exists public.market_listing_skills cascade;
+    drop table if exists public.market_offers cascade;
+    drop table if exists public.market_listings cascade;
+    -- Powiadomienia prowadziły do zleceń, których już nie ma.
+    delete from public.notifications where kind like 'market\_%';
+    raise notice '070: usunięto pierwszą wersję marketplace (055/064/068)';
+  end if;
+
+  for fn in
+    select p.oid::regprocedure as sig
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname in (
+        'market_listing_touch', 'market_offer_guard', 'respond_market_offer',
+        'notify_market_offer', 'is_market_contractor', 'market_work_guard',
+        'deliver_market_work', 'respond_market_delivery', 'leave_market_review',
+        'notify_market_work', 'notify_market_review', 'auto_accept_market_deliveries',
+        'market_listing_ban_guard'
+      )
+  loop
+    execute format('drop function if exists %s cascade', fn.sig);
+  end loop;
+
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.unschedule(jobid) from cron.job where jobname = 'vairo-market-auto-accept';
+  end if;
+end $$;
 
 -- ---------------------------------------------------------------------------
 -- 1. Moderatorzy
@@ -84,6 +138,9 @@ create table if not exists public.market_settings (
   auto_accept_days    integer not null default 7,
   late_cancel_days    integer not null default 3,
   review_days         integer not null default 14,
+  -- Ostatni przebieg zegara wołanego przy wejściu na marketplace
+  -- (`market_tick_light`) — żeby każde wejście nie liczyło wszystkiego od nowa.
+  last_tick_at        timestamptz,
   updated_at          timestamptz not null default now(),
   constraint market_settings_singleton check (id),
   constraint market_settings_mode check (payments_mode in ('off', 'mock', 'stripe')),
@@ -207,6 +264,12 @@ create table if not exists public.market_listings (
   due_date       date,
   delivery_days  integer,
   first_gig      boolean not null default false,
+  -- Poprawki w cenie (wzór Fiverr). Po ich wykorzystaniu zostaje akceptacja
+  -- albo spór. Przechodzi do zamówienia w chwili przyjęcia oferty.
+  revisions_included integer not null default 2,
+  -- „Bez wynagrodzenia” (np. za portfolio) — tylko zlecenie, jawna etykieta.
+  -- Kolumna wyliczana, bo panel wyników (069) liczy po niej.
+  is_unpaid      boolean generated always as (coalesce(budget_kind = 'unpaid', false)) stored,
   portfolio_links  text[] not null default '{}',
   portfolio_images text[] not null default '{}',
   status         text not null default 'open',
@@ -224,8 +287,10 @@ create table if not exists public.market_listings (
   )),
   constraint market_listing_skills check (cardinality(skills) <= 10),
   constraint market_listing_budget_kind check (
-    budget_kind is null or budget_kind in ('fixed', 'range', 'negotiable')
+    budget_kind is null or budget_kind in ('fixed', 'range', 'negotiable', 'unpaid')
   ),
+  constraint market_listing_unpaid_job check (budget_kind is distinct from 'unpaid' or kind = 'job'),
+  constraint market_listing_revisions check (revisions_included between 0 and 10),
   constraint market_listing_portfolio check (
     cardinality(portfolio_links) <= 5 and cardinality(portfolio_images) <= 5
   ),
@@ -273,7 +338,8 @@ create table if not exists public.market_offers (
   constraint market_offer_status check (status in ('pending', 'accepted', 'rejected', 'withdrawn')),
   constraint market_offer_days check (days between 1 and 365),
   constraint market_offer_message check (char_length(trim(message)) between 20 and 2000),
-  constraint market_offer_amount check (amount > 0)
+  -- 0 wyłącznie przy zleceniu „Bez wynagrodzenia” (pilnuje market_send_offer).
+  constraint market_offer_amount check (amount >= 0)
 );
 
 create index if not exists market_offers_listing_idx on public.market_offers (listing_id, status);
@@ -302,6 +368,8 @@ create table if not exists public.market_orders (
   payout_profile_id uuid references public.profiles (id) on delete set null,
   amount           integer not null,
   days             integer not null,
+  revisions_included integer not null default 2,
+  revisions_used   integer not null default 0,
   commission_bps   integer not null default 0,
   fee_amount       integer not null default 0,
   status           text not null default 'awaiting_payment',
@@ -336,7 +404,8 @@ create table if not exists public.market_orders (
   ),
   constraint market_order_payout check (payout_status in ('none', 'pending', 'paid', 'failed')),
   constraint market_order_refund check (refund_status in ('none', 'pending', 'done', 'failed')),
-  constraint market_order_provider check (payment_provider in ('mock', 'stripe'))
+  -- 'none' = zlecenie „Bez wynagrodzenia”: bez płatności, wypłaty i sporu.
+  constraint market_order_provider check (payment_provider in ('mock', 'stripe', 'none'))
 );
 
 create index if not exists market_orders_buyer_idx on public.market_orders (buyer_id);
@@ -356,7 +425,7 @@ create table if not exists public.market_order_events (
   files      jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   constraint market_event_kind check (kind in (
-    'paid', 'message', 'delivery', 'revision', 'accepted', 'auto_accepted',
+    'paid', 'started', 'message', 'delivery', 'revision', 'accepted', 'auto_accepted',
     'dispute_opened', 'resolution_scope', 'resolution_release', 'resolution_refund',
     'cancel_requested', 'cancel_declined', 'cancelled', 'late_cancelled',
     'payout_sent', 'refund_sent'
@@ -389,24 +458,37 @@ create table if not exists public.market_disputes (
 create unique index if not exists market_disputes_one_open
   on public.market_disputes (order_id) where status = 'open';
 
+-- Opinie wystawiają OBIE strony (ustalenie z 2026-12-08, wzór z pierwszej
+-- wersji): `direction` mówi, kto pisze — 'buyer' o wykonawcy, 'seller'
+-- o zamawiającym. Są „ślepe”: druga strona i obcy widzą je dopiero, gdy
+-- obie strony wystawiły opinię albo minęło `review_days` od zakończenia.
+-- Inaczej druga opinia byłaby odpowiedzią na pierwszą. Wyjście na zewnątrz:
+-- wyłącznie widok `market_review_feed`.
 create table if not exists public.market_reviews (
-  order_id   uuid primary key references public.market_orders (id) on delete cascade,
-  seller_id  uuid references public.profiles (id) on delete set null,
-  seller_startup_id uuid references public.startups (id) on delete set null,
+  id         uuid primary key default gen_random_uuid(),
+  order_id   uuid not null references public.market_orders (id) on delete cascade,
+  direction  text not null,
   author_id  uuid references public.profiles (id) on delete set null,
+  author_startup_id uuid references public.startups (id) on delete set null,
+  subject_id uuid references public.profiles (id) on delete set null,
+  subject_startup_id uuid references public.startups (id) on delete set null,
   rating     integer not null,
   body       text,
   created_at timestamptz not null default now(),
+  constraint market_review_direction check (direction in ('buyer', 'seller')),
   constraint market_review_rating check (rating between 1 and 5),
   constraint market_review_body check (body is null or char_length(body) <= 1000)
 );
 
-create index if not exists market_reviews_seller_idx on public.market_reviews (seller_id);
-create index if not exists market_reviews_team_idx on public.market_reviews (seller_startup_id);
+create unique index if not exists market_reviews_once on public.market_reviews (order_id, direction);
+create index if not exists market_reviews_subject_idx on public.market_reviews (subject_id);
+create index if not exists market_reviews_subject_team_idx on public.market_reviews (subject_startup_id);
 
 create table if not exists public.market_reports (
   id          uuid primary key default gen_random_uuid(),
   listing_id  uuid not null references public.market_listings (id) on delete cascade,
+  -- Zgłoszona oferta (widzi ją tylko strona, do której trafiła). NULL = ogłoszenie.
+  offer_id    uuid references public.market_offers (id) on delete cascade,
   reporter_id uuid references public.profiles (id) on delete set null,
   reason      text not null,
   status      text not null default 'open',
@@ -420,7 +502,33 @@ create table if not exists public.market_reports (
 );
 
 create unique index if not exists market_reports_once
-  on public.market_reports (listing_id, reporter_id) where status = 'open';
+  on public.market_reports (listing_id, reporter_id) where status = 'open' and offer_id is null;
+create unique index if not exists market_reports_offer_once
+  on public.market_reports (offer_id, reporter_id) where status = 'open' and offer_id is not null;
+
+-- Blokada konta w marketplace (moderacja). Ten sam kształt co w pierwszej
+-- wersji (068), więc istniejące wpisy zostają. Bez polityk — czytają
+-- i piszą wyłącznie funkcje security definer.
+create table if not exists public.market_bans (
+  profile_id uuid primary key references public.profiles (id) on delete cascade,
+  reason     text,
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.market_bans enable row level security;
+revoke all on public.market_bans from anon, authenticated;
+
+create or replace function public.is_market_banned(p_profile_id uuid)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.market_bans where profile_id = p_profile_id);
+$$;
+
+revoke all on function public.is_market_banned(uuid) from public;
+grant execute on function public.is_market_banned(uuid) to authenticated;
 
 -- Kolejka maili. Treść składa aplikacja (w języku odbiorcy); baza zapisuje
 -- tylko, że zdarzenie zasługuje na maila. Wysyła cron z kluczem serwisowym.
@@ -571,11 +679,29 @@ create policy market_disputes_read on public.market_disputes
     public.market_is_order_party(order_id) or public.is_platform_moderator()
   );
 
--- Opinie są publiczne — to one budują zaufanie. Powstają wyłącznie
--- z opłaconych i zakończonych zamówień, więc nie da się ich wymyślić.
+-- Opinia jest odsłonięta, gdy obie strony ją wystawiły albo minęło okno
+-- na opinie od zakończenia zamówienia.
+create or replace function public.market_review_revealed(p_order_id uuid)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  select (select count(*) from public.market_reviews r where r.order_id = p_order_id) >= 2
+      or exists (
+        select 1 from public.market_orders o, public.market_settings s
+        where o.id = p_order_id and s.id
+          and o.completed_at + make_interval(days => s.review_days) <= now()
+      );
+$$;
+
+revoke all on function public.market_review_revealed(uuid) from public;
+grant execute on function public.market_review_revealed(uuid) to authenticated;
+
+-- Tabelę opinii czyta wprost wyłącznie strona, która ją napisała (zanim
+-- zostanie odsłonięta). Wszyscy inni — przez widok `market_review_feed`.
 drop policy if exists market_reviews_read on public.market_reviews;
 create policy market_reviews_read on public.market_reviews
-  for select to authenticated using (true);
+  for select to authenticated using (public.market_is_side(author_id, author_startup_id));
 
 drop policy if exists market_reports_read on public.market_reports;
 create policy market_reports_read on public.market_reports
@@ -610,7 +736,7 @@ where auth.uid() is not null
     or exists (select 1 from public.market_orders o
                where (o.buyer_id = p.id or o.seller_id = p.id)
                  and (public.market_is_order_party(o.id) or public.market_moderator_can_see(o.id)))
-    or exists (select 1 from public.market_reviews r where r.author_id = p.id or r.seller_id = p.id)
+    or exists (select 1 from public.market_reviews r where r.author_id = p.id or r.subject_id = p.id)
   );
 
 revoke all on public.market_people from public, anon;
@@ -637,7 +763,8 @@ where auth.uid() is not null
                where o.seller_startup_id = s.id or o.buyer_startup_id = s.id)
     or exists (select 1 from public.market_orders o
                where o.seller_startup_id = s.id or o.buyer_startup_id = s.id)
-    or exists (select 1 from public.market_reviews r where r.seller_startup_id = s.id)
+    or exists (select 1 from public.market_reviews r
+               where r.subject_startup_id = s.id or r.author_startup_id = s.id)
   );
 
 revoke all on public.market_teams from public, anon;
@@ -662,6 +789,8 @@ select
   l.due_date,
   l.delivery_days,
   l.first_gig,
+  l.revisions_included,
+  l.is_unpaid,
   l.portfolio_links,
   l.portfolio_images,
   l.status,
@@ -670,12 +799,15 @@ select
   (select count(*)::integer from public.market_offers o
     where o.listing_id = l.id and o.inquiry_id is null
       and o.status in ('pending', 'accepted')) as offer_count,
+  -- Opinie o stronie, która wystawiła ogłoszenie (w każdej roli), tylko odsłonięte.
   (select round(avg(r.rating)::numeric, 1) from public.market_reviews r
-    where (l.startup_id is null and r.seller_id = l.author_id and r.seller_startup_id is null)
-       or (l.startup_id is not null and r.seller_startup_id = l.startup_id)) as rating_avg,
+    where ((l.startup_id is null and r.subject_id = l.author_id and r.subject_startup_id is null)
+        or (l.startup_id is not null and r.subject_startup_id = l.startup_id))
+      and public.market_review_revealed(r.order_id)) as rating_avg,
   (select count(*)::integer from public.market_reviews r
-    where (l.startup_id is null and r.seller_id = l.author_id and r.seller_startup_id is null)
-       or (l.startup_id is not null and r.seller_startup_id = l.startup_id)) as rating_count,
+    where ((l.startup_id is null and r.subject_id = l.author_id and r.subject_startup_id is null)
+        or (l.startup_id is not null and r.subject_startup_id = l.startup_id))
+      and public.market_review_revealed(r.order_id)) as rating_count,
   (select count(*)::integer from public.market_orders o
     where o.status = 'completed'
       and ((l.startup_id is null and o.seller_id = l.author_id and o.seller_startup_id is null)
@@ -691,6 +823,31 @@ where auth.uid() is not null
 
 revoke all on public.market_listing_cards from public, anon;
 grant select on public.market_listing_cards to authenticated;
+
+-- Opinie dla oglądających: odsłonięte wszystkim zalogowanym, a własne
+-- (napisane przez moją stronę) zawsze. Bez treści zamówienia poza tytułem.
+create or replace view public.market_review_feed as
+select
+  r.id,
+  r.order_id,
+  r.direction,
+  r.author_id,
+  r.author_startup_id,
+  r.subject_id,
+  r.subject_startup_id,
+  r.rating,
+  r.body,
+  r.created_at,
+  o.title as order_title,
+  public.market_review_revealed(r.order_id) as revealed
+from public.market_reviews r
+join public.market_orders o on o.id = r.order_id
+where auth.uid() is not null
+  and (public.market_review_revealed(r.order_id)
+       or public.market_is_side(r.author_id, r.author_startup_id));
+
+revoke all on public.market_review_feed from public, anon;
+grant select on public.market_review_feed to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 7. Funkcje
@@ -779,6 +936,22 @@ $$;
 
 revoke all on function public.market_require_profile() from public;
 
+-- Zablokowany w marketplace nie wystawia ogłoszeń, zapytań ani ofert.
+-- Zamówienia w toku kończy normalnie — blokada nie może skrzywdzić drugiej strony.
+create or replace function public.market_require_not_banned()
+returns void
+language plpgsql stable security definer
+set search_path = public
+as $$
+begin
+  if public.is_market_banned(auth.uid()) then
+    raise exception 'market_banned';
+  end if;
+end;
+$$;
+
+revoke all on function public.market_require_not_banned() from public;
+
 -- Czy dwie strony to w praktyce ta sama strona (ta sama osoba albo zespół,
 -- do którego należy druga osoba). Handel z samym sobą jest zablokowany.
 create or replace function public.market_same_side(
@@ -847,9 +1020,11 @@ declare
   v_max integer;
   v_price integer;
   v_valid integer;
+  v_revisions integer;
 begin
   perform public.market_require_enabled();
   perform public.market_require_profile();
+  perform public.market_require_not_banned();
   select * into v_settings from public.market_settings where id;
 
   if p_id is not null then
@@ -862,6 +1037,11 @@ begin
     end if;
     v_kind := v_existing.kind;
     v_startup := v_existing.startup_id;
+    -- Złożone oferty mają kwotę albo jej nie mają — nie zmieniamy im zasad.
+    if (coalesce(p->>'budget_kind', '') = 'unpaid') <> v_existing.is_unpaid
+       and exists (select 1 from public.market_offers o where o.listing_id = p_id) then
+      raise exception 'market_unpaid_locked';
+    end if;
   else
     if v_kind not in ('job', 'service') then
       raise exception 'market_invalid';
@@ -881,7 +1061,7 @@ begin
     v_budget_kind := coalesce(p->>'budget_kind', 'negotiable');
     v_min := nullif(p->>'budget_min', '')::integer;
     v_max := nullif(p->>'budget_max', '')::integer;
-    if v_budget_kind = 'negotiable' then
+    if v_budget_kind in ('negotiable', 'unpaid') then
       v_min := null; v_max := null;
     elsif v_budget_kind = 'fixed' then
       v_max := null;
@@ -903,6 +1083,11 @@ begin
     end if;
   end if;
 
+  v_revisions := coalesce(nullif(p->>'revisions_included', '')::integer, 2);
+  if v_revisions < 0 or v_revisions > 10 then
+    raise exception 'market_invalid';
+  end if;
+
   v_valid := coalesce(nullif(p->>'valid_days', '')::integer, 14);
   if v_valid not in (7, 14, 30) then
     v_valid := 14;
@@ -912,7 +1097,7 @@ begin
     insert into public.market_listings (
       kind, author_id, startup_id, title, description, category, skills,
       budget_kind, budget_min, budget_max, price_from, due_date, delivery_days,
-      first_gig, portfolio_links, portfolio_images, expires_at
+      first_gig, revisions_included, portfolio_links, portfolio_images, expires_at
     ) values (
       v_kind, auth.uid(), v_startup,
       trim(p->>'title'), trim(p->>'description'), p->>'category',
@@ -923,6 +1108,7 @@ begin
       case when v_kind = 'job' then nullif(p->>'due_date', '')::date end,
       case when v_kind = 'service' then nullif(p->>'delivery_days', '')::integer end,
       case when v_kind = 'job' then coalesce((p->>'first_gig')::boolean, false) else false end,
+      v_revisions,
       case when v_kind = 'service'
         then public.market_clean_links(array(select jsonb_array_elements_text(coalesce(p->'portfolio_links', '[]'))))
         else '{}' end,
@@ -945,6 +1131,7 @@ begin
       due_date = case when v_kind = 'job' then nullif(p->>'due_date', '')::date end,
       delivery_days = case when v_kind = 'service' then nullif(p->>'delivery_days', '')::integer end,
       first_gig = case when v_kind = 'job' then coalesce((p->>'first_gig')::boolean, false) else false end,
+      revisions_included = v_revisions,
       portfolio_links = case when v_kind = 'service'
         then public.market_clean_links(array(select jsonb_array_elements_text(coalesce(p->'portfolio_links', '[]'))))
         else '{}' end,
@@ -1086,6 +1273,7 @@ declare
 begin
   perform public.market_require_enabled();
   perform public.market_require_profile();
+  perform public.market_require_not_banned();
   select * into v from public.market_listings where id = p_listing;
   if not found or v.kind <> 'service' or v.status <> 'open' then
     raise exception 'market_listing_closed';
@@ -1177,15 +1365,25 @@ declare
   v_buyer uuid;
   v_buyer_startup uuid;
   v_id uuid;
+  v_amount integer := p_amount;
+  v_limit integer;
 begin
   perform public.market_require_enabled();
   perform public.market_require_profile();
+  perform public.market_require_not_banned();
   select * into s from public.market_settings where id;
   select * into v from public.market_listings where id = p_listing;
   if not found then raise exception 'market_listing_closed'; end if;
 
-  if p_amount is null or p_amount < s.min_amount or p_amount > s.max_amount then
+  -- „Bez wynagrodzenia”: oferta bez kwoty — jest nią zawsze 0.
+  if v.is_unpaid then
+    v_amount := 0;
+  elsif p_amount is null or p_amount < s.min_amount or p_amount > s.max_amount then
     raise exception 'market_amount_out_of_range';
+  end if;
+  -- Konkretna oferta, nie „zrobię, pisz” (ochrona przed spamem z 068).
+  if char_length(trim(coalesce(p_message, ''))) < 40 then
+    raise exception 'market_offer_too_short';
   end if;
   if p_days is null or p_days < 1 or p_days > 365 then
     raise exception 'market_invalid';
@@ -1209,6 +1407,15 @@ begin
                  and o.seller_startup_id is not distinct from p_startup) then
       raise exception 'market_offer_pending';
     end if;
+    -- Limit ofert na zlecenia na dobę: 10 dla kont młodszych niż 14 dni,
+    -- 30 dla starszych. Odpowiedź na zapytanie się nie liczy — ktoś o nią prosił.
+    select case when p.created_at > now() - interval '14 days' then 10 else 30 end
+      into v_limit from public.profiles p where p.id = auth.uid();
+    if (select count(*) from public.market_offers o
+        where o.seller_id = auth.uid() and o.inquiry_id is null
+          and o.created_at > now() - interval '24 hours') >= coalesce(v_limit, 10) then
+      raise exception 'market_offer_limit';
+    end if;
   else
     -- Oferta w odpowiedzi na zapytanie: wystawia autor usługi.
     select * into i from public.market_inquiries where id = p_inquiry for update;
@@ -1227,8 +1434,9 @@ begin
   if public.market_same_side(v_seller, v_seller_startup, v_buyer, v_buyer_startup) then
     raise exception 'market_self_trade';
   end if;
-  -- Konto wypłat przed pierwszą ofertą (ustalenie z 2026-12-03).
-  if not public.market_payee_ready(v_seller, v_seller_startup) then
+  -- Konto wypłat przed pierwszą ofertą (ustalenie z 2026-12-03) — chyba że
+  -- zlecenie jest „Bez wynagrodzenia”: nie ma czego wypłacać.
+  if not v.is_unpaid and not public.market_payee_ready(v_seller, v_seller_startup) then
     raise exception 'market_payout_required';
   end if;
 
@@ -1237,7 +1445,7 @@ begin
     buyer_id, buyer_startup_id, amount, days, message
   ) values (
     p_listing, p_inquiry, v_seller, v_seller_startup,
-    v_buyer, v_buyer_startup, p_amount, p_days, trim(p_message)
+    v_buyer, v_buyer_startup, v_amount, p_days, trim(p_message)
   )
   returning id into v_id;
 
@@ -1376,11 +1584,20 @@ begin
   select * into v from public.market_listings where id = o.listing_id;
   select * into s from public.market_settings where id;
   v_payee := public.market_payee(o.seller_id, o.seller_startup_id);
-  if v_payee is null or not public.market_payee_ready(o.seller_id, o.seller_startup_id) then
+  if not v.is_unpaid
+     and (v_payee is null or not public.market_payee_ready(o.seller_id, o.seller_startup_id)) then
     raise exception 'market_seller_payout_missing';
   end if;
   if o.inquiry_id is not null then
     select * into i from public.market_inquiries where id = o.inquiry_id;
+  end if;
+  -- Bez wynagrodzenia praca rusza od razu, więc zlecenie musi być wolne.
+  if v.is_unpaid and exists (
+    select 1 from public.market_orders x
+    where x.listing_id = v.id and x.paid_at is not null
+      and x.status not in ('refunded', 'cancelled')
+  ) then
+    raise exception 'market_listing_taken';
   end if;
 
   -- Zamówienie z oferty, która już raz była opłacona, nie powstaje drugi raz.
@@ -1398,16 +1615,24 @@ begin
   insert into public.market_orders (
     offer_id, listing_id, listing_kind, title, brief, offer_message,
     buyer_id, buyer_startup_id, seller_id, seller_startup_id, payout_profile_id,
-    amount, days, commission_bps, payment_provider
+    amount, days, revisions_included, commission_bps, payment_provider
   ) values (
     o.id, v.id, v.kind, v.title,
     case when v.kind = 'job' then v.description else coalesce(i.message, v.description) end,
     o.message,
-    o.buyer_id, o.buyer_startup_id, o.seller_id, o.seller_startup_id, v_payee,
-    o.amount, o.days, s.commission_bps,
-    case public.market_mode() when 'stripe' then 'stripe' else 'mock' end
+    o.buyer_id, o.buyer_startup_id, o.seller_id, o.seller_startup_id,
+    case when v.is_unpaid then null else v_payee end,
+    o.amount, o.days, v.revisions_included,
+    case when v.is_unpaid then 0 else s.commission_bps end,
+    case when v.is_unpaid then 'none'
+         when public.market_mode() = 'stripe' then 'stripe' else 'mock' end
   )
   returning id into v_id;
+
+  -- Bez wynagrodzenia nie ma kroku płatności: praca rusza od razu.
+  if v.is_unpaid then
+    perform public.market_apply_paid(v_id, null, 0, auth.uid());
+  end if;
 
   return v_id;
 end;
@@ -1459,11 +1684,11 @@ begin
      or (r.listing_kind = 'job' and exists (
            select 1 from public.market_orders x
            where x.listing_id = r.listing_id and x.id <> p_order and x.paid_at is not null
-             and x.status <> 'refunded')) then
+             and x.status not in ('refunded', 'cancelled'))) then
     update public.market_orders set
       status = 'refunded', paid_at = now(), refunded_at = now(),
       payment_ref = coalesce(p_payment_ref, payment_ref),
-      refund_status = case when r.payment_provider = 'mock' then 'done' else 'pending' end,
+      refund_status = case r.payment_provider when 'mock' then 'done' when 'none' then 'none' else 'pending' end,
       updated_at = now()
     where id = p_order;
     insert into public.market_order_events (order_id, actor_id, kind) values (p_order, null, 'cancelled');
@@ -1501,12 +1726,18 @@ begin
   end if;
 
   insert into public.market_order_events (order_id, actor_id, kind)
-  values (p_order, p_actor, 'paid');
+  values (p_order, p_actor, case when r.payment_provider = 'none' then 'started' else 'paid' end);
 
-  perform public.market_notify_side(
-    r.seller_id, r.seller_startup_id, 'market_order_paid',
-    '/app/market/orders/' || p_order, p_actor, r.title);
-  perform public.market_email_side(r.seller_id, r.seller_startup_id, 'order_paid', p_order);
+  if r.payment_provider = 'none' then
+    perform public.market_notify_side(
+      r.seller_id, r.seller_startup_id, 'market_order_started',
+      '/app/market/orders/' || p_order, p_actor, r.title);
+  else
+    perform public.market_notify_side(
+      r.seller_id, r.seller_startup_id, 'market_order_paid',
+      '/app/market/orders/' || p_order, p_actor, r.title);
+    perform public.market_email_side(r.seller_id, r.seller_startup_id, 'order_paid', p_order);
+  end if;
 end;
 $$;
 
@@ -1559,8 +1790,8 @@ begin
     status = 'completed',
     completed_at = now(),
     completion_kind = p_kind,
-    payout_amount = v_payout,
-    payout_status = case when r.payment_provider = 'mock' then 'paid' else 'pending' end,
+    payout_amount = case when r.payment_provider = 'none' then null else v_payout end,
+    payout_status = case r.payment_provider when 'mock' then 'paid' when 'none' then 'none' else 'pending' end,
     payout_ref = case when r.payment_provider = 'mock'
       then 'mock_tr_' || replace(gen_random_uuid()::text, '-', '') else null end,
     payout_at = case when r.payment_provider = 'mock' then now() else null end,
@@ -1598,6 +1829,21 @@ begin
   select * into r from public.market_orders where id = p_order for update;
   if r.status not in ('in_progress', 'delivered', 'disputed') then
     raise exception 'market_invalid_state';
+  end if;
+
+  -- Bez wynagrodzenia nie ma czego zwracać: zamówienie się po prostu kończy.
+  if r.payment_provider = 'none' then
+    update public.market_orders set
+      status = 'cancelled', cancelled_at = now(), cancel_requested_by = null, updated_at = now()
+    where id = p_order;
+    insert into public.market_order_events (order_id, actor_id, kind) values (p_order, p_actor, p_event);
+    perform public.market_notify_side(
+      r.buyer_id, r.buyer_startup_id, 'market_order_cancelled',
+      '/app/market/orders/' || p_order, p_actor, r.title);
+    perform public.market_notify_side(
+      r.seller_id, r.seller_startup_id, 'market_order_cancelled',
+      '/app/market/orders/' || p_order, p_actor, r.title);
+    return;
   end if;
 
   update public.market_orders set
@@ -1725,12 +1971,17 @@ begin
     raise exception 'market_not_allowed';
   end if;
   if r.status <> 'delivered' then raise exception 'market_invalid_state'; end if;
+  -- Poprawki w cenie się skończyły: zostaje akceptacja albo spór.
+  if r.revisions_used >= r.revisions_included then
+    raise exception 'market_revisions_exhausted';
+  end if;
   if char_length(trim(coalesce(p_body, ''))) < 10 then raise exception 'market_revision_body'; end if;
 
   insert into public.market_order_events (order_id, actor_id, kind, body)
   values (p_order, auth.uid(), 'revision', trim(p_body));
   update public.market_orders
-     set status = 'in_progress', delivered_at = null, reminder_level = 0, updated_at = now()
+     set status = 'in_progress', delivered_at = null, reminder_level = 0,
+         revisions_used = revisions_used + 1, updated_at = now()
    where id = p_order;
 
   perform public.market_notify_side(r.seller_id, r.seller_startup_id, 'market_revision',
@@ -1755,6 +2006,9 @@ begin
   v_buyer := public.market_can_act(r.buyer_id, r.buyer_startup_id);
   v_seller := public.market_can_act(r.seller_id, r.seller_startup_id);
   if not v_buyer and not v_seller then raise exception 'market_not_allowed'; end if;
+  -- Spór rozstrzyga o pieniądzach. Bez wynagrodzenia nie ma o czym — zostaje
+  -- anulowanie i zgłoszenie ogłoszenia.
+  if r.payment_provider = 'none' then raise exception 'market_dispute_unpaid'; end if;
 
   if v_seller and not v_buyer then
     if r.status <> 'in_progress' or not exists (
@@ -1886,21 +2140,41 @@ as $$
 declare
   r public.market_orders;
   s public.market_settings;
+  v_dir text;
 begin
   select * into r from public.market_orders where id = p_order;
+  if not found then raise exception 'market_not_allowed'; end if;
   select * into s from public.market_settings where id;
-  if not found or not public.market_can_act(r.buyer_id, r.buyer_startup_id) then
+  if public.market_can_act(r.buyer_id, r.buyer_startup_id) then
+    v_dir := 'buyer';
+  elsif public.market_can_act(r.seller_id, r.seller_startup_id) then
+    v_dir := 'seller';
+  else
     raise exception 'market_not_allowed';
   end if;
   if r.status <> 'completed' or r.completed_at + make_interval(days => s.review_days) < now() then
     raise exception 'market_review_closed';
   end if;
-  if exists (select 1 from public.market_reviews where order_id = p_order) then
+  if p_rating is null or p_rating < 1 or p_rating > 5 then raise exception 'market_invalid'; end if;
+  if exists (select 1 from public.market_reviews where order_id = p_order and direction = v_dir) then
     raise exception 'market_review_exists';
   end if;
-  insert into public.market_reviews (order_id, seller_id, seller_startup_id, author_id, rating, body)
-  values (p_order, r.seller_id, r.seller_startup_id, auth.uid(), p_rating,
-          nullif(left(trim(coalesce(p_body, '')), 1000), ''));
+
+  insert into public.market_reviews (
+    order_id, direction, author_id, author_startup_id, subject_id, subject_startup_id, rating, body
+  ) values (
+    p_order, v_dir, auth.uid(),
+    case when v_dir = 'buyer' then r.buyer_startup_id else r.seller_startup_id end,
+    case when v_dir = 'buyer' then r.seller_id else r.buyer_id end,
+    case when v_dir = 'buyer' then r.seller_startup_id else r.buyer_startup_id end,
+    p_rating, nullif(left(trim(coalesce(p_body, '')), 1000), '')
+  );
+
+  -- Druga strona dostaje znać — treść zobaczy po wystawieniu swojej opinii.
+  perform public.market_notify_side(
+    case when v_dir = 'buyer' then r.seller_id else r.buyer_id end,
+    case when v_dir = 'buyer' then r.seller_startup_id else r.buyer_startup_id end,
+    'market_review_received', '/app/market/orders/' || p_order, auth.uid(), r.title);
 end;
 $$;
 
@@ -1916,6 +2190,26 @@ begin
   if char_length(trim(coalesce(p_reason, ''))) < 10 then raise exception 'market_reason_required'; end if;
   insert into public.market_reports (listing_id, reporter_id, reason)
   values (p_listing, auth.uid(), trim(p_reason))
+  on conflict do nothing;
+end;
+$$;
+
+-- Zgłoszenie oferty: zgłasza strona, do której trafiła (tylko ona ją widzi).
+create or replace function public.market_report_offer(p_offer uuid, p_reason text)
+returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  o public.market_offers;
+begin
+  select * into o from public.market_offers where id = p_offer;
+  if not found or not public.market_is_side(o.buyer_id, o.buyer_startup_id) then
+    raise exception 'market_not_allowed';
+  end if;
+  if char_length(trim(coalesce(p_reason, ''))) < 10 then raise exception 'market_reason_required'; end if;
+  insert into public.market_reports (listing_id, offer_id, reporter_id, reason)
+  values (o.listing_id, p_offer, auth.uid(), trim(p_reason))
   on conflict do nothing;
 end;
 $$;
@@ -1974,6 +2268,8 @@ begin
 end;
 $$;
 
+-- Zgłoszenie ogłoszenia: „ukryj” chowa ogłoszenie. Zgłoszenie oferty:
+-- „ukryj” odrzuca ofertę. Zamyka wszystkie otwarte zgłoszenia tej samej rzeczy.
 create or replace function public.market_resolve_report(p_report uuid, p_hide boolean, p_note text)
 returns void
 language plpgsql security definer
@@ -1986,29 +2282,96 @@ begin
   select * into rep from public.market_reports where id = p_report for update;
   if not found or rep.status <> 'open' then raise exception 'market_invalid_state'; end if;
 
-  if p_hide then
+  if p_hide and rep.offer_id is null then
     update public.market_listings
        set status = 'hidden', hidden_reason = nullif(trim(coalesce(p_note, '')), ''),
            hidden_at = now(), updated_at = now()
      where id = rep.listing_id;
     update public.market_offers set status = 'rejected', responded_at = now()
      where listing_id = rep.listing_id and status = 'pending';
-    update public.market_reports set status = 'resolved', resolution = 'hidden',
-           resolved_by = auth.uid(), resolved_at = now()
-     where listing_id = rep.listing_id and status = 'open';
+  elsif p_hide then
+    update public.market_offers set status = 'rejected', responded_at = now()
+     where id = rep.offer_id and status = 'pending';
+  end if;
+
+  update public.market_reports
+     set status = 'resolved', resolution = case when p_hide then 'hidden' else 'dismissed' end,
+         resolved_by = auth.uid(), resolved_at = now()
+   where status = 'open' and listing_id = rep.listing_id
+     and offer_id is not distinct from rep.offer_id;
+end;
+$$;
+
+-- Blokada konta w marketplace. Zablokowany nie wystawi ogłoszenia, zapytania
+-- ani oferty; jego czekające oferty i zapytania wygasają, a otwarte
+-- ogłoszenia znikają z list. Zamówienia w toku zostają — druga strona
+-- nie może na blokadzie stracić.
+create or replace function public.market_apply_ban(
+  p_profile uuid, p_banned boolean, p_reason text, p_actor uuid
+)
+returns void
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  if p_banned then
+    insert into public.market_bans (profile_id, reason, created_by)
+    values (p_profile, nullif(left(trim(coalesce(p_reason, '')), 300), ''), p_actor)
+    on conflict (profile_id) do update
+      set reason = excluded.reason, created_by = excluded.created_by, created_at = now();
+    update public.market_offers set status = 'withdrawn', responded_at = now()
+     where seller_id = p_profile and status = 'pending'
+       and not exists (select 1 from public.market_orders x
+                       where x.offer_id = market_offers.id and x.status = 'awaiting_payment');
+    update public.market_inquiries set status = 'withdrawn', responded_at = now()
+     where buyer_id = p_profile and status = 'pending';
+    update public.market_listings
+       set status = 'hidden', hidden_reason = 'ban', hidden_at = now(), updated_at = now()
+     where author_id = p_profile and status in ('open', 'paused');
   else
-    update public.market_reports set status = 'resolved', resolution = 'dismissed',
-           resolved_by = auth.uid(), resolved_at = now()
-     where id = p_report;
+    delete from public.market_bans where profile_id = p_profile;
   end if;
 end;
 $$;
 
--- Kolejka moderacji: spory (najstarsze na górze) i zgłoszone ogłoszenia.
+revoke all on function public.market_apply_ban(uuid, boolean, text, uuid) from public;
+
+create or replace function public.market_set_ban(p_profile uuid, p_banned boolean, p_reason text)
+returns void
+language plpgsql security definer
+set search_path = public
+as $$
+begin
+  if not public.is_platform_moderator() then raise exception 'market_not_allowed'; end if;
+  if p_profile = auth.uid() then raise exception 'market_not_allowed'; end if;
+  perform public.market_apply_ban(p_profile, p_banned, p_reason, auth.uid());
+end;
+$$;
+
+-- Lista blokad dla Moderacji.
+create or replace function public.market_ban_list()
+returns table (profile_id uuid, name text, reason text, created_at timestamptz)
+language plpgsql stable security definer
+set search_path = public
+as $$
+begin
+  if not public.is_platform_moderator() then raise exception 'market_not_allowed'; end if;
+  return query
+  select b.profile_id, coalesce(nullif(trim(p.public_name), ''), p.full_name), b.reason, b.created_at
+  from public.market_bans b
+  left join public.profiles p on p.id = b.profile_id
+  order by b.created_at desc
+  limit 200;
+end;
+$$;
+
+-- Kolejka moderacji: spory, zgłoszone ogłoszenia i zgłoszone oferty
+-- (najstarsze na górze). Przy zgłoszeniu: kto jest autorem i czy ma blokadę.
 create or replace function public.market_moderation_queue()
 returns table (
   kind text, id uuid, order_id uuid, listing_id uuid, title text, reason text,
-  opened_at timestamptz, paid_at timestamptz, amount integer, report_count integer
+  opened_at timestamptz, paid_at timestamptz, amount integer, report_count integer,
+  offer_id uuid, offer_message text, owner_id uuid, owner_name text, owner_banned boolean
 )
 language plpgsql stable security definer
 set search_path = public
@@ -2017,18 +2380,34 @@ begin
   if not public.is_platform_moderator() then raise exception 'market_not_allowed'; end if;
   return query
   select 'dispute'::text, d.id, o.id, o.listing_id, o.title, d.reason,
-         d.opened_at, o.paid_at, o.amount, 0
+         d.opened_at, o.paid_at, o.amount, 0,
+         null::uuid, null::text, null::uuid, null::text, null::boolean
   from public.market_disputes d
   join public.market_orders o on o.id = d.order_id
   where d.status = 'open'
   union all
   select 'report'::text, min(rp.id::text)::uuid, null::uuid, l.id, l.title,
          string_agg(rp.reason, ' · ' order by rp.created_at),
-         min(rp.created_at), null::timestamptz, null::integer, count(*)::integer
+         min(rp.created_at), null::timestamptz, null::integer, count(*)::integer,
+         null::uuid, null::text, l.author_id,
+         (select coalesce(nullif(trim(p.public_name), ''), p.full_name) from public.profiles p where p.id = l.author_id),
+         public.is_market_banned(l.author_id)
   from public.market_reports rp
   join public.market_listings l on l.id = rp.listing_id
+  where rp.status = 'open' and rp.offer_id is null
+  group by l.id, l.title, l.author_id
+  union all
+  select 'offer_report'::text, min(rp.id::text)::uuid, null::uuid, l.id, l.title,
+         string_agg(rp.reason, ' · ' order by rp.created_at),
+         min(rp.created_at), null::timestamptz, null::integer, count(*)::integer,
+         o.id, left(o.message, 400), o.seller_id,
+         (select coalesce(nullif(trim(p.public_name), ''), p.full_name) from public.profiles p where p.id = o.seller_id),
+         public.is_market_banned(o.seller_id)
+  from public.market_reports rp
+  join public.market_offers o on o.id = rp.offer_id
+  join public.market_listings l on l.id = rp.listing_id
   where rp.status = 'open'
-  group by l.id, l.title
+  group by l.id, l.title, o.id, o.message, o.seller_id
   order by 7 asc;
 end;
 $$;
@@ -2067,8 +2446,11 @@ begin
     'market_cancel_late(uuid)',
     'market_leave_review(uuid, integer, text)',
     'market_report_listing(uuid, text)',
+    'market_report_offer(uuid, text)',
     'market_resolve_dispute(uuid, text, text, integer)',
     'market_resolve_report(uuid, boolean, text)',
+    'market_set_ban(uuid, boolean, text)',
+    'market_ban_list()',
     'market_moderation_queue()'
   ] loop
     execute format('revoke all on function public.%s from public, anon', f);
@@ -2141,6 +2523,29 @@ end;
 $$;
 
 revoke all on function public.market_tick() from public, anon, authenticated;
+
+-- Zegar wołany przy wejściu na marketplace — automatyczna akceptacja działa
+-- też bez `pg_cron` (pomysł z 068). Bezpieczny dla każdego zalogowanego:
+-- rusza wyłącznie rzeczy po terminie i najwyżej raz na 5 minut.
+create or replace function public.market_tick_light()
+returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_last timestamptz;
+begin
+  if public.market_mode() = 'off' then return; end if;
+  select last_tick_at into v_last from public.market_settings where id for update skip locked;
+  if not found then return; end if;
+  if v_last is not null and v_last > now() - interval '5 minutes' then return; end if;
+  update public.market_settings set last_tick_at = now() where id;
+  perform public.market_tick();
+end;
+$$;
+
+revoke all on function public.market_tick_light() from public, anon;
+grant execute on function public.market_tick_light() to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 9. Funkcje systemowe (webhook Stripe, cron aplikacji) — tylko service_role
@@ -2332,8 +2737,218 @@ alter table public.notifications
     'market_offer_received', 'market_offer_rejected',
     'market_order_paid', 'market_order_message', 'market_delivered', 'market_revision',
     'market_accepted', 'market_auto_accept_soon', 'market_payout_sent', 'market_refunded',
-    'market_dispute_opened', 'market_dispute_resolved', 'market_cancel_requested'
+    'market_dispute_opened', 'market_dispute_resolved', 'market_cancel_requested',
+    'market_order_started', 'market_order_cancelled', 'market_review_received'
   ));
+
+-- ---------------------------------------------------------------------------
+-- 9b. Zgodność z Panelem testowym i panelem wyników
+-- ---------------------------------------------------------------------------
+-- Gałąź `feature/founder-tools` (068) ma kolejkę zgłoszeń w Panelu testowym
+-- (`content_reports`: zlecenie, oferta, rola, profil) i blokadę z tego panelu.
+-- Te funkcje czytały kolumny pierwszej wersji (`created_by`, `profile_id`),
+-- więc dostają wersję na nasze kolumny. Tylko tam, gdzie `content_reports`
+-- istnieje — na bazie bez 068 nie ma czego poprawiać.
+
+do $outer$
+begin
+  if to_regclass('public.content_reports') is not null then
+    execute $f$
+      create or replace function public.tester_reports()
+      returns table (
+        id uuid, target_type text, target_id uuid, reason text, details text, created_at timestamptz,
+        reporter_name text, target_label text, target_owner uuid, target_owner_name text,
+        owner_banned boolean, open_reports integer
+      )
+      language plpgsql stable security definer
+      set search_path = public
+      as $$
+      begin
+        if not public.is_platform_tester() then raise exception 'not_allowed'; end if;
+        return query
+        with base as (
+          select r.*,
+            case r.target_type
+              when 'listing' then (select l.title from market_listings l where l.id = r.target_id)
+              when 'offer'   then (select left(o.message, 160) from market_offers o where o.id = r.target_id)
+              when 'role'    then (select ro.title from startup_open_roles ro where ro.id = r.target_id)
+              when 'profile' then (select coalesce(nullif(trim(p.public_name), ''), p.full_name) from profiles p where p.id = r.target_id)
+            end as label,
+            case r.target_type
+              when 'listing' then (select l.author_id from market_listings l where l.id = r.target_id)
+              when 'offer'   then (select o.seller_id from market_offers o where o.id = r.target_id)
+              when 'role'    then null
+              when 'profile' then r.target_id
+            end as owner
+          from content_reports r
+          where r.status = 'open'
+        )
+        select b.id, b.target_type, b.target_id, b.reason, b.details, b.created_at,
+               (select coalesce(nullif(trim(p.public_name), ''), p.full_name) from profiles p where p.id = b.reporter_id),
+               b.label, b.owner,
+               (select coalesce(nullif(trim(p.public_name), ''), p.full_name) from profiles p where p.id = b.owner),
+               public.is_market_banned(b.owner),
+               (select count(*)::integer from content_reports r2
+                 where r2.status = 'open' and r2.target_type = b.target_type and r2.target_id = b.target_id)
+        from base b
+        order by b.created_at asc
+        limit 200;
+      end;
+      $$;
+    $f$;
+
+    execute $f$
+      create or replace function public.tester_set_market_ban(p_profile_id uuid, p_banned boolean, p_reason text default null)
+      returns void
+      language plpgsql security definer
+      set search_path = public
+      as $$
+      begin
+        if not public.is_platform_tester() then raise exception 'not_allowed'; end if;
+        perform public.market_apply_ban(p_profile_id, p_banned, p_reason, auth.uid());
+      end;
+      $$;
+    $f$;
+  end if;
+end $outer$;
+
+-- Panel wyników (069) liczył marketplace po kolumnach pierwszej wersji.
+-- Te same klucze JSON, liczone z naszych tabel: „w realizacji” i
+-- „zakończone” to teraz zamówienia, „opinie” — opinie zamawiających
+-- o wykonawcach, „zgłoszenia” — kolejka Moderacji. Tylko gdy 069 jest w bazie.
+do $outer$
+begin
+  if to_regprocedure('public.is_metrics_viewer()') is not null then
+    execute $f$
+create or replace function public.metrics_overview()
+returns jsonb
+language plpgsql stable security definer
+set search_path = public
+as $$
+declare
+  result jsonb;
+begin
+  if not public.is_metrics_viewer() then
+    raise exception 'not_allowed';
+  end if;
+
+  with
+  activity as (
+    select answered_by as uid, updated_at as at from stage_answers where answered_by is not null
+    union all select sender_id, created_at from messages
+    union all select seller_id, created_at from market_offers
+    union all select author_id, created_at from market_listings
+    union all select created_by, created_at from startup_join_requests where created_by is not null
+  ),
+  weeks as (
+    select generate_series(
+      date_trunc('week', now()) - interval '7 weeks',
+      date_trunc('week', now()),
+      interval '1 week') as wk
+  ),
+  weekly as (
+    select w.wk,
+      (select count(*) from profiles p where p.created_at >= w.wk and p.created_at < w.wk + interval '1 week') as new_accounts,
+      (select count(*) from profiles p where p.onboarding_completed_at >= w.wk and p.onboarding_completed_at < w.wk + interval '1 week') as onboarded,
+      (select count(distinct a.uid) from activity a where a.at >= w.wk and a.at < w.wk + interval '1 week') as active
+    from weeks w
+  ),
+  cohorts as (
+    select date_trunc('week', p.created_at) as wk, p.id
+    from profiles p
+    where p.created_at >= date_trunc('week', now()) - interval '7 weeks'
+  ),
+  retention as (
+    select c.wk,
+      count(*) as size,
+      count(*) filter (where exists (select 1 from activity a where a.uid = c.id
+        and a.at >= c.wk + interval '1 week' and a.at < c.wk + interval '2 weeks')) as w1,
+      count(*) filter (where exists (select 1 from activity a where a.uid = c.id
+        and a.at >= c.wk + interval '2 weeks' and a.at < c.wk + interval '3 weeks')) as w2,
+      count(*) filter (where exists (select 1 from activity a where a.uid = c.id
+        and a.at >= c.wk + interval '4 weeks' and a.at < c.wk + interval '5 weeks')) as w4
+    from cohorts c
+    group by c.wk
+  ),
+  idea_done as (
+    select distinct m.profile_id
+    from startup_members m
+    join startup_stages ss on ss.startup_id = m.startup_id and ss.status = 'completed'
+    join stage_templates t on t.id = ss.template_id and t.key = 'idea'
+  )
+  select jsonb_build_object(
+    'generated_at', now(),
+    'totals', jsonb_build_object(
+      'accounts',        (select count(*) from profiles),
+      'onboarded',       (select count(*) from profiles where onboarding_completed_at is not null),
+      'startups',        (select count(*) from startups),
+      'active_7d',       (select count(distinct uid) from activity where at > now() - interval '7 days'),
+      'active_30d',      (select count(distinct uid) from activity where at > now() - interval '30 days')
+    ),
+    'paths', coalesce((
+      select jsonb_object_agg(coalesce(onboarding_path, 'none'), n)
+      from (select onboarding_path, count(*) as n from profiles group by onboarding_path) x
+    ), '{}'::jsonb),
+    'funnel', jsonb_build_array(
+      (select count(*) from profiles),
+      (select count(*) from profiles where onboarding_completed_at is not null),
+      (select count(distinct profile_id) from startup_members),
+      (select count(distinct answered_by) from stage_answers where answered_by is not null),
+      (select count(*) from idea_done)
+    ),
+    'weekly', coalesce((
+      select jsonb_agg(jsonb_build_object('week', to_char(wk, 'YYYY-MM-DD'),
+        'new_accounts', new_accounts, 'onboarded', onboarded, 'active', active) order by wk)
+      from weekly
+    ), '[]'::jsonb),
+    'retention', coalesce((
+      select jsonb_agg(jsonb_build_object('week', to_char(wk, 'YYYY-MM-DD'),
+        'size', size, 'w1', w1, 'w2', w2, 'w4', w4) order by wk)
+      from retention
+    ), '[]'::jsonb),
+    'stages', coalesce((
+      select jsonb_agg(jsonb_build_object('key', t.key, 'started', coalesce(s.started, 0),
+        'completed', coalesce(s.completed, 0)) order by t.position)
+      from (select distinct on (key) key, position, id from stage_templates order by key, version desc) t
+      left join (
+        select t2.key, count(*) as started, count(*) filter (where ss.status = 'completed') as completed
+        from startup_stages ss join stage_templates t2 on t2.id = ss.template_id
+        group by t2.key
+      ) s on s.key = t.key
+    ), '[]'::jsonb),
+    'social', jsonb_build_object(
+      'public_profiles',   (select count(*) from profiles where is_discoverable),
+      'public_startups',   (select count(*) from public_startups),
+      'open_roles',        (select count(*) from startup_open_roles where is_open),
+      'applications',      (select count(*) from startup_join_requests where direction = 'application'),
+      'applications_accepted', (select count(*) from startup_join_requests where direction = 'application' and status = 'accepted'),
+      'contacts',          (select count(*) from contact_signals),
+      'contacts_accepted', (select count(*) from contact_signals where status = 'accepted'),
+      'messages_7d',       (select count(*) from messages where created_at > now() - interval '7 days')
+    ),
+    'market', jsonb_build_object(
+      'listings',    (select count(*) from market_listings),
+      'open',        (select count(*) from market_listings where status = 'open'),
+      'in_work',     (select count(*) from market_orders where status in ('in_progress', 'delivered', 'disputed')),
+      'completed',   (select count(*) from market_orders where status = 'completed'),
+      'unpaid',      (select count(*) from market_listings where is_unpaid),
+      'offers',      (select count(*) from market_offers),
+      'reviews',     (select count(*) from market_reviews where direction = 'buyer'),
+      'avg_rating',  (select round(avg(rating)::numeric, 2) from market_reviews where direction = 'buyer'),
+      'reports_open',(select count(*) from market_reports where status = 'open')
+    ),
+    'tools', jsonb_build_object(
+      'personas',    (select count(*) from startup_personas),
+      'simulations', (select count(*) from market_simulations)
+    )
+  ) into result;
+
+  return result;
+end;
+$$;
+    $f$;
+  end if;
+end $outer$;
 
 -- ---------------------------------------------------------------------------
 -- 10. Pliki

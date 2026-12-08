@@ -82,5 +82,13 @@
   "live.market_refunded": "Zamówienie zakończone zwrotem",
   "live.market_dispute_opened": "Otwarto spór w zamówieniu",
   "live.market_dispute_resolved": "Spór rozstrzygnięty",
-  "live.market_cancel_requested": "Propozycja anulowania zamówienia"
+  "live.market_cancel_requested": "Propozycja anulowania zamówienia",
+  "describe.market_order_started": "Oferta przyjęta — możesz zaczynać",
+  "describe.market_order_cancelled": "Zamówienie anulowane",
+  "describe.market_review_received": "Druga strona wystawiła opinię — wystaw swoją",
+  "live.market_order_started": "Oferta przyjęta — możesz zaczynać",
+  "live.market_order_cancelled": "Zamówienie anulowane",
+  "live.market_review_received": "Druga strona wystawiła opinię — wystaw swoją",
+  "describe.market_review_extended": "Zamawiający potrzebuje więcej czasu na ocenę",
+  "live.market_review_extended": "Zamawiający potrzebuje więcej czasu na ocenę"
 }

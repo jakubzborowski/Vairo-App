@@ -7,9 +7,9 @@ import { getMarketContext } from "@/lib/market/context";
 import {
   getOpenDispute,
   getOrder,
-  getReviewForOrder,
   isPlatformModerator,
   listOrderEvents,
+  listOrderReviews,
 } from "@/lib/market/data";
 import { serverNow } from "@/lib/market/format";
 
@@ -21,7 +21,7 @@ export async function generateMetadata() {
 /**
  * Zamówienie. Widzą je strony (w zespole każdy członek, działa Founder
  * i Admin) oraz moderacja — ta ostatnia WYŁĄCZNIE po otwarciu sporu
- * (polityka RLS z 055). Ktoś inny dostaje 404.
+ * (polityka RLS z 070). Ktoś inny dostaje 404.
  */
 export default async function OrderPage({
   params,
@@ -36,10 +36,10 @@ export default async function OrderPage({
   const order = await getOrder(ctx.supabase, id);
   if (!order) notFound();
 
-  const [events, disputes, review, isModerator] = await Promise.all([
+  const [events, disputes, reviews, isModerator] = await Promise.all([
     listOrderEvents(ctx.supabase, order.id),
     getOpenDispute(ctx.supabase, order.id),
-    getReviewForOrder(ctx.supabase, order.id),
+    listOrderReviews(ctx.supabase, order.id),
     isPlatformModerator(ctx.supabase),
   ]);
 
@@ -73,7 +73,7 @@ export default async function OrderPage({
         }}
         settings={ctx.status.settings}
         hasRevision={events.some((event) => event.kind === "revision")}
-        review={review ? { rating: review.rating, body: review.body } : null}
+        reviews={reviews}
         disputeOpen={open ? { reason: open.reason, openedAt: open.opened_at } : null}
         lastResolution={resolved?.resolution ? { resolution: resolved.resolution, note: resolved.resolution_note } : null}
         checkout={query.checkout === "success" ? "success" : query.checkout === "cancel" ? "cancel" : null}

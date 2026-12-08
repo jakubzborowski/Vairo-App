@@ -30,7 +30,7 @@ export const NOTIFICATION_KINDS = [
   "goal_blocked",
   "goal_due",
   "invite_link_joined",
-  // Marketplace (migracja 055). `preview` niesie tytuł ogłoszenia albo
+  // Marketplace (migracja 070). `preview` niesie tytuł ogłoszenia albo
   // zamówienia — zdanie mówi „w sprawie czego”, a nie tylko „kto”.
   "market_inquiry_received",
   "market_inquiry_declined",
@@ -47,6 +47,10 @@ export const NOTIFICATION_KINDS = [
   "market_dispute_opened",
   "market_dispute_resolved",
   "market_cancel_requested",
+  "market_order_started",
+  "market_order_cancelled",
+  "market_review_received",
+  "market_review_extended",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

@@ -19,7 +19,8 @@ export type MarketCategory = (typeof MARKET_CATEGORIES)[number];
 
 export type MarketListingKind = "job" | "service";
 export type MarketListingStatus = "open" | "paused" | "closed" | "hidden";
-export type MarketBudgetKind = "fixed" | "range" | "negotiable";
+/** „unpaid” = „Bez wynagrodzenia” (tylko zlecenie): bez płatności, wypłaty i sporu. */
+export type MarketBudgetKind = "fixed" | "range" | "negotiable" | "unpaid";
 
 export type MarketOrderStatus =
   | "awaiting_payment"
@@ -35,6 +36,7 @@ export type MarketInquiryStatus = "pending" | "offered" | "declined" | "withdraw
 
 export type MarketEventKind =
   | "paid"
+  | "started"
   | "message"
   | "delivery"
   | "revision"
@@ -49,7 +51,8 @@ export type MarketEventKind =
   | "cancelled"
   | "late_cancelled"
   | "payout_sent"
-  | "refund_sent";
+  | "refund_sent"
+  | "review_extended";
 
 /** 'off' = marketplace nie istnieje; 'mock' = symulowane płatności; 'stripe'. */
 export type MarketMode = "off" | "mock" | "stripe";
@@ -62,6 +65,8 @@ export type MarketSettings = {
   minAmount: number;
   maxAmount: number;
   autoAcceptDays: number;
+  /** O ile dni zamawiający może RAZ przedłużyć termin oceny oddanej pracy (071). */
+  reviewExtensionDays: number;
   lateCancelDays: number;
   reviewDays: number;
 };
@@ -92,6 +97,9 @@ export type MarketListing = {
   dueDate: string | null;
   deliveryDays: number | null;
   firstGig: boolean;
+  /** Poprawki w cenie — po ich wykorzystaniu zostaje akceptacja albo spór. */
+  revisionsIncluded: number;
+  isUnpaid: boolean;
   portfolioLinks: string[];
   portfolioImages: string[];
   status: MarketListingStatus;
@@ -156,10 +164,15 @@ export type MarketOrder = {
   payoutProfileId: string | null;
   amount: number;
   days: number;
+  revisionsIncluded: number;
+  revisionsUsed: number;
+  /** Dni dodane do terminu oceny bieżącego oddania (0 = nie przedłużano). */
+  reviewExtensionDays: number;
   commissionBps: number;
   feeAmount: number;
   status: MarketOrderStatus;
-  paymentProvider: "mock" | "stripe";
+  /** 'none' = zlecenie „Bez wynagrodzenia”. */
+  paymentProvider: "mock" | "stripe" | "none";
   paidAt: string | null;
   dueAt: string | null;
   deliveredAt: string | null;
@@ -174,16 +187,23 @@ export type MarketOrder = {
   createdAt: string;
 };
 
+/** Kto pisze opinię: 'buyer' — zamawiający o wykonawcy, 'seller' — odwrotnie. */
+export type MarketReviewDirection = "buyer" | "seller";
+
 export type MarketReview = {
+  id: string;
   orderId: string;
+  direction: MarketReviewDirection;
   rating: number;
   body: string | null;
   createdAt: string;
-  authorName: string | null;
-  authorAvatarUrl: string | null;
+  orderTitle: string;
+  /** Opinie są „ślepe”, dopóki obie strony nie wystawią albo nie minie okno. */
+  revealed: boolean;
+  author: MarketParty;
 };
 
-/** Limity pól — te same co w ograniczeniach migracji 055. */
+/** Limity pól — te same co w ograniczeniach migracji 070. */
 export const MARKET_LIMITS = {
   titleMin: 5,
   titleMax: 120,
@@ -191,6 +211,10 @@ export const MARKET_LIMITS = {
   descriptionMax: 4000,
   messageMin: 20,
   messageMax: 2000,
+  /** Oferta: konkretnie, nie „zrobię, pisz” (ochrona przed spamem). */
+  offerMin: 40,
+  revisionsMax: 10,
+  revisionsDefault: 2,
   skillsMax: 10,
   portfolioMax: 5,
   deliveryFilesMax: 10,

@@ -2,7 +2,7 @@ import { createClient as createSupabaseClient, type SupabaseClient } from "@supa
 
 /**
  * Klient z kluczem `service_role` — WYŁĄCZNIE dla kodu, który działa bez
- * zalogowanej osoby: webhook Stripe i cron marketplace (migracja 055).
+ * zalogowanej osoby: webhook Stripe i cron marketplace (migracja 070).
  *
  * Zakres jest celowo wąski: funkcje `market_sys_*` i `market_tick()` mają
  * EXECUTE tylko dla `service_role`, a ten klient woła wyłącznie je. Nie

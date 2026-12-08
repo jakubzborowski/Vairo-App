@@ -78,6 +78,7 @@ export function ListingWizard({
   const [dueDate, setDueDate] = useState(initial?.dueDate ?? "");
   const [validDays, setValidDays] = useState(14);
   const [firstGig, setFirstGig] = useState(initial?.firstGig ?? false);
+  const [revisions, setRevisions] = useState(initial?.revisionsIncluded ?? MARKET_LIMITS.revisionsDefault);
   const [links, setLinks] = useState<string[]>(initial?.portfolioLinks ?? []);
   const [linkDraft, setLinkDraft] = useState("");
   const [images, setImages] = useState<string[]>(initial?.portfolioImages ?? []);
@@ -157,6 +158,8 @@ export function ListingWizard({
     dueDate: dueDate || null,
     deliveryDays: deliveryDays ? Number(deliveryDays) : null,
     firstGig,
+    revisionsIncluded: revisions,
+    isUnpaid: kind === "job" && budgetKind === "unpaid",
     portfolioLinks: links,
     portfolioImages: images,
     status: "open",
@@ -174,6 +177,21 @@ export function ListingWizard({
       stageKey: null,
     },
   };
+
+  // Poprawki w cenie — ten sam wybór przy zleceniu i usłudze.
+  const revisionsPicker = (
+    <div>
+      <p className="text-[13px] font-medium text-[var(--text-muted)]">{t("wizard.revisions.label")}</p>
+      <p className="mb-2 mt-0.5 text-[12px] text-[var(--text-subtle)]">{t("wizard.revisions.hint")}</p>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("wizard.revisions.label")}>
+        {[0, 1, 2, 3, 5].map((count) => (
+          <Pill key={count} selected={revisions === count} onToggle={() => setRevisions(count)}>
+            {t("wizard.revisions.option", { count })}
+          </Pill>
+        ))}
+      </div>
+    </div>
+  );
 
   const steps: WizardStep[] = [];
 
@@ -255,6 +273,21 @@ export function ListingWizard({
             />
           )}
         </Field>
+        {!title.trim() ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-[13px] text-[var(--text-subtle)]">{t("wizard.what.examplesLabel")}</p>
+            <div className="flex flex-wrap gap-2">
+              {([1, 2, 3] as const).map((n) => {
+                const example = kind === "job" ? t(`wizard.what.exampleTitleJob${n}`) : t(`wizard.what.exampleTitleService${n}`);
+                return (
+                  <Pill key={n} onToggle={() => setTitle(example)}>
+                    {example}
+                  </Pill>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
         <Field
           label={t("wizard.what.descriptionLabel")}
           counter={{ value: description.length, max: MARKET_LIMITS.descriptionMax }}
@@ -367,7 +400,7 @@ export function ListingWizard({
       title: t("wizard.budget.title"),
       help: t("wizard.budget.help", { min, max }),
       validate: () => {
-        if (budgetKind === "negotiable") return null;
+        if (budgetKind === "negotiable" || budgetKind === "unpaid") return null;
         if (!inRange(amounts.min)) return t("wizard.budget.outOfRange", { min, max });
         if (budgetKind === "range" && (!inRange(amounts.max) || (amounts.max ?? 0) < (amounts.min ?? 0)))
           return t("wizard.budget.rangeOrder", { min, max });
@@ -376,7 +409,7 @@ export function ListingWizard({
       render: (api) => (
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2" role="radiogroup">
-            {(["range", "fixed", "negotiable"] as const).map((value) => (
+            {(["range", "fixed", "negotiable", "unpaid"] as const).map((value) => (
               <ChoiceCard
                 key={value}
                 label={t(`wizard.budget.kind.${value}`)}
@@ -386,7 +419,12 @@ export function ListingWizard({
               />
             ))}
           </div>
-          {budgetKind !== "negotiable" ? (
+          {budgetKind === "unpaid" ? (
+            <p className="rounded-xl border border-white/[0.07] bg-[var(--surface-2)] p-4 text-[13px] leading-relaxed text-[var(--text-muted)]">
+              {t("wizard.budget.unpaidNote")}
+            </p>
+          ) : null}
+          {budgetKind === "range" || budgetKind === "fixed" ? (
             <div className="grid grid-cols-2 gap-3">
               <Field label={budgetKind === "range" ? t("wizard.budget.from") : t("wizard.budget.amount")} error={api.error}>
                 {({ id, invalid }) => (
@@ -424,6 +462,7 @@ export function ListingWizard({
               />
             )}
           </Field>
+          {revisionsPicker}
           {!editing ? (
             <div>
               <p className="mb-2 text-[13px] font-medium text-[var(--text-muted)]">{t("wizard.when.validLabel")}</p>
@@ -451,6 +490,7 @@ export function ListingWizard({
         return null;
       },
       render: (api) => (
+        <div className="flex flex-col gap-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("wizard.price.fromLabel")} error={api.error}>
             {({ id, invalid }) => (
@@ -462,6 +502,8 @@ export function ListingWizard({
               <Input id={id} inputMode="numeric" value={deliveryDays} onChange={(e) => setDeliveryDays(e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="7" />
             )}
           </Field>
+        </div>
+        {revisionsPicker}
         </div>
       ),
     });
@@ -604,10 +646,11 @@ export function ListingWizard({
       description: description.trim(),
       category: category ?? "web",
       skills,
+      revisions_included: revisions,
       ...(kind === "job"
         ? {
             budget_kind: budgetKind,
-            budget_min: budgetKind === "negotiable" ? null : amounts.min,
+            budget_min: budgetKind === "negotiable" || budgetKind === "unpaid" ? null : amounts.min,
             budget_max: budgetKind === "range" ? amounts.max : null,
             due_date: dueDate || null,
             first_gig: firstGig,

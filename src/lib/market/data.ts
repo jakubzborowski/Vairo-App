@@ -18,7 +18,7 @@ import type {
 } from "@/types/market";
 
 /**
- * Odczyt marketplace (migracja 055). Zapis idzie WYŁĄCZNIE przez funkcje
+ * Odczyt marketplace (migracja 070). Zapis idzie WYŁĄCZNIE przez funkcje
  * `market_*` w bazie — tutaj są tylko zapytania i mapowanie na typy.
  *
  * Nazwy obcych osób i zespołów przychodzą z widoków `market_people`
@@ -34,6 +34,7 @@ type SettingsRow = {
   min_amount: number;
   max_amount: number;
   auto_accept_days: number;
+  review_extension_days?: number;
   late_cancel_days: number;
   review_days: number;
 };
@@ -54,12 +55,13 @@ const DEFAULT_SETTINGS: MarketSettings = {
   minAmount: 5000,
   maxAmount: 2000000,
   autoAcceptDays: 7,
+  reviewExtensionDays: 7,
   lateCancelDays: 3,
   reviewDays: 14,
 };
 
 /**
- * Czy marketplace istnieje i w jakim trybie. Bez migracji 055 → 'off'.
+ * Czy marketplace istnieje i w jakim trybie. Bez migracji 070 → 'off'.
  * Tryb 'stripe' bez kluczy też daje 'off': ogłoszenia bez płatności byłyby
  * tunelem do zablokowanego przycisku (docs/adr/0001).
  */
@@ -85,6 +87,8 @@ export const getMarketStatus = cache(async (supabase: SupabaseClient): Promise<M
       minAmount: row.min_amount,
       maxAmount: row.max_amount,
       autoAcceptDays: row.auto_accept_days,
+      // Bez migracji 071 kolumny nie ma — przycisk i tak dostanie błąd z bazy.
+      reviewExtensionDays: row.review_extension_days ?? 7,
       lateCancelDays: row.late_cancel_days,
       reviewDays: row.review_days,
     },
@@ -165,6 +169,8 @@ type ListingRow = {
   due_date: string | null;
   delivery_days: number | null;
   first_gig: boolean;
+  revisions_included: number;
+  is_unpaid: boolean;
   portfolio_links: string[];
   portfolio_images: string[];
   status: MarketListing["status"];
@@ -193,6 +199,8 @@ function mapListing(row: ListingRow, dir: PartyDirectory): MarketListing {
     dueDate: row.due_date,
     deliveryDays: row.delivery_days,
     firstGig: row.first_gig,
+    revisionsIncluded: row.revisions_included ?? 2,
+    isUnpaid: Boolean(row.is_unpaid),
     portfolioLinks: row.portfolio_links ?? [],
     portfolioImages: row.portfolio_images ?? [],
     status: row.status,
@@ -293,40 +301,57 @@ export async function listListingsOf(
   return rows.map((row) => mapListing(row, dir));
 }
 
-/** Opinie wykonawcy: osoby (bez zespołu) albo zespołu. */
+type ReviewRow = {
+  id: string;
+  order_id: string;
+  direction: MarketReview["direction"];
+  author_id: string | null;
+  author_startup_id: string | null;
+  rating: number;
+  body: string | null;
+  created_at: string;
+  order_title: string;
+  revealed: boolean;
+};
+
+const REVIEW_COLUMNS =
+  "id, order_id, direction, author_id, author_startup_id, rating, body, created_at, order_title, revealed";
+
+async function mapReviews(supabase: SupabaseClient, rows: ReviewRow[]): Promise<MarketReview[]> {
+  const dir = await loadParties(supabase, rows.map((r) => r.author_id), rows.map((r) => r.author_startup_id));
+  return rows.map((row) => ({
+    id: row.id,
+    orderId: row.order_id,
+    direction: row.direction,
+    rating: row.rating,
+    body: row.body,
+    createdAt: row.created_at,
+    orderTitle: row.order_title,
+    revealed: row.revealed,
+    author: partyOf(dir, row.author_id, row.author_startup_id),
+  }));
+}
+
+/**
+ * Odsłonięte opinie O stronie (osobie bez zespołu albo zespole), w każdej
+ * roli. Widok `market_review_feed` oddaje obcym wyłącznie odsłonięte.
+ */
 export async function listReviews(
   supabase: SupabaseClient,
-  sellerId: string,
-  sellerStartupId: string | null
+  subjectId: string,
+  subjectStartupId: string | null
 ): Promise<MarketReview[]> {
   let query = supabase
-    .from("market_reviews")
-    .select("order_id, rating, body, created_at, author_id")
+    .from("market_review_feed")
+    .select(REVIEW_COLUMNS)
+    .eq("revealed", true)
     .order("created_at", { ascending: false })
     .limit(20);
-  query = sellerStartupId
-    ? query.eq("seller_startup_id", sellerStartupId)
-    : query.eq("seller_id", sellerId).is("seller_startup_id", null);
+  query = subjectStartupId
+    ? query.eq("subject_startup_id", subjectStartupId)
+    : query.eq("subject_id", subjectId).is("subject_startup_id", null);
   const { data } = await query;
-  const rows = (data ?? []) as {
-    order_id: string;
-    rating: number;
-    body: string | null;
-    created_at: string;
-    author_id: string | null;
-  }[];
-  const dir = await loadParties(supabase, rows.map((r) => r.author_id), []);
-  return rows.map((row) => {
-    const person = row.author_id ? dir.people.get(row.author_id) : undefined;
-    return {
-      orderId: row.order_id,
-      rating: row.rating,
-      body: row.body,
-      createdAt: row.created_at,
-      authorName: person?.name ?? null,
-      authorAvatarUrl: person?.avatar_url ?? null,
-    };
-  });
+  return mapReviews(supabase, (data ?? []) as ReviewRow[]);
 }
 
 // ---- Oferty i zapytania ------------------------------------------------------
@@ -485,10 +510,13 @@ type OrderRow = {
   payout_profile_id: string | null;
   amount: number;
   days: number;
+  revisions_included: number;
+  revisions_used: number;
+  review_extension_days?: number;
   commission_bps: number;
   fee_amount: number;
   status: MarketOrder["status"];
-  payment_provider: "mock" | "stripe";
+  payment_provider: "mock" | "stripe" | "none";
   paid_at: string | null;
   due_at: string | null;
   delivered_at: string | null;
@@ -517,6 +545,9 @@ function mapOrder(row: OrderRow, dir: PartyDirectory): MarketOrder {
     payoutProfileId: row.payout_profile_id,
     amount: row.amount,
     days: row.days,
+    revisionsIncluded: row.revisions_included ?? 0,
+    revisionsUsed: row.revisions_used ?? 0,
+    reviewExtensionDays: row.review_extension_days ?? 0,
     commissionBps: row.commission_bps,
     feeAmount: row.fee_amount,
     status: row.status,
@@ -638,13 +669,13 @@ export async function getOpenDispute(supabase: SupabaseClient, orderId: string) 
   }[];
 }
 
-export async function getReviewForOrder(supabase: SupabaseClient, orderId: string) {
-  const { data } = await supabase
-    .from("market_reviews")
-    .select("rating, body, created_at")
-    .eq("order_id", orderId)
-    .maybeSingle();
-  return data as { rating: number; body: string | null; created_at: string } | null;
+/**
+ * Opinie z jednego zamówienia, które oglądający może zobaczyć: napisaną przez
+ * jego stronę zawsze, drugą dopiero po odsłonięciu.
+ */
+export async function listOrderReviews(supabase: SupabaseClient, orderId: string): Promise<MarketReview[]> {
+  const { data } = await supabase.from("market_review_feed").select(REVIEW_COLUMNS).eq("order_id", orderId);
+  return mapReviews(supabase, (data ?? []) as ReviewRow[]);
 }
 
 // ---- Konto wypłat ------------------------------------------------------------
@@ -662,7 +693,16 @@ export async function getPayoutState(supabase: SupabaseClient, userId: string): 
     .eq("profile_id", userId)
     .maybeSingle();
   const row = data as { provider: "mock" | "stripe"; account_ref: string | null; ready: boolean } | null;
-  return { ready: row?.ready ?? false, provider: row?.provider ?? null, accountRef: row?.account_ref ?? null };
+  // Konto liczy się tylko w trybie, w którym powstało — tak samo liczy baza
+  // (`market_payee_ready`). Testowe konto z 'mock' po przejściu na 'stripe'
+  // nie może wyglądać na gotowe, bo oferta i tak by przez nie nie przeszła.
+  const { mode } = await getMarketStatus(supabase);
+  const matches = row ? (mode === "stripe" ? row.provider === "stripe" : row.provider === "mock") : false;
+  return {
+    ready: matches && (row?.ready ?? false),
+    provider: row?.provider ?? null,
+    accountRef: row?.account_ref ?? null,
+  };
 }
 
 export async function getTeamPayouts(supabase: SupabaseClient, startupIds: string[]) {

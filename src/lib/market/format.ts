@@ -49,6 +49,7 @@ export function daysLeft(iso: string | null): number | null {
 
 export type BudgetLabel =
   | { kind: "negotiable" }
+  | { kind: "unpaid" }
   | { kind: "fixed"; value: string }
   | { kind: "range"; value: string }
   | { kind: "from"; value: string };
@@ -57,6 +58,7 @@ export function budgetOf(locale: Locale, listing: Pick<MarketListing, "kind" | "
   if (listing.kind === "service") {
     return { kind: "from", value: formatMoney(locale, listing.priceFrom ?? 0) };
   }
+  if (listing.budgetKind === "unpaid") return { kind: "unpaid" };
   if (listing.budgetKind === "fixed" && listing.budgetMin) {
     return { kind: "fixed", value: formatMoney(locale, listing.budgetMin) };
   }

@@ -12,9 +12,10 @@ import { sendDueEmails, settleDueMoney } from "@/lib/market/money";
  * wychodzących webhooków jako funkcji produktu. To jest przychodzący
  * kanał od dostawcy płatności.
  *
- * Zdarzenia (skonfiguruj w Stripe → Developers → Webhooks):
- *   checkout.session.completed, checkout.session.async_payment_succeeded,
- *   account.updated (konta Connect — zaznacz „Listen to events on Connected accounts”).
+ * Dwa endpointy w Stripe → Developers → Webhooks, oba na ten adres:
+ *   „Your account”: checkout.session.completed,
+ *     checkout.session.async_payment_succeeded → STRIPE_WEBHOOK_SECRET
+ *   „Connected accounts”: account.updated → STRIPE_CONNECT_WEBHOOK_SECRET
  */
 
 export const runtime = "nodejs";

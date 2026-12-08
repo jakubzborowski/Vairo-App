@@ -57,7 +57,9 @@ export function BudgetText({
   const text =
     budget.kind === "negotiable"
       ? t("budget.negotiable")
-      : budget.kind === "from"
+      : budget.kind === "unpaid"
+        ? t("budget.unpaid")
+        : budget.kind === "from"
         ? t("budget.from", { value: budget.value })
         : budget.value;
   return <span className={cn("tabular font-semibold text-white", className)}>{text}</span>;

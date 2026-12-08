@@ -1,8 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, Clock, GraduationCap, Link2 } from "lucide-react";
-import { Avatar } from "@/components/ui/avatar";
+import { ArrowLeft, CalendarDays, Clock, GraduationCap, Link2, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getLocale, getT } from "@/i18n/server";
@@ -18,6 +17,7 @@ import { daysLeft } from "@/lib/market/format";
 import { loadPayoutReadiness } from "@/lib/market/wizard-data";
 import type { MarketListingKind } from "@/types/market";
 import { BudgetText, PartyChip, RatingText } from "./bits";
+import { ReviewList } from "./review-list";
 import { CATEGORY_ICONS } from "./category-icons";
 import { InquiryRow, ListingManage, OfferRow, type ActingSide } from "./offer-components";
 import { ListingSidePanel } from "./listing-side-panel";
@@ -45,7 +45,8 @@ export async function ListingDetailScreen({ kind, id }: { kind: MarketListingKin
   const [offers, inquiries, reviews, readiness] = await Promise.all([
     listOffersForListing(ctx.supabase, listing.id),
     kind === "service" ? listInquiriesForListing(ctx.supabase, listing.id) : Promise.resolve([]),
-    kind === "service" ? listReviews(ctx.supabase, listing.authorId, listing.startupId) : Promise.resolve([]),
+    // Opinie o stronie ogłoszenia — wykonawcy przy usłudze, zamawiającego przy zleceniu.
+    listReviews(ctx.supabase, listing.authorId, listing.startupId),
     loadPayoutReadiness(ctx.supabase, ctx.user.id, ctx.teams),
   ]);
 
@@ -120,7 +121,11 @@ export async function ListingDetailScreen({ kind, id }: { kind: MarketListingKin
                   {t("card.firstGig")}
                 </span>
               ) : null}
-              {kind === "service" ? <RatingText avg={listing.ratingAvg} count={listing.ratingCount} /> : null}
+              <span className="inline-flex items-center gap-1.5">
+                <RefreshCw className="size-4" aria-hidden="true" />
+                {t("detail.revisionsIncluded", { count: listing.revisionsIncluded })}
+              </span>
+              <RatingText avg={listing.ratingAvg} count={listing.ratingCount} />
             </div>
           </header>
 
@@ -180,33 +185,16 @@ export async function ListingDetailScreen({ kind, id }: { kind: MarketListingKin
             </Card>
           ) : null}
 
-          {kind === "service" ? (
-            <Card className="p-5">
-              <h2 className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[var(--text-subtle)]">
-                {t("detail.reviews", { count: reviews.length })}
-              </h2>
-              {reviews.length === 0 ? (
-                <p className="mt-3 text-[13px] text-[var(--text-subtle)]">{t("detail.noReviews")}</p>
-              ) : (
-                <ul className="mt-3 flex flex-col gap-4">
-                  {reviews.map((review) => (
-                    <li key={review.orderId} className="flex gap-3">
-                      <Avatar src={review.authorAvatarUrl} name={review.authorName} size="sm" />
-                      <div className="min-w-0">
-                        <p className="text-[13px] text-white">
-                          <span className="font-medium">{review.authorName ?? t("party.deleted")}</span>{" "}
-                          <span className="tabular text-[var(--text-muted)]">{"★".repeat(review.rating)}</span>
-                        </p>
-                        {review.body ? (
-                          <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-muted)]">{review.body}</p>
-                        ) : null}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          ) : null}
+          <Card className="p-5">
+            <h2 className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[var(--text-subtle)]">
+              {kind === "job" ? t("detail.reviewsJob", { count: reviews.length }) : t("detail.reviews", { count: reviews.length })}
+            </h2>
+            {reviews.length === 0 ? (
+              <p className="mt-3 text-[13px] text-[var(--text-subtle)]">{t("detail.noReviews")}</p>
+            ) : (
+              <ReviewList reviews={reviews} className="mt-3" />
+            )}
+          </Card>
         </article>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">

@@ -41,6 +41,10 @@ _Unikaj_: dostawa, delivery
 Prośba zamawiającego o zmiany w oddanej pracy, zawsze z uwagami. Po niej praca wraca do wykonawcy.
 _Unikaj_: reklamacja, odrzucenie
 
+**Poprawki w cenie**:
+Liczba poprawek, którą autor ogłoszenia obiecuje z góry (domyślnie 2). Po ich wykorzystaniu zostaje akceptacja albo spór.
+_Unikaj_: rundy, iteracje, limit reklamacji
+
 **Akceptacja**:
 Uznanie oddanej pracy za wykonaną: przez zamawiającego, automatycznie po czasie bez odpowiedzi albo decyzją moderacji. Po niej następuje wypłata.
 _Unikaj_: zatwierdzenie, odbiór
@@ -52,6 +56,18 @@ _Unikaj_: reklamacja, zgłoszenie, dispute
 **Rozstrzygnięcie**:
 Wiążąca decyzja moderatora kończąca spór: wiążący zakres i powrót do pracy, akceptacja z wypłatą albo zwrot dla zamawiającego.
 _Unikaj_: werdykt, wyrok
+
+**Opinia**:
+Ocena 1–5 z kilkoma słowami po zakończonym zamówieniu. Wystawiają ją obie strony, każda o drugiej; jest ukryta, dopóki obie jej nie wystawią albo nie minie okno na opinie.
+_Unikaj_: recenzja, ocena wykonawcy (oceniany bywa też zamawiający)
+
+**Bez wynagrodzenia**:
+Zlecenie, w którym Vairo nie pośredniczy w pieniądzach (np. praca za portfolio). Jawna etykieta na liście; nie ma płatności, wypłaty ani sporu.
+_Unikaj_: darmowe, wolontariat, za darmo
+
+**Blokada**:
+Decyzja moderacji, po której osoba nie wystawia w marketplace ogłoszeń, zapytań ani ofert. Zamówienia w toku zostają.
+_Unikaj_: ban, zawieszenie konta (konto w Vairo działa dalej)
 
 **Moderator**:
 Osoba z Vairo, która rozstrzyga spory. To uprawnienie na poziomie całej platformy, niezwiązane z żadnym zespołem i niebędące rolą Admina ani Testera.
@@ -72,5 +88,5 @@ _Unikaj_: dla studentów, junior
 ## Granica z Odkrywaj
 
 Odkrywaj („Szukam projektu”, „Szukam ludzi”) służy do dołączania do zespołu.
-Marketplace służy wyłącznie do płatnej, zamkniętej pracy, bez wchodzenia do
-zespołu.
+Marketplace służy wyłącznie do zamkniętej pracy (płatnej albo jawnie „bez
+wynagrodzenia”), bez wchodzenia do zespołu.

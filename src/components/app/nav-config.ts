@@ -48,7 +48,7 @@ export type NavItem = {
   /** Pokazujemy po domknięciu Preparation. Wcześniej pozycji nie ma w menu. */
   requiresExecution?: boolean;
   /**
-   * Marketplace (migracja 055): pozycja istnieje tylko, gdy tryb płatności
+   * Marketplace (migracja 070): pozycja istnieje tylko, gdy tryb płatności
    * nie jest 'off' — bez płatności ogłoszenia byłyby tunelem do
    * zablokowanego przycisku (docs/adr/0001).
    */
