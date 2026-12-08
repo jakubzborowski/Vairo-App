@@ -14,6 +14,17 @@ export function isRoleArea(value: unknown): value is RoleArea {
 export const ROLE_BOARD_VIEWS = ["list", "shelves", "deck"] as const;
 export type RoleBoardView = (typeof ROLE_BOARD_VIEWS)[number];
 
+/**
+ * Wybór widoku trzymamy w ciasteczku, nie w localStorage: serwer czyta go od
+ * razu, więc strona od pierwszej klatki pokazuje wybrany widok (bez mignięcia
+ * Listy i bez setState w useEffect).
+ */
+export const ROLE_VIEW_COOKIE = "vairo_role_view";
+
+export function isRoleBoardView(value: unknown): value is RoleBoardView {
+  return typeof value === "string" && (ROLE_BOARD_VIEWS as readonly string[]).includes(value);
+}
+
 export const ROLE_LIMITS = {
   trialMax: 600,
   trialHoursMax: 40,

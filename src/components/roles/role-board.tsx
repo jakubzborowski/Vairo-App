@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bookmark, Clock, LayoutList, Layers, Rows3, Search, X } from "lucide-react";
 import { applyToStartup, clearSkippedRoles, markOpenRole } from "@/app/app/social/actions";
@@ -15,6 +15,7 @@ import {
   ROLE_AREAS,
   ROLE_BOARD_VIEWS,
   ROLE_LIMITS,
+  ROLE_VIEW_COOKIE,
   type ApplicationStatus,
   type BoardRole,
   type RoleArea,
@@ -23,7 +24,6 @@ import {
 } from "@/types/roles";
 
 type Hours = "all" | "lo" | "mid" | "hi";
-const VIEW_KEY = "vairo.roleBoardView";
 const VIEW_ICON = { list: LayoutList, shelves: Rows3, deck: Layers } as const;
 
 /** Kolor obszaru = znacznik (kreska), nigdy tekst ani przycisk — docs/design.md. */
@@ -56,7 +56,9 @@ export function RoleBoard({
   initialMarks,
   initialApplications,
   myStartupIds,
+  initialView = "list",
 }: {
+  initialView?: RoleBoardView;
   roles: BoardRole[];
   mySkills: string[];
   initialMarks: Record<string, RoleMark>;
@@ -64,7 +66,7 @@ export function RoleBoard({
   myStartupIds: string[];
 }) {
   const t = useT("roles");
-  const [view, setView] = useState<RoleBoardView>("list");
+  const [view, setView] = useState<RoleBoardView>(initialView);
   const [q, setQ] = useState("");
   const [area, setArea] = useState<RoleArea | "all">("all");
   const [hours, setHours] = useState<Hours>("all");
@@ -73,22 +75,10 @@ export function RoleBoard({
   const [marks, setMarks] = useState(initialMarks);
   const [apps, setApps] = useState(initialApplications);
 
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(VIEW_KEY);
-      if (saved && (ROLE_BOARD_VIEWS as readonly string[]).includes(saved)) setView(saved as RoleBoardView);
-    } catch {
-      // Brak dostępu do pamięci przeglądarki — zostaje Lista.
-    }
-  }, []);
-
   const pickView = (next: RoleBoardView) => {
     setView(next);
-    try {
-      window.localStorage.setItem(VIEW_KEY, next);
-    } catch {
-      // jw.
-    }
+    // Rok ważności; serwer odczyta wybór przy następnym wejściu.
+    document.cookie = `${ROLE_VIEW_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
   };
 
   const mine = useMemo(() => new Set(mySkills.map((s) => s.toLowerCase())), [mySkills]);

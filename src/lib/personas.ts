@@ -46,21 +46,18 @@ export async function loadPersonas(
   supabase: SupabaseClient,
   startupId: string
 ): Promise<{ personas: Persona[]; error: string | null }> {
-  let { data, error } = await supabase
-    .from("startup_personas")
-    .select(`${BASE_COLUMNS}, checks`)
-    .eq("startup_id", startupId)
-    .order("created_at", { ascending: true });
+  const query = (columns: string) =>
+    supabase
+      .from("startup_personas")
+      .select(columns)
+      .eq("startup_id", startupId)
+      .order("created_at", { ascending: true });
 
   // Przed migracją 057 kolumny `checks` nie ma — karty działają dalej, tylko
   // bez statusów z rozmów.
-  if (error && error.message.includes("checks")) {
-    ({ data, error } = await supabase
-      .from("startup_personas")
-      .select(BASE_COLUMNS)
-      .eq("startup_id", startupId)
-      .order("created_at", { ascending: true }));
-  }
+  const first = await query(`${BASE_COLUMNS}, checks`);
+  const { data, error } =
+    first.error && first.error.message.includes("checks") ? await query(BASE_COLUMNS) : first;
 
   if (error) return { personas: [], error: error.message };
 

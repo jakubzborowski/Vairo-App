@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Briefcase } from "lucide-react";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ModuleHeader } from "@/components/ui/module-header";
 import { getT } from "@/i18n/server";
+import { ROLE_VIEW_COOKIE, isRoleBoardView } from "@/types/roles";
 
 export async function generateMetadata() {
   const t = await getT("roles");
@@ -28,6 +30,7 @@ export default async function RolesPage() {
   const supabase = await createClient();
   const startups = await getUserStartups(supabase, user.id);
   const data = await loadBoard(supabase, user.id, startups.map((s) => s.id));
+  const savedView = (await cookies()).get(ROLE_VIEW_COOKIE)?.value;
 
   return (
     <div className="page-wide">
@@ -46,6 +49,7 @@ export default async function RolesPage() {
           />
         ) : (
           <RoleBoard
+            initialView={isRoleBoardView(savedView) ? savedView : "list"}
             roles={data.roles}
             mySkills={data.mySkills}
             initialMarks={data.marks}
