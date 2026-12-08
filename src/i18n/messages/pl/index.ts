@@ -21,6 +21,7 @@ import settings from "./settings.json";
 import social from "./social.json";
 import stage from "./stage.json";
 import startups from "./startups.json";
+import stats from "./stats.json";
 import team from "./team.json";
 import tester from "./tester.json";
 import workflows from "./workflows.json";
@@ -47,6 +48,7 @@ const messages = {
   "social": social,
   "stage": stage,
   "startups": startups,
+  "stats": stats,
   "team": team,
   "tester": tester,
   "workflows": workflows,
