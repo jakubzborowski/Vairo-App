@@ -1,5 +1,6 @@
 "use server";
 
+import { track } from "@/lib/analytics-server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getStartupRole, teamManageError } from "@/lib/permissions";
@@ -379,6 +380,7 @@ export async function createOpenRole(input: RoleInput): Promise<Result> {
 
   const skillError = await replaceRoleSkills(supabase, data.id as string, skillIds);
   if (skillError) return { error: skillError };
+  track(user.id, "role_created", { area: area ?? "none", trial: Boolean(trialTask), trialPaid: trialTask ? trialPaid : null });
 
   revalidateTeam();
   return { error: null };

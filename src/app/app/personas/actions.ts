@@ -1,5 +1,6 @@
 "use server";
 
+import { track } from "@/lib/analytics-server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getStartupRole } from "@/lib/permissions";
@@ -89,6 +90,7 @@ export async function createPersona(
   }
 
   revalidatePath("/app/personas");
+  track(user.id, "persona_created");
   return { error: null, id: data.id as string };
 }
 

@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics-server";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { getUserStartups } from "@/lib/startup";
@@ -235,5 +236,6 @@ export async function POST(request: Request) {
     return fail(500, t("errors.save"));
   }
 
+  track(user.id, "market_simulation_run", { personas: cast.length, buyers: buyers.length, failed, withSummary: Boolean(summary) });
   return Response.json({ id: data.id }, { headers: { "Cache-Control": "no-store" } });
 }

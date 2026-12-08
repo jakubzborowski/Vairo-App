@@ -18,6 +18,7 @@ tam zajrzeć, bez otwierania go.
 | [docs/deletion.md](docs/deletion.md) | nowy trigger `DELETE`, nowy bucket, cokolwiek kasującego |
 | [docs/content.md](docs/content.md) | zmiana pytań w etapach, importer treści, `answer_key` |
 | [docs/i18n.md](docs/i18n.md) | każdy nowy albo zmieniony tekst — interfejs i treść etapów są w 5 językach |
+| [docs/analytics.md](docs/analytics.md) | nowa kluczowa akcja użytkownika — zdarzenie `track()` po udanym zapisie, bez treści |
 | [supabase/README.md](supabase/README.md) | kolejność odpalania migracji na świeżej bazie |
 
 > Plany, audyty i rozpiski są w `_plan/` — katalog lokalny, w `.gitignore`.

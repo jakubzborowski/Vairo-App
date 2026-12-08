@@ -1,5 +1,6 @@
 "use server";
 
+import { track } from "@/lib/analytics-server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ensureOwnProfile } from "@/lib/profile";
@@ -44,6 +45,7 @@ export async function chooseOnboardingPath(path: OnboardingPath) {
 
   if (error) return { error: await translateDbError(error.message) };
 
+  track(user.id, "onboarding_started", { path });
   redirect("/onboarding/name");
 }
 
@@ -94,12 +96,14 @@ export async function saveOnboardingName(formData: FormData) {
       stageKey: "ambition",
     });
     if (result.error) return { error: result.error };
+    track(user.id, "onboarding_completed", { path });
     redirect("/app/stage");
   }
 
   // Joiner nie ma startupu, więc jego jedynym wejściem jest Social — a tam
   // pusty profil znaczy „nikt mnie nie zaprosi". Prowadzimy go od razu przez
   // kreator profilu publicznego, zamiast zostawiać na pustym dashboardzie.
+  track(user.id, "onboarding_completed", { path: "joiner" });
   redirect("/app/social/start");
 }
 
@@ -201,6 +205,7 @@ export async function completeOnboardingWithStartup(formData: FormData) {
 
   if (error) return { error: await translateDbError(error.message) };
 
+  track(user.id, "onboarding_completed", { path: "founder_idea" });
   redirect("/app/stage");
 }
 

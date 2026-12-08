@@ -1,5 +1,6 @@
 "use server";
 
+import { track } from "@/lib/analytics-server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getStartupRole } from "@/lib/permissions";
@@ -74,6 +75,7 @@ export async function applyToStartup(input: {
 
   if (error) return { error: translateJoinError((await getT("social")), error.message) };
 
+  track(user.id, "role_application_sent", { withRole: Boolean(input.openRoleId), withMessage: Boolean(message) });
   revalidateSocial();
   return { error: null };
 }
@@ -156,6 +158,7 @@ export async function respondToJoinRequest(
     };
   }
 
+  track(user.id, "join_request_answered", { action });
   revalidateSocial();
   return { error: null };
 }
@@ -356,6 +359,7 @@ export async function startContact(input: {
     if (error) return { error: translateContactError((await getT("social")), error.message) };
 
     revalidateContacts();
+    track(user.id, "contact_started", { existingConversation: true });
     return { error: null, conversationId: existingId };
   }
 
@@ -369,6 +373,7 @@ export async function startContact(input: {
   if (error) return { error: translateContactError((await getT("social")), error.message) };
 
   revalidateContacts();
+  track(user.id, "contact_started", { existingConversation: false });
   return { error: null, conversationId: null };
 }
 
@@ -417,6 +422,7 @@ export async function sendMessage(input: {
 
   revalidatePath(`/app/social/messages/${input.conversationId}`);
   revalidateContacts();
+  track(user.id, "message_sent");
   return { error: null };
 }
 

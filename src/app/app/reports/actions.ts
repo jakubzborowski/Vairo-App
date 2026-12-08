@@ -1,5 +1,6 @@
 "use server";
 
+import { track } from "@/lib/analytics-server";
 import { createClient } from "@/lib/supabase/server";
 import { translateDbError } from "@/lib/db-errors";
 import { sessionExpired } from "@/lib/server-errors";
@@ -47,5 +48,6 @@ export async function reportContent(input: {
     }
     return { error: (await translateDbError(error.message)) ?? t("errors.generic") };
   }
+  track(user.id, "report_sent", { target: input.targetType, reason: input.reason });
   return { error: null };
 }

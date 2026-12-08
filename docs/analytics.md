@@ -1,0 +1,58 @@
+# Analityka produktu (PostHog)
+
+Po co: widzieć, gdzie ludzie odpadają, i decydować na liczbach.
+
+## Zasady
+
+- **Zdarzenia produktowe wysyła serwer** — `track()` z `src/lib/analytics-server.ts`,
+  wołane w akcji serwerowej **po udanym zapisie w bazie**. Zdarzenie = rzecz,
+  która się naprawdę stała, a nie kliknięcie. Blokery reklam go nie zgubią.
+- `distinct_id` to id konta — to samo, którym `identifyUser()` skleja
+  przeglądarkę (`posthog-identify.tsx`), więc w PostHogu to jedna osoba.
+- **Nigdy treści**: żadnych opisów pomysłów, odpowiedzi z etapów, wiadomości,
+  nazw, e-maili ani id innych osób. Tylko kategorie (etap, decyzja, obszar,
+  kategoria zlecenia) i liczby (ocena, liczba person).
+- Wysyłka przez `after()` — użytkownik nie czeka na PostHoga, błąd sieci nic
+  nie psuje. Bez `NEXT_PUBLIC_POSTHOG_KEY` to pusta operacja.
+- **Nowa kluczowa akcja = nowe zdarzenie** w typie `ProductEvent` i wpis tutaj.
+
+## Zdarzenia
+
+| Zdarzenie | Kiedy | Właściwości |
+|---|---|---|
+| `onboarding_started` | wybór ścieżki | `path` |
+| `onboarding_completed` | koniec onboardingu | `path` |
+| `startup_created` | nowy startup z menu | `withIdea` |
+| `stage_answer_saved` | zapis odpowiedzi w etapie | — |
+| `stage_closed` | decyzja kończąca etap | `stage`, `decision` |
+| `persona_created` | nowa persona | — |
+| `market_simulation_run` | symulacja rynku | `personas`, `buyers`, `failed`, `withSummary` |
+| `pitch_viewed` | otwarcie pitchu / one-pagera | `view`, `emptySections`, `personas` |
+| `role_created` | nowa otwarta rola | `area`, `trial`, `trialPaid` |
+| `role_application_sent` | zgłoszenie do zespołu / roli | `withRole`, `withMessage` |
+| `join_request_answered` | odpowiedź na zgłoszenie/zaproszenie | `action` |
+| `contact_started` | zaczepka | `existingConversation` |
+| `message_sent` | wiadomość w rozmowie | — |
+| `listing_created` | zlecenie w Marketplace | `category`, `unpaid`, `negotiable` |
+| `offer_sent` | oferta na zlecenie | `withPrice` |
+| `offer_accepted` | przyjęcie oferty | — |
+| `work_delivered` | oddanie pracy | — |
+| `work_accepted` / `revision_requested` | odpowiedź zespołu | — |
+| `review_left` | opinia po zleceniu | `rating`, `withText` |
+| `report_sent` | „Zgłoś” | `target`, `reason` |
+
+Odsłony stron liczy sam PostHog (`$pageview`, bez autocapture i nagrań).
+
+## Co zbudować w PostHogu (raz)
+
+1. **Lejek aktywacji** (Product analytics → New insight → Funnel):
+   `onboarding_started` → `onboarding_completed` → `stage_answer_saved` →
+   `stage_closed` (filtr `stage = idea`, `decision = continue`) → `pitch_viewed`.
+   Okno: 14 dni. Pokazuje, na którym kroku odpada najwięcej ludzi.
+2. **Retencja** (Retention): start `onboarding_completed`, powrót = dowolne
+   z `stage_answer_saved`, `message_sent`, `role_application_sent`,
+   `offer_sent`. Tygodniowo. Pokazuje, ilu wraca po 1, 2, 4 tygodniach.
+3. **Marketplace** (Funnel): `listing_created` → `offer_sent` →
+   `offer_accepted` → `work_delivered` → `work_accepted` → `review_left`.
+4. **Tablica ról** (Trends): `role_created` vs `role_application_sent`
+   tygodniowo — czy jest podaż i popyt.

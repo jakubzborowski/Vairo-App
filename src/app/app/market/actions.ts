@@ -1,5 +1,6 @@
 "use server";
 
+import { track } from "@/lib/analytics-server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getStartupRole } from "@/lib/permissions";
@@ -123,6 +124,7 @@ export async function createListing(input: {
     if (skillError) console.error("[createListing] skills", skillError.message);
   }
 
+  track(user.id, "listing_created", { category: input.category, unpaid: unpaid, negotiable: input.budgetNegotiable });
   revalidateMarket(data.id as string);
   return { error: null, id: data.id as string };
 }
@@ -194,6 +196,7 @@ export async function submitOffer(input: {
   });
 
   if (error) return { error: await marketError(error.message) };
+  track(user.id, "offer_sent", { withPrice: input.price != null && input.price !== "" });
   revalidateMarket(input.listingId);
   return { error: null };
 }
@@ -218,6 +221,7 @@ export async function respondToOffer(input: {
 
   if (error) return { error: await marketError(error.message) };
 
+  if (input.action === "accept") track(user.id, "offer_accepted");
   revalidateMarket(input.listingId);
   if (input.action === "accept") revalidatePath("/app/social/messages");
   return { error: null, conversationId: (data as string | null) ?? null };
@@ -239,6 +243,7 @@ export async function deliverWork(input: { listingId: string; note: string }): P
     p_note: note,
   });
   if (error) return { error: await marketError(error.message) };
+  track(user.id, "work_delivered");
   revalidateMarket(input.listingId);
   return { error: null };
 }
@@ -264,6 +269,7 @@ export async function respondToDelivery(input: {
     p_note: input.action === "revise" ? note : null,
   });
   if (error) return { error: await marketError(error.message) };
+  track(user.id, input.action === "accept" ? "work_accepted" : "revision_requested");
   revalidateMarket(input.listingId);
   return { error: null };
 }
@@ -290,6 +296,7 @@ export async function leaveReview(input: {
     p_body: body,
   });
   if (error) return { error: await marketError(error.message) };
+  track(user.id, "review_left", { rating: input.rating, withText: body.length > 0 });
   revalidateMarket(input.listingId);
   return { error: null };
 }

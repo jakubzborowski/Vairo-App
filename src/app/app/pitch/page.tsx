@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics-server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Presentation } from "lucide-react";
@@ -61,6 +62,7 @@ export default async function PitchPage({
   }
 
   const missing = data.sections.filter((s) => s.items.length === 0).map((s) => t(`section.${s.key}`));
+  track(user.id, "pitch_viewed", { view, emptySections: missing.length, personas: data.personas.length });
 
   return (
     <div className="page-wide print-root">
