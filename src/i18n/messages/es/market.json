@@ -199,5 +199,17 @@
   "review.fromContractor": "{name} sobre el equipo",
   "review.average": "★ {average} · {count, plural, one {# valoración} other {# valoraciones}}",
   "review.none": "Aún sin valoraciones",
-  "list.myWorkTitle": "Encargos que estás realizando"
+  "list.myWorkTitle": "Encargos que estás realizando",
+  "errors.offerTooShort": "Escribe al menos 40 caracteres: concretamente cómo harás el encargo.",
+  "errors.offerLimit": "Has alcanzado el límite de ofertas de hoy. Inténtalo mañana.",
+  "errors.banned": "Esta cuenta tiene bloqueado el Marketplace. Escríbenos desde Ayuda.",
+  "errors.revisionsExhausted": "Las revisiones de este encargo se han agotado. Puedes aprobarlo o reportar una disputa.",
+  "errors.reportLimit": "Esto ya está reportado o se ha agotado el límite de reportes de hoy.",
+  "budget.unpaid": "Sin remuneración",
+  "wizard.budget.unpaid": "Sin remuneración",
+  "wizard.budget.unpaidHint": "P. ej. a cambio de portfolio o referencia. La etiqueta «Sin remuneración» se verá en la lista.",
+  "work.revisions": "Revisiones: {used} de {allowed}",
+  "work.autoAccept": "se aprobará solo el {date} si el equipo no responde",
+  "work.revisionsDone": "Las revisiones se han agotado. Si el trabajo no cumple lo acordado, usa «Reportar» arriba.",
+  "detail.revisionsIncluded": "{count, plural, =0 {sin revisiones} one {# revisión incluida} other {# revisiones incluidas}}"
 }

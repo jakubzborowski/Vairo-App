@@ -12,6 +12,7 @@ import {
   loadTeamListing,
 } from "@/lib/market";
 import { Stars, WorkPanel } from "@/components/market/work-panel";
+import { ReportButton } from "@/components/reports/report-button";
 import { CATEGORY_ICON, formatBudget } from "@/components/market/category-meta";
 import { OfferForm } from "@/components/market/offer-form";
 import { CloseListing, OfferDecision, WithdrawOffer } from "@/components/market/offer-actions";
@@ -25,7 +26,7 @@ import { getLocale, getT } from "@/i18n/server";
 import { LOCALE_TAGS } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { canManageTeam } from "@/types/startup";
-import { daysLeft, type MarketOffer, type RatingSummary } from "@/types/market";
+import { MARKET_LIMITS, daysLeft, type MarketOffer, type RatingSummary } from "@/types/market";
 
 export async function generateMetadata() {
   const t = await getT("market");
@@ -60,6 +61,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   ]);
 
   // Obcy widzi tylko otwarte zlecenia (widok), zespół każde własne (tabela).
+  // Teamowa wersja zlecenia niesie „bez wynagrodzenia” i poprawki też dla
+  // zamkniętych — formatBudget czyta je z listing.
   const listing = teamListing ?? publicListing;
   if (!listing) notFound();
 
@@ -95,6 +98,13 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
         deliveryNote={teamListing.deliveryNote}
         revisionNote={teamListing.revisionNote}
         myReview={myReview}
+        revisionsAllowed={teamListing.revisionsAllowed}
+        revisionsUsed={teamListing.revisionsUsed}
+        autoAcceptOn={
+          teamListing.deliveredAt
+            ? formatDate(locale, new Date(new Date(teamListing.deliveredAt).getTime() + MARKET_LIMITS.autoAcceptDays * 86_400_000).toISOString(), { day: "numeric", month: "long" })
+            : null
+        }
       />
     ) : null;
 
@@ -125,6 +135,11 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
           {publicListing?.stageLabel ? (
             <span className="rounded-full px-2.5 py-0.5 text-[12px] text-[var(--text-muted)] ring-1 ring-inset ring-white/10">
               {publicListing.stageLabel}
+            </span>
+          ) : null}
+          {!isTeam ? (
+            <span className={isContractor ? "" : "ml-auto"}>
+              <ReportButton targetType="listing" targetId={id} />
             </span>
           ) : null}
           {isTeam || isContractor ? (
@@ -158,6 +173,9 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
               {listing.dueInDays
                 ? t("detail.days", { count: listing.dueInDays })
                 : t("detail.timeOpen")}
+            </dd>
+            <dd className="mt-0.5 text-[12.5px] text-[var(--text-subtle)]">
+              {t("detail.revisionsIncluded", { count: listing.revisionsAllowed })}
             </dd>
           </div>
           <div>
@@ -234,9 +252,14 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
               {offers.map((offer) => (
                 <li key={offer.id}>
                   <OfferRow offer={offer} numbersLocale={LOCALE_TAGS[locale]} rating={ratings.get(offer.profileId) ?? null}>
-                    {offer.status === "pending" && isOpen ? (
-                      <OfferDecision offerId={offer.id} listingId={id} />
-                    ) : null}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {offer.status === "pending" && isOpen ? (
+                        <OfferDecision offerId={offer.id} listingId={id} />
+                      ) : null}
+                      <span className="ml-auto">
+                        <ReportButton targetType="offer" targetId={offer.id} />
+                      </span>
+                    </div>
                   </OfferRow>
                 </li>
               ))}

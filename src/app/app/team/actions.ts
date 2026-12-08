@@ -260,6 +260,8 @@ type RoleInput = {
   area?: string | null;
   trialTask?: string;
   trialHours?: number | null;
+  /** 068: domyślnie płatne. Bezpłatne zadanie próbne najwyżej 4 h. */
+  trialPaid?: boolean;
   /**
    * Umiejętności, o które ta rola pyta. To jedyne pole roli, które da się
    * porównać maszynowo — i dzięki niemu karta w Odkrywaj potrafi powiedzieć
@@ -272,9 +274,15 @@ type RoleInput = {
  * Kolumny tablicy ról (067). Pusta rola bez obszaru i zadania nie wysyła ich
  * wcale — wtedy zapis działa też na bazie bez migracji 067.
  */
-function boardFields(area: string | null, trialTask: string | null, trialHours: number | null) {
+function boardFields(area: string | null, trialTask: string | null, trialHours: number | null, trialPaid: boolean) {
   if (!area && !trialTask) return {};
-  return { area, trial_task: trialTask, trial_hours: trialHours };
+  return {
+    area,
+    trial_task: trialTask,
+    trial_hours: trialHours,
+    // 068 — tylko przy zadaniu próbnym, żeby sam obszar zapisywał się też po 067.
+    ...(trialTask ? { trial_paid: trialPaid } : {}),
+  };
 }
 
 /** Walidacja wspólna dla dodawania i edycji — jedna reguła, jedno miejsce. */
@@ -309,9 +317,14 @@ async function checkRole(input: RoleInput) {
     return { error: (await getT("roles"))("errors.trialHours"), value: null };
   }
 
+  const trialPaid = input.trialPaid ?? true;
+  if (trialTask && !trialPaid && (trialHours === null || trialHours > ROLE_LIMITS.unpaidTrialHoursMax)) {
+    return { error: (await getT("roles"))("errors.unpaidTrialHours"), value: null };
+  }
+
   return {
     error: null,
-    value: { title, description: description || null, hours, skillIds, area, trialTask, trialHours },
+    value: { title, description: description || null, hours, skillIds, area, trialTask, trialHours, trialPaid },
   };
 }
 
@@ -347,8 +360,8 @@ export async function createOpenRole(input: RoleInput): Promise<Result> {
 
   const checked = await checkRole(input);
   if (checked.error || !checked.value) return { error: checked.error };
-  const { title, description, hours, skillIds, area, trialTask, trialHours } = checked.value;
-  const extra = boardFields(area, trialTask, trialHours);
+  const { title, description, hours, skillIds, area, trialTask, trialHours, trialPaid } = checked.value;
+  const extra = boardFields(area, trialTask, trialHours, trialPaid);
 
   const { data, error } = await supabase
     .from("startup_open_roles")
@@ -389,8 +402,8 @@ export async function updateOpenRole(
 
   const checked = await checkRole(input);
   if (checked.error || !checked.value) return { error: checked.error };
-  const { title, description, hours, skillIds, area, trialTask, trialHours } = checked.value;
-  const extra = boardFields(area, trialTask, trialHours);
+  const { title, description, hours, skillIds, area, trialTask, trialHours, trialPaid } = checked.value;
+  const extra = boardFields(area, trialTask, trialHours, trialPaid);
 
   const { error } = await supabase
     .from("startup_open_roles")

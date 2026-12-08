@@ -79,5 +79,12 @@
   "editor.trialHint": "Optional. Ein kleines Stück Arbeit zum Start — beide Seiten testen die Zusammenarbeit, bevor jemand beitritt.",
   "editor.trialPlaceholder": "Z. B. Login-Screen in Figma entwerfen",
   "editor.trialHours": "Wie viele Stunden dauert die Probeaufgabe?",
-  "empty": "Keine Rollen mit diesen Filtern. Ändere die Filter oder leere die Suche."
+  "empty": "Keine Rollen mit diesen Filtern. Ändere die Filter oder leere die Suche.",
+  "trial.paid": "bezahlt",
+  "trial.unpaid": "unbezahlt",
+  "errors.unpaidTrialHours": "Unbezahlte Probeaufgabe: Zeit angeben, höchstens 4 Stunden.",
+  "editor.trialPay": "Ist die Probeaufgabe bezahlt?",
+  "editor.trialPaid": "Bezahlt",
+  "editor.trialUnpaid": "Unbezahlt",
+  "editor.trialUnpaidHint": "Eine unbezahlte Probeaufgabe darf höchstens 4 Stunden dauern."
 }

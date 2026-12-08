@@ -199,5 +199,17 @@
   "review.fromContractor": "{name} o zespole",
   "review.average": "★ {average} · {count, plural, one {# opinia} few {# opinie} other {# opinii}}",
   "review.none": "Jeszcze bez opinii",
-  "list.myWorkTitle": "Zlecenia, które realizujesz"
+  "list.myWorkTitle": "Zlecenia, które realizujesz",
+  "errors.offerTooShort": "Napisz w ofercie co najmniej 40 znaków — konkretnie, jak zrobisz to zlecenie.",
+  "errors.offerLimit": "Na dziś wykorzystano limit ofert. Spróbuj jutro.",
+  "errors.banned": "To konto ma zablokowany dostęp do Marketplace. Napisz do nas w Pomocy.",
+  "errors.revisionsExhausted": "Wykorzystano poprawki z tego zlecenia. Zostaje akceptacja albo zgłoszenie sporu.",
+  "errors.reportLimit": "Ta rzecz jest już zgłoszona albo wykorzystano dzisiejszy limit zgłoszeń.",
+  "budget.unpaid": "Bez wynagrodzenia",
+  "wizard.budget.unpaid": "Bez wynagrodzenia",
+  "wizard.budget.unpaidHint": "Np. za portfolio albo referencje. Etykieta „Bez wynagrodzenia” będzie widoczna na liście.",
+  "work.revisions": "Poprawki: {used} z {allowed}",
+  "work.autoAccept": "zaakceptuje się samo {date}, jeśli zespół nie odpowie",
+  "work.revisionsDone": "Poprawki z tego zlecenia są wykorzystane. Jeśli praca nie spełnia ustaleń — „Zgłoś” u góry strony.",
+  "detail.revisionsIncluded": "{count, plural, =0 {bez poprawek} one {# poprawka w cenie} few {# poprawki w cenie} other {# poprawek w cenie}}"
 }

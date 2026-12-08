@@ -34,3 +34,25 @@ export async function jumpToStage(startupId: string, stageKey: string): Promise<
   revalidatePath("/app", "layout");
   return { error: null, completed: result.completed ?? 0, removed: result.removed ?? 0 };
 }
+
+/** Zamknięcie zgłoszenia (068): „rozwiązane” albo „bez podstaw”. Sprawdza baza. */
+export async function resolveReport(reportId: string, status: "resolved" | "dismissed"): Promise<{ error: string | null }> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("tester_resolve_report", { p_report_id: reportId, p_status: status });
+  if (error) return { error: (await translateDbError(error.message)) ?? (await getT("reports"))("errors.generic") };
+  revalidatePath("/app/test-panel");
+  return { error: null };
+}
+
+/** Blokada konta w Marketplace (068): bez zleceń i ofert, otwarte oferty wygasają. */
+export async function setMarketBan(profileId: string, banned: boolean, reason?: string): Promise<{ error: string | null }> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("tester_set_market_ban", {
+    p_profile_id: profileId,
+    p_banned: banned,
+    p_reason: reason ?? null,
+  });
+  if (error) return { error: (await translateDbError(error.message)) ?? (await getT("reports"))("errors.generic") };
+  revalidatePath("/app/test-panel");
+  return { error: null };
+}

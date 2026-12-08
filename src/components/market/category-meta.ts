@@ -31,8 +31,9 @@ export const CATEGORY_ICON: Record<MarketCategory, LucideIcon> = {
 export function formatBudget(
   t: Translate<MessageKey<"market">>,
   numberFormat: Intl.NumberFormat,
-  budget: { budgetMin: number | null; budgetMax: number | null; budgetNegotiable: boolean }
+  budget: { budgetMin: number | null; budgetMax: number | null; budgetNegotiable: boolean; isUnpaid?: boolean }
 ) {
+  if (budget.isUnpaid) return t("budget.unpaid");
   if (budget.budgetNegotiable || budget.budgetMin === null) return t("budget.negotiable");
   const min = numberFormat.format(budget.budgetMin);
   if (budget.budgetMax === null) return t("budget.from", { min });

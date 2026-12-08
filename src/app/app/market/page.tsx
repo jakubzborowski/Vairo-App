@@ -58,6 +58,13 @@ export default async function MarketPage({
   const active: MarketCategory | null = isMarketCategory(params.category) ? params.category : null;
 
   // Zlecenia własnych zespołów w każdym statusie — RLS oddaje je tylko członkom.
+  // Automatyczna akceptacja po 7 dniach (068) działa też bez pg_cron:
+  // przy wejściu na Marketplace. Błąd (np. brak migracji) niczego nie blokuje.
+  await supabase.rpc("auto_accept_market_deliveries").then(
+    () => undefined,
+    () => undefined
+  );
+
   const { data: mineRows } =
     myStartupIds.length > 0
       ? await supabase

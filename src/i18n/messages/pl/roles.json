@@ -79,5 +79,12 @@
   "editor.trialHint": "Nieobowiązkowe. Mała część pracy na start — obie strony sprawdzają współpracę, zanim ktoś dołączy.",
   "editor.trialPlaceholder": "Np. Zaprojektuj ekran logowania w Figmie",
   "editor.trialHours": "Ile godzin zajmie zadanie próbne?",
-  "empty": "Brak ról z tymi filtrami. Zmień filtry albo wyczyść wyszukiwanie."
+  "empty": "Brak ról z tymi filtrami. Zmień filtry albo wyczyść wyszukiwanie.",
+  "trial.paid": "płatne",
+  "trial.unpaid": "bezpłatne",
+  "errors.unpaidTrialHours": "Bezpłatne zadanie próbne: podaj czas, najwyżej 4 godziny.",
+  "editor.trialPay": "Czy zadanie próbne jest płatne?",
+  "editor.trialPaid": "Płatne",
+  "editor.trialUnpaid": "Bezpłatne",
+  "editor.trialUnpaidHint": "Bezpłatne zadanie próbne może trwać najwyżej 4 godziny."
 }

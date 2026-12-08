@@ -41,6 +41,11 @@ export const MARKET_LIMITS = {
   skillsMax: 8,
   /** Oddanie pracy i prośba o poprawki (064). */
   noteMax: 2000,
+  /** Oferta krótsza niż 40 znaków to zwykle spam wysyłany wszędzie (068). */
+  offerMin: 40,
+  reportMax: 1000,
+  /** Po tylu dniach ciszy zespołu oddana praca akceptuje się sama (068). */
+  autoAcceptDays: 7,
   reviewMax: 1000,
 } as const;
 
@@ -73,6 +78,10 @@ export type PublicListing = {
   budgetMin: number | null;
   budgetMax: number | null;
   budgetNegotiable: boolean;
+  /** „Bez wynagrodzenia” (068) — widoczne już na liście. */
+  isUnpaid: boolean;
+  /** Ile poprawek obejmuje zlecenie (068, domyślnie 2). */
+  revisionsAllowed: number;
   dueInDays: number | null;
   expiresAt: string;
   createdAt: string;
@@ -113,6 +122,11 @@ export function translateMarketError(
   if (message.includes("offer_not_found")) return t("errors.offerMissing");
   if (message.includes("not_allowed")) return t("errors.notAllowed");
   if (message.includes("not_contractor")) return t("errors.notContractor");
+  if (message.includes("offer_too_short")) return t("errors.offerTooShort");
+  if (message.includes("offer_limit")) return t("errors.offerLimit");
+  if (message.includes("market_banned")) return t("errors.banned");
+  if (message.includes("revisions_exhausted")) return t("errors.revisionsExhausted");
+  if (message.includes("report_limit") || message.includes("content_reports_once")) return t("errors.reportLimit");
   if (message.includes("invalid_state")) return t("errors.workState");
   if (message.includes("note_length")) return t("errors.noteLength");
   if (message.includes("rating_invalid")) return t("errors.ratingInvalid");

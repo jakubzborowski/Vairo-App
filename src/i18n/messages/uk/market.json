@@ -199,5 +199,17 @@
   "review.fromContractor": "{name} про команду",
   "review.average": "★ {average} · {count, plural, one {# відгук} few {# відгуки} other {# відгуків}}",
   "review.none": "Ще без відгуків",
-  "list.myWorkTitle": "Замовлення, які ви виконуєте"
+  "list.myWorkTitle": "Замовлення, які ви виконуєте",
+  "errors.offerTooShort": "Напишіть щонайменше 40 символів — конкретно, як виконаєте замовлення.",
+  "errors.offerLimit": "Ліміт пропозицій на сьогодні вичерпано. Спробуйте завтра.",
+  "errors.banned": "Цьому акаунту заблоковано доступ до Marketplace. Напишіть нам через Допомогу.",
+  "errors.revisionsExhausted": "Правки за цим замовленням вичерпано. Можна прийняти роботу або повідомити про спір.",
+  "errors.reportLimit": "Це вже зареєстровано або ліміт скарг на сьогодні вичерпано.",
+  "budget.unpaid": "Без оплати",
+  "wizard.budget.unpaid": "Без оплати",
+  "wizard.budget.unpaidHint": "Напр. за портфоліо чи рекомендацію. Мітка «Без оплати» буде видна у списку.",
+  "work.revisions": "Правки: {used} з {allowed}",
+  "work.autoAccept": "прийметься автоматично {date}, якщо команда не відповість",
+  "work.revisionsDone": "Правки вичерпано. Якщо робота не відповідає домовленостям — «Поскаржитися» вгорі сторінки.",
+  "detail.revisionsIncluded": "{count, plural, =0 {без правок} one {# правка в ціні} few {# правки в ціні} other {# правок у ціні}}"
 }

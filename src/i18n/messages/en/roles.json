@@ -79,5 +79,12 @@
   "editor.trialHint": "Optional. A small piece of work to start — both sides test working together before anyone joins.",
   "editor.trialPlaceholder": "E.g. Design the login screen in Figma",
   "editor.trialHours": "How many hours will the trial task take?",
-  "empty": "No roles match these filters. Change the filters or clear the search."
+  "empty": "No roles match these filters. Change the filters or clear the search.",
+  "trial.paid": "paid",
+  "trial.unpaid": "unpaid",
+  "errors.unpaidTrialHours": "Unpaid trial task: set the time, at most 4 hours.",
+  "editor.trialPay": "Is the trial task paid?",
+  "editor.trialPaid": "Paid",
+  "editor.trialUnpaid": "Unpaid",
+  "editor.trialUnpaidHint": "An unpaid trial task can take at most 4 hours."
 }

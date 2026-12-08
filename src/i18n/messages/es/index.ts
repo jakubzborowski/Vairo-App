@@ -18,6 +18,7 @@ import onboarding from "./onboarding.json";
 import personas from "./personas.json";
 import pitch from "./pitch.json";
 import roles from "./roles.json";
+import reports from "./reports.json";
 import program from "./program.json";
 import score from "./score.json";
 import simulation from "./simulation.json";
@@ -48,6 +49,7 @@ const messages = {
   "personas": personas,
   "pitch": pitch,
   "roles": roles,
+  "reports": reports,
   "program": program,
   "score": score,
   "simulation": simulation,

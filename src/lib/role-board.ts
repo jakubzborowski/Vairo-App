@@ -16,6 +16,7 @@ type Row = {
   area: string | null;
   trial_task: string | null;
   trial_hours: number | null;
+  trial_paid?: boolean | null;
   created_at: string;
   startup_name: string;
   startup_logo_url: string | null;
@@ -43,15 +44,17 @@ export async function loadBoard(
   userId: string,
   myStartupIds: string[]
 ): Promise<BoardData> {
-  const [rolesRes, skillsRes, marksRes, appsRes] = await Promise.all([
+  const roleColumns =
+    "id, startup_id, title, description, weekly_hours, area, trial_task, trial_hours, " +
+    "created_at, startup_name, startup_logo_url, stage_label, skills";
+  const rolesQuery = (columns: string) =>
     supabase
       .from("public_open_roles")
-      .select(
-        "id, startup_id, title, description, weekly_hours, area, trial_task, trial_hours, " +
-          "created_at, startup_name, startup_logo_url, stage_label, skills"
-      )
+      .select(columns)
       .order("created_at", { ascending: false })
-      .limit(ROLE_LIMITS.boardMax),
+      .limit(ROLE_LIMITS.boardMax);
+  const [rolesFirst, skillsRes, marksRes, appsRes] = await Promise.all([
+    rolesQuery(roleColumns + ", trial_paid"),
     supabase.from("profile_skills").select("skills(label)").eq("profile_id", userId),
     supabase.from("open_role_marks").select("role_id, kind").eq("profile_id", userId),
     supabase
@@ -63,6 +66,8 @@ export async function loadBoard(
       .order("created_at", { ascending: true }),
   ]);
 
+  // Bez migracji 068 widok nie ma trial_paid — wtedy zapytanie bez niego.
+  const rolesRes = rolesFirst.error ? await rolesQuery(roleColumns) : rolesFirst;
   if (rolesRes.error) {
     return { roles: [], mySkills: [], marks: {}, applications: {}, myStartupIds, error: rolesRes.error.message };
   }
@@ -76,6 +81,7 @@ export async function loadBoard(
     area: isRoleArea(row.area) ? row.area : null,
     trialTask: row.trial_task,
     trialHours: row.trial_hours,
+    trialPaid: row.trial_paid ?? true,
     createdAt: row.created_at,
     startupName: row.startup_name,
     startupLogoUrl: row.startup_logo_url,

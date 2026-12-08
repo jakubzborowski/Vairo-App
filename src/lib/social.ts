@@ -230,6 +230,7 @@ export type OpenRole = {
   area: string | null;
   trialTask: string | null;
   trialHours: number | null;
+  trialPaid: boolean;
   isOpen: boolean;
   createdAt: string;
   skills: { id: string; label: string }[];
@@ -244,7 +245,7 @@ export async function getOpenRoles(
       .from("startup_open_roles")
       .select(
         "id, title, description, weekly_hours, is_open, created_at, " +
-          (withBoard ? "area, trial_task, trial_hours, " : "") +
+          (withBoard ? "area, trial_task, trial_hours, trial_paid, " : "") +
           "startup_open_role_skills(skills(id, label))"
       )
       .eq("startup_id", startupId)
@@ -264,6 +265,7 @@ export async function getOpenRoles(
     area?: string | null;
     trial_task?: string | null;
     trial_hours?: number | null;
+    trial_paid?: boolean | null;
     startup_open_role_skills: Link[] | null;
   };
 
@@ -275,6 +277,7 @@ export async function getOpenRoles(
     area: row.area ?? null,
     trialTask: row.trial_task ?? null,
     trialHours: row.trial_hours ?? null,
+    trialPaid: row.trial_paid ?? true,
     isOpen: row.is_open,
     createdAt: row.created_at,
     skills: (row.startup_open_role_skills ?? [])

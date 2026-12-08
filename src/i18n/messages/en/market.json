@@ -199,5 +199,17 @@
   "review.fromContractor": "{name} about the team",
   "review.average": "★ {average} · {count, plural, one {# review} other {# reviews}}",
   "review.none": "No reviews yet",
-  "list.myWorkTitle": "Jobs you're working on"
+  "list.myWorkTitle": "Jobs you're working on",
+  "errors.offerTooShort": "Write at least 40 characters — specifically how you'd do this job.",
+  "errors.offerLimit": "You've reached today's offer limit. Try tomorrow.",
+  "errors.banned": "This account is blocked from the Marketplace. Write to us via Help.",
+  "errors.revisionsExhausted": "The revisions for this job are used up. You can approve or report a dispute.",
+  "errors.reportLimit": "This is already reported or today's report limit is used up.",
+  "budget.unpaid": "Unpaid",
+  "wizard.budget.unpaid": "Unpaid",
+  "wizard.budget.unpaidHint": "E.g. for a portfolio or a reference. An “Unpaid” label will show on the list.",
+  "work.revisions": "Revisions: {used} of {allowed}",
+  "work.autoAccept": "approves itself on {date} if the team doesn't respond",
+  "work.revisionsDone": "The revisions for this job are used up. If the work doesn't match what was agreed — “Report” at the top.",
+  "detail.revisionsIncluded": "{count, plural, =0 {no revisions} one {# revision included} other {# revisions included}}"
 }

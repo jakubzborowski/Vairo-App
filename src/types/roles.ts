@@ -17,6 +17,7 @@ export type RoleBoardView = (typeof ROLE_BOARD_VIEWS)[number];
 export const ROLE_LIMITS = {
   trialMax: 600,
   trialHoursMax: 40,
+  unpaidTrialHoursMax: 4,
   whyMax: 600,
   /** Tyle najnowszych ról ładuje tablica; „Pokaż kolejne” odsłania po 30. */
   boardMax: 300,
@@ -32,6 +33,8 @@ export type BoardRole = {
   area: RoleArea | null;
   trialTask: string | null;
   trialHours: number | null;
+  /** 068: zadanie próbne domyślnie płatne; bezpłatne najwyżej 4 h. */
+  trialPaid: boolean;
   createdAt: string;
   startupName: string;
   startupLogoUrl: string | null;

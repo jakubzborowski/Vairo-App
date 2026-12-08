@@ -26,6 +26,9 @@ export function WorkPanel({
   deliveryNote,
   revisionNote,
   myReview,
+  revisionsAllowed = 2,
+  revisionsUsed = 0,
+  autoAcceptOn = null,
 }: {
   listingId: string;
   viewer: Viewer;
@@ -33,6 +36,10 @@ export function WorkPanel({
   deliveryNote: string | null;
   revisionNote: string | null;
   myReview: { rating: number; body: string } | null;
+  revisionsAllowed?: number;
+  revisionsUsed?: number;
+  /** Data automatycznej akceptacji (oddane + 7 dni), już sformatowana. */
+  autoAcceptOn?: string | null;
 }) {
   const t = useT("market");
   const steps = ["in_progress", "delivered", "completed"] as const;
@@ -63,6 +70,13 @@ export function WorkPanel({
         </ol>
       </div>
 
+      {status !== "completed" ? (
+        <p className="text-[12.5px] text-[var(--text-subtle)]">
+          {t("work.revisions", { used: revisionsUsed, allowed: revisionsAllowed })}
+          {status === "delivered" && autoAcceptOn ? ` · ${t("work.autoAccept", { date: autoAcceptOn })}` : ""}
+        </p>
+      ) : null}
+
       {status === "in_progress" && revisionNote ? (
         <Quote label={t("work.revisionAsked")} text={revisionNote} />
       ) : null}
@@ -78,7 +92,7 @@ export function WorkPanel({
         )
       ) : status === "delivered" ? (
         viewer === "manager" ? (
-          <DeliveryDecision listingId={listingId} />
+          <DeliveryDecision listingId={listingId} canRevise={revisionsUsed < revisionsAllowed} />
         ) : (
           <p className="text-[13.5px] text-[var(--text-muted)]">{t("work.waitingAcceptance")}</p>
         )
@@ -185,7 +199,7 @@ function DeliverForm({ listingId }: { listingId: string }) {
   );
 }
 
-function DeliveryDecision({ listingId }: { listingId: string }) {
+function DeliveryDecision({ listingId, canRevise }: { listingId: string; canRevise: boolean }) {
   const t = useT("market");
   const [revising, setRevising] = useState(false);
   const [note, setNote] = useState("");
@@ -249,11 +263,19 @@ function DeliveryDecision({ listingId }: { listingId: string }) {
           <Check aria-hidden="true" />
           {t("work.accept")}
         </Button>
-        <Button variant="secondary" onClick={() => setRevising(true)} disabled={pending}>
+        <Button
+          variant="secondary"
+          onClick={() => setRevising(true)}
+          disabled={pending || !canRevise}
+          title={canRevise ? undefined : t("errors.revisionsExhausted")}
+        >
           <RotateCcw aria-hidden="true" />
           {t("work.revise")}
         </Button>
       </div>
+      {!canRevise ? (
+        <p className="text-[12.5px] text-[var(--text-subtle)]">{t("work.revisionsDone")}</p>
+      ) : null}
     </div>
   );
 }

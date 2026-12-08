@@ -199,5 +199,17 @@
   "review.fromContractor": "{name} über das Team",
   "review.average": "★ {average} · {count, plural, one {# Bewertung} other {# Bewertungen}}",
   "review.none": "Noch keine Bewertungen",
-  "list.myWorkTitle": "Aufträge, an denen du arbeitest"
+  "list.myWorkTitle": "Aufträge, an denen du arbeitest",
+  "errors.offerTooShort": "Schreib mindestens 40 Zeichen — konkret, wie du den Auftrag umsetzt.",
+  "errors.offerLimit": "Das heutige Angebotslimit ist erreicht. Versuch es morgen.",
+  "errors.banned": "Dieses Konto ist für den Marketplace gesperrt. Schreib uns über die Hilfe.",
+  "errors.revisionsExhausted": "Die Korrekturen für diesen Auftrag sind aufgebraucht. Abnehmen oder einen Streitfall melden.",
+  "errors.reportLimit": "Das ist bereits gemeldet oder das heutige Meldelimit ist erreicht.",
+  "budget.unpaid": "Unbezahlt",
+  "wizard.budget.unpaid": "Unbezahlt",
+  "wizard.budget.unpaidHint": "Z. B. für Portfolio oder Referenz. Das Label „Unbezahlt“ ist in der Liste sichtbar.",
+  "work.revisions": "Korrekturen: {used} von {allowed}",
+  "work.autoAccept": "wird am {date} automatisch abgenommen, wenn das Team nicht antwortet",
+  "work.revisionsDone": "Die Korrekturen sind aufgebraucht. Entspricht die Arbeit nicht der Absprache — „Melden“ oben auf der Seite.",
+  "detail.revisionsIncluded": "{count, plural, =0 {keine Korrekturen} one {# Korrektur inklusive} other {# Korrekturen inklusive}}"
 }

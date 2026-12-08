@@ -30,6 +30,10 @@ export function OfferForm({ listingId }: { listingId: string }) {
       setFieldError(t("offerForm.emptyMessage"));
       return;
     }
+    if (message.trim().length < MARKET_LIMITS.offerMin) {
+      setFieldError(t("errors.offerTooShort"));
+      return;
+    }
     setFieldError(null);
     setError(null);
     start(async () => {

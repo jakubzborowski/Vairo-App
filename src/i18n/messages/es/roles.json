@@ -79,5 +79,12 @@
   "editor.trialHint": "Opcional. Una pequeña parte del trabajo para empezar: ambas partes prueban la colaboración antes de que alguien se una.",
   "editor.trialPlaceholder": "Ej. Diseña la pantalla de acceso en Figma",
   "editor.trialHours": "¿Cuántas horas llevará la tarea de prueba?",
-  "empty": "No hay roles con estos filtros. Cambia los filtros o borra la búsqueda."
+  "empty": "No hay roles con estos filtros. Cambia los filtros o borra la búsqueda.",
+  "trial.paid": "pagada",
+  "trial.unpaid": "no pagada",
+  "errors.unpaidTrialHours": "Tarea de prueba no pagada: indica el tiempo, como máximo 4 horas.",
+  "editor.trialPay": "¿La tarea de prueba es pagada?",
+  "editor.trialPaid": "Pagada",
+  "editor.trialUnpaid": "No pagada",
+  "editor.trialUnpaidHint": "Una tarea de prueba no pagada puede durar como máximo 4 horas."
 }

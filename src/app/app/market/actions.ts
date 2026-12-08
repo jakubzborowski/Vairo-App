@@ -54,6 +54,8 @@ export async function createListing(input: {
   budgetMin?: number | string | null;
   budgetMax?: number | string | null;
   budgetNegotiable: boolean;
+  /** „Bez wynagrodzenia” — świadomy wybór, widoczny na liście (068). */
+  isUnpaid?: boolean;
   dueInDays?: number | string | null;
   skillIds: string[];
 }): Promise<Result & { id?: string }> {
@@ -77,9 +79,11 @@ export async function createListing(input: {
   }
   if (!isMarketCategory(input.category)) return { error: t("errors.category") };
 
-  const budgetMin = input.budgetNegotiable ? null : wholeNumber(input.budgetMin);
-  const budgetMax = input.budgetNegotiable ? null : wholeNumber(input.budgetMax);
-  if (!input.budgetNegotiable && (budgetMin === null || Number.isNaN(budgetMin))) {
+  const unpaid = Boolean(input.isUnpaid);
+  const noAmount = unpaid || input.budgetNegotiable;
+  const budgetMin = noAmount ? null : wholeNumber(input.budgetMin);
+  const budgetMax = noAmount ? null : wholeNumber(input.budgetMax);
+  if (!noAmount && (budgetMin === null || Number.isNaN(budgetMin))) {
     return { error: t("errors.budget") };
   }
   if (Number.isNaN(budgetMax) || (budgetMax !== null && budgetMin !== null && budgetMax < budgetMin)) {
@@ -100,8 +104,10 @@ export async function createListing(input: {
       category: input.category,
       budget_min: budgetMin,
       budget_max: budgetMax,
-      budget_negotiable: input.budgetNegotiable,
+      budget_negotiable: unpaid ? false : input.budgetNegotiable,
       due_in_days: dueInDays,
+      // Tylko gdy prawda — bez migracji 068 zwykłe zlecenia zapisują się dalej.
+      ...(unpaid ? { is_unpaid: true } : {}),
     })
     .select("id")
     .single();
@@ -166,6 +172,9 @@ export async function submitOffer(input: {
   if (!user) return { error: await sessionExpired() };
 
   const message = input.message.trim();
+  if (message.length > 0 && message.length < MARKET_LIMITS.offerMin) {
+    return { error: (await getT("market"))("errors.offerTooShort") };
+  }
   if (message.length < 1 || message.length > MARKET_LIMITS.offerMax) {
     return { error: t("errors.offerLength") };
   }

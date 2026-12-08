@@ -36,12 +36,16 @@ type ListingRow = {
   created_at: string;
   offers_count: number | string | null;
   skills: { id: string; label: string }[] | null;
+  is_unpaid?: boolean | null;
+  revisions_allowed?: number | null;
 };
 
 const LISTING_COLUMNS =
   "id, startup_id, startup_name, startup_logo_url, stage_label, title, description, " +
   "category, budget_min, budget_max, budget_negotiable, due_in_days, expires_at, " +
   "created_at, offers_count, skills";
+/** Kolumny z 068 — bez migracji zapytanie wraca do LISTING_COLUMNS. */
+const LISTING_COLUMNS_068 = LISTING_COLUMNS + ", is_unpaid, revisions_allowed";
 
 function toListing(row: ListingRow): PublicListing {
   return {
@@ -56,6 +60,8 @@ function toListing(row: ListingRow): PublicListing {
     budgetMin: row.budget_min,
     budgetMax: row.budget_max,
     budgetNegotiable: row.budget_negotiable,
+    isUnpaid: Boolean(row.is_unpaid),
+    revisionsAllowed: row.revisions_allowed ?? 2,
     dueInDays: row.due_in_days,
     expiresAt: row.expires_at,
     createdAt: row.created_at,
@@ -70,11 +76,14 @@ export type MarketLoadResult<T> = { data: T; error: string | null };
 export async function loadOpenListings(
   supabase: SupabaseClient
 ): Promise<MarketLoadResult<PublicListing[]>> {
-  const { data, error } = await supabase
-    .from("public_market_listings")
-    .select(LISTING_COLUMNS)
-    .order("created_at", { ascending: false })
-    .limit(200);
+  const query = (columns: string) =>
+    supabase
+      .from("public_market_listings")
+      .select(columns)
+      .order("created_at", { ascending: false })
+      .limit(200);
+  const first = await query(LISTING_COLUMNS_068);
+  const { data, error } = first.error ? await query(LISTING_COLUMNS) : first;
 
   if (error) return { data: [], error: error.message };
   return { data: ((data ?? []) as unknown as ListingRow[]).map(toListing), error: null };
@@ -85,11 +94,10 @@ export async function loadPublicListing(
   supabase: SupabaseClient,
   id: string
 ): Promise<PublicListing | null> {
-  const { data } = await supabase
-    .from("public_market_listings")
-    .select(LISTING_COLUMNS)
-    .eq("id", id)
-    .maybeSingle();
+  const query = (columns: string) =>
+    supabase.from("public_market_listings").select(columns).eq("id", id).maybeSingle();
+  const first = await query(LISTING_COLUMNS_068);
+  const { data } = first.error ? await query(LISTING_COLUMNS) : first;
   return data ? toListing(data as unknown as ListingRow) : null;
 }
 
@@ -111,6 +119,10 @@ export type TeamListing = {
   deliveryNote: string | null;
   revisionNote: string | null;
   completedAt: string | null;
+  /** 068 — domyślne wartości, gdy migracji jeszcze nie ma. */
+  isUnpaid: boolean;
+  revisionsAllowed: number;
+  revisionsUsed: number;
 };
 
 /**
@@ -126,13 +138,20 @@ export async function loadTeamListing(
     "budget_negotiable, due_in_days, expires_at, status, created_at";
   const first = await supabase
     .from("market_listings")
-    .select(`${base}, delivered_at, delivery_note, revision_note, completed_at`)
+    .select(`${base}, delivered_at, delivery_note, revision_note, completed_at, is_unpaid, revisions_allowed, revisions_used`)
     .eq("id", id)
     .maybeSingle();
-  // Bez migracji 064 tych kolumn nie ma — zlecenie i tak ma się otworzyć.
-  const { data } = first.error
-    ? await supabase.from("market_listings").select(base).eq("id", id).maybeSingle()
+  const second = first.error
+    ? await supabase
+        .from("market_listings")
+        .select(`${base}, delivered_at, delivery_note, revision_note, completed_at`)
+        .eq("id", id)
+        .maybeSingle()
     : first;
+  // Bez migracji 064 tych kolumn nie ma — zlecenie i tak ma się otworzyć.
+  const { data } = second.error
+    ? await supabase.from("market_listings").select(base).eq("id", id).maybeSingle()
+    : second;
   if (!data) return null;
   const row = data as unknown as Record<string, unknown>;
   return {
@@ -152,6 +171,9 @@ export async function loadTeamListing(
     deliveryNote: (row.delivery_note as string | null | undefined) ?? null,
     revisionNote: (row.revision_note as string | null | undefined) ?? null,
     completedAt: (row.completed_at as string | null | undefined) ?? null,
+    isUnpaid: Boolean(row.is_unpaid),
+    revisionsAllowed: (row.revisions_allowed as number | null | undefined) ?? 2,
+    revisionsUsed: (row.revisions_used as number | null | undefined) ?? 0,
   };
 }
 

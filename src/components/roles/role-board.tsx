@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Bookmark, Clock, LayoutList, Layers, Rows3, Search, X } from "lucide-react";
 import { applyToStartup, clearSkippedRoles, markOpenRole } from "@/app/app/social/actions";
 import { TeamLogo } from "@/components/social/team-logo";
+import { ReportButton } from "@/components/reports/report-button";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
@@ -328,10 +329,15 @@ function ApplyBox({ role, shared, onDone }: { role: BoardRole; shared: Shared; o
   );
 }
 
-function RoleDetails({ role }: { role: BoardRole }) {
+function RoleDetails({ role, reportable = true }: { role: BoardRole; reportable?: boolean }) {
   const t = useT("roles");
   return (
     <div className="flex flex-col gap-2.5">
+      {reportable ? (
+        <div className="-mb-1 flex justify-end">
+          <ReportButton targetType="role" targetId={role.id} />
+        </div>
+      ) : null}
       {role.description ? (
         <p className="whitespace-pre-line text-[14px] leading-relaxed text-[var(--text-muted)]">{role.description}</p>
       ) : null}
@@ -339,6 +345,9 @@ function RoleDetails({ role }: { role: BoardRole }) {
         <div className="rounded-xl border border-dashed border-white/15 px-3.5 py-3 text-[13.5px] leading-relaxed text-[var(--text-muted)]">
           <span className="font-semibold text-white">
             {role.trialHours ? t("trial.withHours", { count: role.trialHours }) : t("trial.title")}
+          </span>{" "}
+          <span className={role.trialPaid ? "text-[var(--success)]" : "text-[var(--warning)]"}>
+            {role.trialPaid ? t("trial.paid") : t("trial.unpaid")}
           </span>{" "}
           {role.trialTask}
         </div>
@@ -419,7 +428,7 @@ function ListView({ roles, ...shared }: { roles: BoardRole[] } & Shared) {
                 {open ? (
                   <div className="flex flex-col gap-3 px-4 pb-4">
                     <SkillTags role={role} coverOf={shared.coverOf} />
-                    <RoleDetails role={role} />
+                    <RoleDetails role={role} reportable={!shared.myStartupIds.includes(role.startupId)} />
                     <ApplyBox role={role} shared={shared} onDone={() => setOpenId(null)} />
                   </div>
                 ) : null}
@@ -531,7 +540,7 @@ function ShelvesView({ roles, mySkillsCount, ...shared }: { roles: BoardRole[]; 
           </div>
           <h2 className="font-heading text-[20px] font-semibold leading-snug text-white">{selected.title}</h2>
           <SkillTags role={selected} coverOf={shared.coverOf} />
-          <RoleDetails role={selected} />
+          <RoleDetails role={selected} reportable={!shared.myStartupIds.includes(selected.startupId)} />
           <ApplyBox role={selected} shared={shared} />
           <SaveButton role={selected} shared={shared} />
         </aside>
@@ -644,7 +653,7 @@ function DeckView({ roles, all, ...shared }: { roles: BoardRole[]; all: BoardRol
                 </div>
               </div>
               <SkillTags role={current} coverOf={shared.coverOf} />
-              <RoleDetails role={current} />
+              <RoleDetails role={current} reportable={!shared.myStartupIds.includes(current.startupId)} />
               <p className="text-[13px]">
                 <Cover have={shared.coverOf(current)} total={current.skills.length} />
               </p>

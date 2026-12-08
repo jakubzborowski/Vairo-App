@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Banknote, Handshake, Users } from "lucide-react";
+import { Banknote, Handshake, Users, Gift } from "lucide-react";
 import { createListing } from "@/app/app/market/actions";
 import { SkillPicker, type SkillOption } from "@/components/social/skill-picker";
 import { ChoiceCard } from "@/components/ui/choice-card";
@@ -40,7 +40,9 @@ export function NewListingWizard({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<MarketCategory | null>(null);
-  const [negotiable, setNegotiable] = useState(false);
+  // Kwota, „do ustalenia” albo świadome „bez wynagrodzenia” (068).
+  const [budgetMode, setBudgetMode] = useState<"fixed" | "negotiable" | "unpaid">("fixed");
+  const negotiable = budgetMode !== "fixed";
   const [budgetMin, setBudgetMin] = useState("");
   const [budgetMax, setBudgetMax] = useState("");
   const [days, setDays] = useState("");
@@ -52,7 +54,8 @@ export function NewListingWizard({
   const budgetText = formatBudget(t, numbers, {
     budgetMin: negotiable || !budgetMin ? null : Number(budgetMin),
     budgetMax: negotiable || !budgetMax ? null : Number(budgetMax),
-    budgetNegotiable: negotiable,
+    budgetNegotiable: budgetMode === "negotiable",
+    isUnpaid: budgetMode === "unpaid",
   });
   const skillText = skills
     .filter((skill) => skillIds.includes(skill.id))
@@ -70,7 +73,8 @@ export function NewListingWizard({
         category,
         budgetMin,
         budgetMax,
-        budgetNegotiable: negotiable,
+        budgetNegotiable: budgetMode === "negotiable",
+        isUnpaid: budgetMode === "unpaid",
         dueInDays: days,
         skillIds,
       });
@@ -218,15 +222,22 @@ export function NewListingWizard({
               icon={Banknote}
               label={t("wizard.budget.fixed")}
               description={t("wizard.budget.fixedHint")}
-              selected={!negotiable}
-              onSelect={() => setNegotiable(false)}
+              selected={budgetMode === "fixed"}
+              onSelect={() => setBudgetMode("fixed")}
             />
             <ChoiceCard
               icon={Handshake}
               label={t("wizard.budget.negotiable")}
               description={t("wizard.budget.negotiableHint")}
-              selected={negotiable}
-              onSelect={() => setNegotiable(true)}
+              selected={budgetMode === "negotiable"}
+              onSelect={() => setBudgetMode("negotiable")}
+            />
+            <ChoiceCard
+              icon={Gift}
+              label={t("wizard.budget.unpaid")}
+              description={t("wizard.budget.unpaidHint")}
+              selected={budgetMode === "unpaid"}
+              onSelect={() => setBudgetMode("unpaid")}
             />
           </div>
           {!negotiable ? (

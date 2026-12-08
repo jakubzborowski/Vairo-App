@@ -40,6 +40,7 @@ type Draft = {
   area: string;
   trialTask: string;
   trialHours: string;
+  trialPaid: boolean;
 };
 
 const EMPTY: Draft = {
@@ -51,6 +52,7 @@ const EMPTY: Draft = {
   area: "",
   trialTask: "",
   trialHours: "",
+  trialPaid: true,
 };
 
 /**
@@ -113,6 +115,7 @@ export function OpenRolesManager({
       area: draft.area || null,
       trialTask: draft.trialTask,
       trialHours: draft.trialHours.trim() ? Number(draft.trialHours) : null,
+      trialPaid: draft.trialPaid,
     };
     run(
       () =>
@@ -227,6 +230,7 @@ export function OpenRolesManager({
                             area: role.area ?? "",
                             trialTask: role.trialTask ?? "",
                             trialHours: role.trialHours ? String(role.trialHours) : "",
+                            trialPaid: role.trialPaid,
                           });
                           close();
                         }}
@@ -415,7 +419,31 @@ export function OpenRolesManager({
             )}
           </Field>
           {draft.trialTask.trim() ? (
-            <Field label={tr("editor.trialHours")} hint={t("roles.optional")}>
+            <div role="radiogroup" aria-label={tr("editor.trialPay")} className="flex flex-wrap gap-1.5">
+              {([true, false] as const).map((paid) => (
+                <button
+                  key={String(paid)}
+                  type="button"
+                  role="radio"
+                  aria-checked={draft.trialPaid === paid}
+                  onClick={() => setDraft({ ...draft, trialPaid: paid })}
+                  className={cn(
+                    "min-h-9 rounded-full px-3 text-[13px] ring-1 ring-inset",
+                    draft.trialPaid === paid
+                      ? "bg-[var(--surface-2)] text-white ring-white/25"
+                      : "text-[var(--text-muted)] ring-white/10 hover:text-white"
+                  )}
+                >
+                  {paid ? tr("editor.trialPaid") : tr("editor.trialUnpaid")}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {draft.trialTask.trim() ? (
+            <Field
+              label={tr("editor.trialHours")}
+              hint={draft.trialPaid ? t("roles.optional") : tr("editor.trialUnpaidHint")}
+            >
               {({ id }) => (
                 <Input
                   id={id}
