@@ -12,6 +12,7 @@ import {
   getProfileGate,
   resolvePostAuthPath,
 } from "@/lib/profile";
+import { isStatsHost } from "@/lib/metrics";
 
 /**
  * OAuth / magic-link PKCE callback (official SSR pattern).
@@ -93,7 +94,11 @@ export async function GET(request: NextRequest) {
   if (user) {
     await ensureOwnProfile(supabase, user);
     const profile = await getProfileGate(supabase, user.id);
-    dest.path = resolvePostAuthPath(profile, next);
+    // Na subdomenie panelu wyników nie ma onboardingu ani aplikacji —
+    // po zalogowaniu od razu panel.
+    dest.path = isStatsHost(new URL(origin).host)
+      ? "/"
+      : resolvePostAuthPath(profile, next);
 
     const finalRedirect = NextResponse.redirect(`${origin}${dest.path}`);
     response.cookies.getAll().forEach(({ name, value }) => {
