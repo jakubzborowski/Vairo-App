@@ -62,6 +62,25 @@ export function getTrustedOrigin(requestOrigin?: string | null) {
     }
   }
 
+  // Panel wyników na subdomenie stats.… tej samej domeny co aplikacja.
+  // Zaufany tylko „brat” skonfigurowanego adresu, nigdy dowolny Host.
+  if (requestOrigin) {
+    try {
+      const request = new URL(requestOrigin);
+      const site = new URL(configured);
+      const parent = site.hostname.split(".").slice(1).join(".");
+      if (
+        parent.includes(".") &&
+        request.protocol === site.protocol &&
+        request.hostname === `stats.${parent}`
+      ) {
+        return request.origin;
+      }
+    } catch {
+      // fall through to configured
+    }
+  }
+
   return configured;
 }
 
