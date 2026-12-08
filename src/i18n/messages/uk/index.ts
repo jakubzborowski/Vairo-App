@@ -14,6 +14,7 @@ import labels from "./labels.json";
 import nav from "./nav.json";
 import notifications from "./notifications.json";
 import onboarding from "./onboarding.json";
+import stats from "./stats.json";
 import program from "./program.json";
 import score from "./score.json";
 import settings from "./settings.json";
@@ -39,6 +40,7 @@ const messages = {
   "nav": nav,
   "notifications": notifications,
   "onboarding": onboarding,
+  "stats": stats,
   "program": program,
   "score": score,
   "settings": settings,
