@@ -244,5 +244,7 @@
   "listRow.partial": "У процесі",
   "listRow.todo": "До виконання",
   "summary.done": "Готово",
-  "summary.fix": "Виправити"
+  "summary.fix": "Виправити",
+  "fields.startersLabel": "Почніть з:",
+  "fields.startersPlaceholder": "Натисніть «Почніть з» або пишіть одразу…"
 }

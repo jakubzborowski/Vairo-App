@@ -42,15 +42,69 @@ export function ShortTextInput({ field, value, onChange, disabled }: FieldInputP
 
 export function LongTextInput({ field, value, onChange, disabled }: FieldInputProps) {
   const t = useT("stage");
+  const text = asString(value);
+  const starters = field.config.starters ?? [];
   return (
-    <Textarea
-      value={asString(value)}
-      onChange={(e) => onChange(e.target.value)}
-      maxLength={field.config.max}
-      rows={5}
-      disabled={disabled}
-      placeholder={t("fields.placeholder")}
-    />
+    <div className="flex flex-col gap-2.5">
+      {starters.length > 0 ? <Starters starters={starters} text={text} onChange={onChange} disabled={disabled} max={field.config.max} /> : null}
+      <Textarea
+        value={text}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={field.config.max}
+        rows={starters.length > 0 ? 7 : 5}
+        disabled={disabled}
+        placeholder={starters.length > 0 ? t("fields.startersPlaceholder") : t("fields.placeholder")}
+      />
+    </div>
+  );
+}
+
+/**
+ * „Zacznij od:” — przyciski z `config.starters`. Klik dopisuje nową linijkę
+ * z początkiem zdania; użyty przycisk zmienia się w „odhaczony”, żeby było
+ * widać, której części pytania jeszcze brakuje. Niczego nie pisze za zespół.
+ */
+function Starters({
+  starters,
+  text,
+  onChange,
+  disabled,
+  max,
+}: {
+  starters: string[];
+  text: string;
+  onChange: (value: unknown) => void;
+  disabled?: boolean;
+  max?: number;
+}) {
+  const t = useT("stage");
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="text-[12.5px] text-[var(--text-subtle)]">{t("fields.startersLabel")}</span>
+      {starters.map((starter) => {
+        const used = text.includes(starter);
+        return (
+          <button
+            key={starter}
+            type="button"
+            disabled={disabled}
+            aria-pressed={used}
+            onClick={() => {
+              const next = (text.trim() ? text.replace(/\s*$/, "") + "\n" : "") + starter + " ";
+              onChange(max ? next.slice(0, max) : next);
+            }}
+            className={cn(
+              "min-h-9 rounded-full px-3 text-[13px] ring-1 ring-inset transition-colors disabled:opacity-50",
+              used
+                ? "bg-[var(--success)]/10 text-white ring-[var(--success)]/40"
+                : "bg-[var(--surface-2)] text-[var(--text-muted)] ring-white/12 hover:text-white"
+            )}
+          >
+            {starter}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

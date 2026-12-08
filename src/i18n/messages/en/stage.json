@@ -244,5 +244,7 @@
   "summary.fix": "Edit",
   "listRow.done": "Done",
   "listRow.partial": "In progress",
-  "listRow.todo": "To do"
+  "listRow.todo": "To do",
+  "fields.startersLabel": "Start with:",
+  "fields.startersPlaceholder": "Click “Start with” or just start typing…"
 }

@@ -64,6 +64,12 @@ export type FieldConfig = {
   slots?: SentenceSlot[];
   sources?: SummarySource[];
   confirm_label?: string;
+  /**
+   * Przyciski „Zacznij od:” nad polem tekstowym (short_text / long_text).
+   * Każdy wstawia początek linijki — rozkłada pytanie na części, o które
+   * i tak prosi. Odpowiedź dalej jest wolnym tekstem zespołu.
+   */
+  starters?: string[];
   /** Pole, którego wartość staje się nazwą startupu (Ambition, roboczy tytuł). */
   syncs_startup_name?: boolean;
   /** Kolumny bloczka `records`. Użytkownik dodaje kolejne wiersze. */

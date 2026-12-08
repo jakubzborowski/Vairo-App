@@ -111,6 +111,7 @@ function strings(doc) {
           for (const option of config.options ?? []) add(`${f}.config.options.${option.value}`, option.label);
           for (const slot of config.slots ?? []) add(`${f}.config.slots.${slot.key}`, slot.label);
           (config.sources ?? []).forEach((source, i) => add(`${f}.config.sources.${i}`, source.label));
+          (config.starters ?? []).forEach((starter, i) => add(`${f}.config.starters.${i}`, starter));
           for (const column of config.columns ?? []) {
             add(`${f}.config.columns.${column.key}.label`, column.label);
             add(`${f}.config.columns.${column.key}.placeholder`, column.placeholder);
@@ -236,6 +237,10 @@ function configTranslation(tr, f, config) {
   if (config.slots?.length) {
     const slots = config.slots.map((s) => ({ ...s, label: tr[`${f}.config.slots.${s.key}`] ?? s.label }));
     if (slots.some((s, i) => s.label !== config.slots[i].label)) out.slots = slots;
+  }
+  if (config.starters?.length) {
+    const starters = config.starters.map((v, i) => tr[`${f}.config.starters.${i}`] ?? v);
+    if (starters.some((v, i) => v !== config.starters[i])) out.starters = starters;
   }
   if (config.sources?.length) {
     const sources = config.sources.map((s, i) => ({ ...s, label: tr[`${f}.config.sources.${i}`] ?? s.label }));

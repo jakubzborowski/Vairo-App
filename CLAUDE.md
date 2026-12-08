@@ -493,11 +493,13 @@ Migracje w `supabase/migrations/`, odpalane ręcznie w Supabase → SQL Editor,
 | `062_content_translations` | tłumaczenia treści etapów (generowane) z polem zlecenia — obowiązuje zamiast 060 |
 | `063_market_simulations` | Symulacja rynku: `market_simulations` (opis pomysłu + wynik jsonb). RLS: czyta zespół, uruchamia i kasuje Founder/Admin. Bez widoku `public_*` |
 | `064_market_delivery_reviews` | Marketplace — realizacja i opinie (wzór Useme/Fiverr, bez płatności): statusy `delivered` / `completed`, `deliver_market_work()` (tylko wykonawca), `respond_market_delivery()` (akceptacja albo poprawki, Founder/Admin), strażnik `market_work_guard` (status realizacji zmieniają wyłącznie te funkcje), `market_reviews` + `leave_market_review()` (raz na stronę, 1–5), widok `public_market_reviews` — opinie ślepe: widać je, gdy obie strony wystawiły albo minęło 14 dni. Wykonawca widzi zlecenie przez `is_market_contractor()`. Lista rodzajów powiadomień = 055 + `market_work_*`, `market_review_received` |
+| `065_content_idea_v1` | treść Idei (generowana): przyciski „Zacznij od” (`config.starters`) w 6 polach tekstowych punktu „Zdefiniuj problem” — pilot nowej formy etapów; pytania i `answer_key` bez zmian. 058 zostaje historyczny |
+| `066_content_translations` | tłumaczenia treści etapów (generowane) z przyciskami „Zacznij od” — obowiązuje zamiast 062. Skrót: `supabase/066_SKROT_tlumaczenia_zacznij_od.sql` |
 
 **Schemat bazowy leży POZA `migrations/`.** Tabela `profiles` i onboarding
 powstały przed wprowadzeniem numeracji, więc na świeżej bazie kolejność jest
 taka: `supabase/profiles.sql` → `supabase/fix_ensure_profile.sql` → dopiero
-`migrations/002`…`064`. Zaczęcie od `002` kończy się błędem „relation does not
+`migrations/002`…`066`. Zaczęcie od `002` kończy się błędem „relation does not
 exist", bo ta migracja robi `alter table public.profiles`. Pełna tabela
 kolejności: [supabase/README.md](supabase/README.md).
 
@@ -582,7 +584,7 @@ klientem zalogowanej osoby — RLS wpuszcza tylko członków teamu. Limity na
 osobę w pamięci instancji (`src/lib/rate-limit.ts`). Modele przez
 `AI_MODEL_FAST` / `AI_MODEL_SMART` (domyślnie `claude-haiku-5-5` /
 `claude-sonnet-5-5`); stała część instrukcji z cache promptów. Śledzenie kosztów
-w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `064`.
+w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `066`.
 
 ### Symulacja rynku na personach (`/app/personas/simulate`)
 

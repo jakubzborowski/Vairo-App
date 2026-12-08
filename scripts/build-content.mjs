@@ -48,7 +48,8 @@ const MIGRATION_NUMBER = {
   // Hardware). 007 zostaje jako historyczny — tak jak 022/023 przy Preparation.
   // Numer > 021, więc treść Idei może już używać `skip_when`.
   // 058: pole „Stwórz kartę persony” w „Przykładowy użytkownik” (persony, 056).
-  idea: "058",
+  // 065: przyciski „Zacznij od” (config.starters) w „Zdefiniuj problem” — pilot nowej formy etapów.
+  idea: "065",
   // Kolejne wygenerowanie Preparation (po uwagach do redesignu: punkt
   // „Porozmawiaj z osobami” przeniesiony z Idei). 022–024 zostają historyczne.
   // 059: pola z personami w „Porozmawiaj z osobami” (persony, 056–057).

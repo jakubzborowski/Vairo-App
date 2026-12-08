@@ -244,5 +244,7 @@
   "listRow.partial": "En curso",
   "listRow.todo": "Pendiente",
   "summary.done": "Hecho",
-  "summary.fix": "Corregir"
+  "summary.fix": "Corregir",
+  "fields.startersLabel": "Empieza por:",
+  "fields.startersPlaceholder": "Pulsa «Empieza por» o escribe directamente…"
 }

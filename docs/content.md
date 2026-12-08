@@ -52,8 +52,8 @@ ma. Dlatego `MIGRATION_NUMBER.idea` = `034`: kolejne wygenerowanie Idei
 nadpisuje 034, a 007 zostaje jako historyczny — tak samo jak 022 i 023 przy
 Preparation. Na świeżej bazie biegną oba; 034 usuwa to, czego już nie ma.
 
-**Aktualne numery (od grudnia 2026): Ambition `039`, Idea `058`,
-Preparation `061`, Execution `042`, MVP `028`, tłumaczenia `062`.**
+**Aktualne numery (od grudnia 2026): Ambition `039`, Idea `065`,
+Preparation `061`, Execution `042`, MVP `028`, tłumaczenia `066`.**
 Ambition i Execution — powód: treść przepisana na
 formy bezosobowe (bez „pomyślałeś”, „pracujesz sam”). Nowe wygenerowanie
 nadpisuje plik pod aktualnym numerem; zmiana numeru = tylko wtedy, gdy plik
@@ -110,3 +110,17 @@ Importer nadaje każdemu polu `shared_key` = `<stage>.<punkt>.<podpunkt>.<pole>`
 więc ponowny import **nie osierocia zapisanych odpowiedzi**. Pola współdzielone
 między kategoriami (oznaczone gwiazdką w dokumentach źródłowych) dostają wspólny
 `shared_key` → jedno pytanie, jedna odpowiedź, niezależnie od kategorii.
+
+## Przyciski „Zacznij od” (`config.starters`)
+
+Nowa forma etapów: mniej pustej kartki, ta sama treść. Pole `short_text` /
+`long_text` może mieć `"starters": ["Kogo dotyczy:", "Co nie działa:", …]`.
+Nad polem pojawiają się przyciski; klik dopisuje linijkę z tym początkiem,
+użyty przycisk robi się zielony. Odpowiedź dalej jest wolnym tekstem zespołu.
+
+Zasada doboru: przyciski **rozkładają pytanie na części, o które ono samo
+prosi** (pytanie „co nie działa, kogo dotyczy i dlaczego” → trzy przyciski)
+albo nazywają to, co wymienia podpowiedź („Strata czasu, koszty, błędy…”).
+Nie dopisujemy nowych pytań przez przyciski — to zmieniałoby treść.
+Tłumaczenia: klucze `….config.starters.<i>` w `supabase/content/i18n/<język>/`.
+Pilot: Idea → „Zdefiniuj problem” (065).
