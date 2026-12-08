@@ -35,6 +35,11 @@ export const NOTIFICATION_KINDS = [
   "market_offer_received",
   "market_offer_accepted",
   "market_offer_declined",
+  // Realizacja i opinie (064). Treści opinii nie zdradzamy — jest ślepa.
+  "market_work_delivered",
+  "market_work_accepted",
+  "market_work_revision",
+  "market_review_received",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

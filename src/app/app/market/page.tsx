@@ -12,7 +12,7 @@ import { ModuleHeader, SectionLabel } from "@/components/ui/module-header";
 import { cn } from "@/lib/utils";
 import { getT } from "@/i18n/server";
 import { canManageTeam } from "@/types/startup";
-import { MARKET_CATEGORIES, isMarketCategory, type MarketCategory } from "@/types/market";
+import { MARKET_CATEGORIES, isMarketCategory, type ListingStatus, type MarketCategory } from "@/types/market";
 
 export async function generateMetadata() {
   const t = await getT("market");
@@ -67,7 +67,26 @@ export default async function MarketPage({
           .order("created_at", { ascending: false })
           .limit(10)
       : { data: null };
-  const mine = (mineRows ?? []) as { id: string; title: string; status: "open" | "in_progress" | "closed" }[];
+  const mine = (mineRows ?? []) as { id: string; title: string; status: ListingStatus }[];
+
+  // Zlecenia, które realizujesz jako specjalista (przyjęta oferta). RLS (064)
+  // wpuszcza wykonawcę do zlecenia; bez 064 lista po prostu jest pusta.
+  const { data: workRows } = await supabase
+    .from("market_offers")
+    .select("listing_id")
+    .eq("profile_id", user.id)
+    .eq("status", "accepted")
+    .limit(20);
+  const workIds = ((workRows ?? []) as { listing_id: string }[]).map((row) => row.listing_id);
+  const { data: myWorkRows } =
+    workIds.length > 0
+      ? await supabase
+          .from("market_listings")
+          .select("id, title, status")
+          .in("id", workIds)
+          .order("created_at", { ascending: false })
+      : { data: null };
+  const myWork = (myWorkRows ?? []) as { id: string; title: string; status: ListingStatus }[];
 
   const all = listings.data;
   const counts = new Map<MarketCategory, number>();
@@ -94,6 +113,27 @@ export default async function MarketPage({
           <SectionLabel>{t("list.myTeamTitle")}</SectionLabel>
           <ul className="mt-2.5 divide-y divide-white/[0.06] rounded-2xl border border-white/[0.07] bg-[var(--surface)] lift-1">
             {mine.map((item) => (
+              <li key={item.id}>
+                <Link
+                  href={`/app/market/${item.id}`}
+                  className="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-[14px] text-white hover:bg-white/[0.03]"
+                >
+                  <span className="min-w-0 truncate">{item.title}</span>
+                  <span className="shrink-0 text-[12.5px] text-[var(--text-subtle)]">
+                    {t(`status.${item.status}`)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {myWork.length > 0 ? (
+        <section className="mt-7">
+          <SectionLabel>{t("list.myWorkTitle")}</SectionLabel>
+          <ul className="mt-2.5 divide-y divide-white/[0.06] rounded-2xl border border-white/[0.07] bg-[var(--surface)] lift-1">
+            {myWork.map((item) => (
               <li key={item.id}>
                 <Link
                   href={`/app/market/${item.id}`}

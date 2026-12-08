@@ -58,5 +58,13 @@
   "live.market_offer_declined": "Encargo cerrado — se eligió otra oferta",
   "describe.market_offer_received": "Nueva oferta para un encargo en {team}",
   "describe.market_offer_accepted": "Tu oferta fue aceptada — la conversación te espera en Mensajes",
-  "describe.market_offer_declined": "Esta vez se eligió otra oferta o el encargo se cerró"
+  "describe.market_offer_declined": "Esta vez se eligió otra oferta o el encargo se cerró",
+  "live.market_work_delivered": "Trabajo entregado para vuestro encargo: echadle un vistazo",
+  "live.market_work_accepted": "Tu trabajo fue aprobado: puedes dejar una valoración",
+  "live.market_work_revision": "El equipo pide cambios",
+  "live.market_review_received": "Te espera una nueva valoración del encargo",
+  "describe.market_work_delivered": "Se entregó el trabajo del encargo en {team}: pendiente de aprobar",
+  "describe.market_work_accepted": "{team} aprobó tu trabajo: puedes dejar una valoración",
+  "describe.market_work_revision": "{team} pide cambios en el encargo",
+  "describe.market_review_received": "La otra parte dejó una valoración: la verás cuando añadas la tuya"
 }

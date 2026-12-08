@@ -58,5 +58,13 @@
   "live.market_offer_declined": "Zlecenie zamknięte — wybrano inną ofertę",
   "describe.market_offer_received": "Nowa oferta na zlecenie w {team}",
   "describe.market_offer_accepted": "Twoja oferta została przyjęta — rozmowa czeka w Wiadomościach",
-  "describe.market_offer_declined": "Tym razem wybrano inną ofertę albo zlecenie zostało zamknięte"
+  "describe.market_offer_declined": "Tym razem wybrano inną ofertę albo zlecenie zostało zamknięte",
+  "live.market_work_delivered": "Praca do zlecenia oddana — sprawdźcie ją",
+  "live.market_work_accepted": "Twoja praca zaakceptowana — możesz wystawić opinię",
+  "live.market_work_revision": "Zespół prosi o poprawki",
+  "live.market_review_received": "Nowa opinia po zleceniu czeka",
+  "describe.market_work_delivered": "Praca do zlecenia w {team} została oddana — czeka na akceptację",
+  "describe.market_work_accepted": "Zespół {team} zaakceptował Twoją pracę — możesz wystawić opinię",
+  "describe.market_work_revision": "Zespół {team} prosi o poprawki w zleceniu",
+  "describe.market_review_received": "Druga strona wystawiła opinię po zleceniu — zobaczysz ją, gdy dodasz swoją"
 }

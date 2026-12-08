@@ -1,8 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   isMarketCategory,
+  type ListingStatus,
   type MarketCategory,
   type MarketOffer,
+  type MarketReview,
+  type RatingSummary,
   type OfferStatus,
   type PublicListing,
 } from "@/types/market";
@@ -101,8 +104,13 @@ export type TeamListing = {
   budgetNegotiable: boolean;
   dueInDays: number | null;
   expiresAt: string;
-  status: "open" | "in_progress" | "closed";
+  status: ListingStatus;
   createdAt: string;
+  /** Realizacja (064) — null, dopóki migracji nie ma albo etap nie nastąpił. */
+  deliveredAt: string | null;
+  deliveryNote: string | null;
+  revisionNote: string | null;
+  completedAt: string | null;
 };
 
 /**
@@ -113,14 +121,18 @@ export async function loadTeamListing(
   supabase: SupabaseClient,
   id: string
 ): Promise<TeamListing | null> {
-  const { data } = await supabase
+  const base =
+    "id, startup_id, title, description, category, budget_min, budget_max, " +
+    "budget_negotiable, due_in_days, expires_at, status, created_at";
+  const first = await supabase
     .from("market_listings")
-    .select(
-      "id, startup_id, title, description, category, budget_min, budget_max, " +
-        "budget_negotiable, due_in_days, expires_at, status, created_at"
-    )
+    .select(`${base}, delivered_at, delivery_note, revision_note, completed_at`)
     .eq("id", id)
     .maybeSingle();
+  // Bez migracji 064 tych kolumn nie ma — zlecenie i tak ma się otworzyć.
+  const { data } = first.error
+    ? await supabase.from("market_listings").select(base).eq("id", id).maybeSingle()
+    : first;
   if (!data) return null;
   const row = data as unknown as Record<string, unknown>;
   return {
@@ -136,6 +148,10 @@ export async function loadTeamListing(
     expiresAt: String(row.expires_at),
     status: row.status as TeamListing["status"],
     createdAt: String(row.created_at),
+    deliveredAt: (row.delivered_at as string | null | undefined) ?? null,
+    deliveryNote: (row.delivery_note as string | null | undefined) ?? null,
+    revisionNote: (row.revision_note as string | null | undefined) ?? null,
+    completedAt: (row.completed_at as string | null | undefined) ?? null,
   };
 }
 
@@ -199,4 +215,84 @@ export function isMarketMissing(message: string | null | undefined) {
     (message.includes("market") || message.includes("relation")) &&
     (message.includes("does not exist") || message.includes("schema cache"))
   );
+}
+
+type ReviewRow = {
+  id: string;
+  direction: "team" | "contractor";
+  rating: number;
+  body: string;
+  created_at: string;
+  listing_title: string;
+  author_name: string | null;
+  subject_profile_id: string | null;
+};
+
+function toReview(row: ReviewRow): MarketReview {
+  return {
+    id: row.id,
+    direction: row.direction,
+    rating: row.rating,
+    body: row.body,
+    createdAt: row.created_at,
+    listingTitle: row.listing_title,
+    authorName: row.author_name,
+  };
+}
+
+/** Odsłonięte opinie zlecenia (obie strony albo 14 dni — filtr w widoku 064). */
+export async function loadListingReviews(
+  supabase: SupabaseClient,
+  listingId: string
+): Promise<MarketReview[]> {
+  const { data, error } = await supabase
+    .from("public_market_reviews")
+    .select("id, direction, rating, body, created_at, listing_title, author_name, subject_profile_id")
+    .eq("listing_id", listingId)
+    .order("direction", { ascending: false });
+  if (error) return [];
+  return ((data ?? []) as unknown as ReviewRow[]).map(toReview);
+}
+
+/** Moja opinia do zlecenia — autor widzi ją od razu, zanim się odsłoni. */
+export async function loadMyReview(
+  supabase: SupabaseClient,
+  listingId: string,
+  userId: string
+): Promise<{ rating: number; body: string } | null> {
+  const { data, error } = await supabase
+    .from("market_reviews")
+    .select("rating, body")
+    .eq("listing_id", listingId)
+    .eq("author_id", userId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return data as { rating: number; body: string };
+}
+
+/**
+ * Oceny specjalistów od zespołów, z którymi pracowali — przy ofertach,
+ * jak na Useme/Fiverr. Tylko odsłonięte opinie, średnia z bazy.
+ */
+export async function loadSpecialistRatings(
+  supabase: SupabaseClient,
+  profileIds: string[]
+): Promise<Map<string, RatingSummary>> {
+  const result = new Map<string, RatingSummary>();
+  if (profileIds.length === 0) return result;
+  const { data, error } = await supabase
+    .from("public_market_reviews")
+    .select("subject_profile_id, rating")
+    .eq("direction", "team")
+    .in("subject_profile_id", profileIds);
+  if (error) return result;
+  const sums = new Map<string, { total: number; count: number }>();
+  for (const row of (data ?? []) as { subject_profile_id: string; rating: number }[]) {
+    const entry = sums.get(row.subject_profile_id) ?? { total: 0, count: 0 };
+    entry.total += row.rating;
+    entry.count += 1;
+    sums.set(row.subject_profile_id, entry);
+  }
+  for (const [id, { total, count }] of sums) result.set(id, { average: total / count, count });
+  return result;
 }

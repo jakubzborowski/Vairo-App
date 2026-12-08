@@ -58,5 +58,13 @@
   "live.market_offer_declined": "Auftrag geschlossen — ein anderes Angebot wurde gewählt",
   "describe.market_offer_received": "Neues Angebot für einen Auftrag in {team}",
   "describe.market_offer_accepted": "Dein Angebot wurde angenommen — das Gespräch wartet in Nachrichten",
-  "describe.market_offer_declined": "Diesmal wurde ein anderes Angebot gewählt oder der Auftrag geschlossen"
+  "describe.market_offer_declined": "Diesmal wurde ein anderes Angebot gewählt oder der Auftrag geschlossen",
+  "live.market_work_delivered": "Arbeit zum Auftrag abgegeben — schaut sie euch an",
+  "live.market_work_accepted": "Deine Arbeit wurde abgenommen — du kannst bewerten",
+  "live.market_work_revision": "Das Team wünscht Änderungen",
+  "live.market_review_received": "Eine neue Bewertung nach dem Auftrag wartet",
+  "describe.market_work_delivered": "Die Arbeit zum Auftrag bei {team} wurde abgegeben — wartet auf Abnahme",
+  "describe.market_work_accepted": "{team} hat deine Arbeit abgenommen — du kannst bewerten",
+  "describe.market_work_revision": "{team} wünscht Änderungen am Auftrag",
+  "describe.market_review_received": "Die andere Seite hat bewertet — du siehst es, sobald du selbst bewertest"
 }

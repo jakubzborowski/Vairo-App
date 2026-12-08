@@ -3,7 +3,15 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, MessageSquare } from "lucide-react";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { getUserStartups } from "@/lib/startup";
-import { loadOffers, loadPublicListing, loadTeamListing } from "@/lib/market";
+import {
+  loadListingReviews,
+  loadMyReview,
+  loadOffers,
+  loadPublicListing,
+  loadSpecialistRatings,
+  loadTeamListing,
+} from "@/lib/market";
+import { Stars, WorkPanel } from "@/components/market/work-panel";
 import { CATEGORY_ICON, formatBudget } from "@/components/market/category-meta";
 import { OfferForm } from "@/components/market/offer-form";
 import { CloseListing, OfferDecision, WithdrawOffer } from "@/components/market/offer-actions";
@@ -17,7 +25,7 @@ import { getLocale, getT } from "@/i18n/server";
 import { LOCALE_TAGS } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { canManageTeam } from "@/types/startup";
-import { daysLeft, type MarketOffer } from "@/types/market";
+import { daysLeft, type MarketOffer, type RatingSummary } from "@/types/market";
 
 export async function generateMetadata() {
   const t = await getT("market");
@@ -64,6 +72,32 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   const offers = await loadOffers(supabase, id);
   const myOffer = offers.find((offer) => offer.profileId === user.id) ?? null;
 
+  // Realizacja i opinie (064): wykonawca to autor przyjętej oferty.
+  const isContractor = myOffer?.status === "accepted";
+  const inWork = status === "in_progress" || status === "delivered" || status === "completed";
+  const showWork = inWork && teamListing !== null && (isManager || isContractor);
+  const [ratings, reviews, myReview] = await Promise.all([
+    isManager
+      ? loadSpecialistRatings(supabase, offers.map((offer) => offer.profileId))
+      : Promise.resolve(new Map<string, RatingSummary>()),
+    status === "completed" ? loadListingReviews(supabase, id) : Promise.resolve([]),
+    status === "completed" && (isManager || isContractor)
+      ? loadMyReview(supabase, id, user.id)
+      : Promise.resolve(null),
+  ]);
+
+  const workPanel =
+    showWork && teamListing && (status === "in_progress" || status === "delivered" || status === "completed") ? (
+      <WorkPanel
+        listingId={id}
+        viewer={isManager ? "manager" : "contractor"}
+        status={status}
+        deliveryNote={teamListing.deliveryNote}
+        revisionNote={teamListing.revisionNote}
+        myReview={myReview}
+      />
+    ) : null;
+
   const numbers = new Intl.NumberFormat(LOCALE_TAGS[locale]);
   const Icon = CATEGORY_ICON[listing.category];
   const startupName =
@@ -93,7 +127,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
               {publicListing.stageLabel}
             </span>
           ) : null}
-          {isTeam ? (
+          {isTeam || isContractor ? (
             <span className="ml-auto rounded-full px-2.5 py-0.5 text-[12px] text-[var(--text-muted)] ring-1 ring-inset ring-white/10">
               {t(`status.${status}`)}
             </span>
@@ -154,6 +188,35 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
         ) : null}
       </Card>
 
+      {isManager && workPanel ? <div className="mt-8">{workPanel}</div> : null}
+
+      {reviews.length > 0 ? (
+        <section className="mt-8">
+          <SectionLabel>{t("review.title")}</SectionLabel>
+          <ul className="mt-2.5 flex flex-col gap-3">
+            {reviews.map((review) => (
+              <li key={review.id}>
+                <Card className="p-4 sm:p-5">
+                  <p className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--text-subtle)]">
+                    <Stars value={review.rating} />
+                    <span>
+                      {review.direction === "team"
+                        ? t("review.fromTeam", { name: review.authorName ?? t("card.hiddenStartup") })
+                        : t("review.fromContractor", { name: review.authorName ?? t("detail.anonymousAuthor") })}
+                    </span>
+                  </p>
+                  {review.body ? (
+                    <p className="mt-2 whitespace-pre-line text-[14px] leading-relaxed text-[var(--text-muted)]">
+                      {review.body}
+                    </p>
+                  ) : null}
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {isManager ? (
         <section className="mt-8">
           <SectionLabel
@@ -170,7 +233,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             <ul className="mt-2.5 flex flex-col gap-3">
               {offers.map((offer) => (
                 <li key={offer.id}>
-                  <OfferRow offer={offer} numbersLocale={LOCALE_TAGS[locale]}>
+                  <OfferRow offer={offer} numbersLocale={LOCALE_TAGS[locale]} rating={ratings.get(offer.profileId) ?? null}>
                     {offer.status === "pending" && isOpen ? (
                       <OfferDecision offerId={offer.id} listingId={id} />
                     ) : null}
@@ -191,7 +254,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             <OfferRow offer={myOffer} numbersLocale={LOCALE_TAGS[locale]} own>
               {myOffer.status === "pending" ? (
                 <WithdrawOffer offerId={myOffer.id} listingId={id} />
-              ) : myOffer.status === "accepted" ? (
+              ) : myOffer.status === "accepted" && !workPanel ? (
                 <div className="flex flex-col gap-3">
                   <p className="text-[13.5px] text-[var(--text-muted)]">{t("myOffer.acceptedBody")}</p>
                   <div>
@@ -204,6 +267,17 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
               ) : null}
             </OfferRow>
           </div>
+          {workPanel ? (
+            <div className="mt-6 flex flex-col gap-3">
+              {workPanel}
+              <div>
+                <Button size="sm" variant="secondary" href="/app/social/messages">
+                  <MessageSquare aria-hidden="true" />
+                  {t("myOffer.openChat")}
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </section>
       ) : isOpen ? (
         <Card className="mt-8 p-5">
@@ -223,11 +297,13 @@ async function OfferRow({
   offer,
   numbersLocale,
   own = false,
+  rating = null,
   children,
 }: {
   offer: MarketOffer;
   numbersLocale: string;
   own?: boolean;
+  rating?: RatingSummary | null;
   children?: React.ReactNode;
 }) {
   const t = await getT("market");
@@ -250,6 +326,14 @@ async function OfferRow({
             ) : (
               <span className="text-[14px] font-semibold text-white">{name}</span>
             )}
+            <span className="text-[12.5px] text-[var(--text-subtle)]">
+              {rating
+                ? t("review.average", {
+                    average: new Intl.NumberFormat(numbersLocale, { maximumFractionDigits: 1 }).format(rating.average),
+                    count: rating.count,
+                  })
+                : t("review.none")}
+            </span>
           </>
         ) : null}
         <span

@@ -27,7 +27,7 @@ export function isMarketCategory(value: unknown): value is MarketCategory {
   return (MARKET_CATEGORIES as readonly string[]).includes(String(value));
 }
 
-export type ListingStatus = "open" | "in_progress" | "closed";
+export type ListingStatus = "open" | "in_progress" | "delivered" | "completed" | "closed";
 export type OfferStatus = "pending" | "accepted" | "declined" | "withdrawn";
 
 /** Limity pól — te same co ograniczenia w bazie. */
@@ -39,7 +39,24 @@ export const MARKET_LIMITS = {
   offerMax: 2000,
   daysMax: 365,
   skillsMax: 8,
+  /** Oddanie pracy i prośba o poprawki (064). */
+  noteMax: 2000,
+  reviewMax: 1000,
 } as const;
+
+/** Opinia po zakończonym zleceniu (064). `team` = zespół o specjaliście. */
+export type MarketReview = {
+  id: string;
+  direction: "team" | "contractor";
+  rating: number;
+  body: string;
+  createdAt: string;
+  listingTitle: string;
+  authorName: string | null;
+};
+
+/** Średnia z odsłoniętych opinii — liczona z bazy, nic nie zaokrąglamy w górę. */
+export type RatingSummary = { average: number; count: number };
 
 /** Wiersz z widoku `public_market_listings` — to, co widzi każdy. */
 export type PublicListing = {
@@ -95,6 +112,19 @@ export function translateMarketError(
   if (message.includes("offer_not_pending")) return t("errors.offerHandled");
   if (message.includes("offer_not_found")) return t("errors.offerMissing");
   if (message.includes("not_allowed")) return t("errors.notAllowed");
+  if (message.includes("not_contractor")) return t("errors.notContractor");
+  if (message.includes("invalid_state")) return t("errors.workState");
+  if (message.includes("note_length")) return t("errors.noteLength");
+  if (message.includes("rating_invalid")) return t("errors.ratingInvalid");
+  if (message.includes("already_reviewed")) return t("errors.alreadyReviewed");
+  if (
+    message.includes("deliver_market_work") ||
+    message.includes("respond_market_delivery") ||
+    message.includes("leave_market_review") ||
+    message.includes("market_reviews")
+  ) {
+    return t("errors.migration064");
+  }
   if (
     message.includes("market_listings") ||
     message.includes("market_offers") ||

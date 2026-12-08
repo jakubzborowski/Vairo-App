@@ -213,3 +213,74 @@ export async function respondToOffer(input: {
   if (input.action === "accept") revalidatePath("/app/social/messages");
   return { error: null, conversationId: (data as string | null) ?? null };
 }
+
+const UUID = /^[0-9a-f-]{36}$/i;
+
+/** Wykonawca oddaje pracę (064). Kto jest wykonawcą, sprawdza funkcja w bazie. */
+export async function deliverWork(input: { listingId: string; note: string }): Promise<Result> {
+  const { supabase, user } = await requireUser();
+  if (!user) return { error: await sessionExpired() };
+  const t = await getT("market");
+  const note = input.note.trim();
+  if (!UUID.test(input.listingId)) return { error: t("errors.generic") };
+  if (!note || note.length > MARKET_LIMITS.noteMax) return { error: t("errors.noteLength") };
+
+  const { error } = await supabase.rpc("deliver_market_work", {
+    p_listing_id: input.listingId,
+    p_note: note,
+  });
+  if (error) return { error: await marketError(error.message) };
+  revalidateMarket(input.listingId);
+  return { error: null };
+}
+
+/** Founder/Admin akceptuje pracę albo prosi o poprawki (064). */
+export async function respondToDelivery(input: {
+  listingId: string;
+  action: "accept" | "revise";
+  note?: string;
+}): Promise<Result> {
+  const { supabase, user } = await requireUser();
+  if (!user) return { error: await sessionExpired() };
+  const t = await getT("market");
+  const note = (input.note ?? "").trim();
+  if (!UUID.test(input.listingId)) return { error: t("errors.generic") };
+  if (input.action === "revise" && (!note || note.length > MARKET_LIMITS.noteMax)) {
+    return { error: t("errors.noteLength") };
+  }
+
+  const { error } = await supabase.rpc("respond_market_delivery", {
+    p_listing_id: input.listingId,
+    p_action: input.action,
+    p_note: input.action === "revise" ? note : null,
+  });
+  if (error) return { error: await marketError(error.message) };
+  revalidateMarket(input.listingId);
+  return { error: null };
+}
+
+/** Opinia po zakończonym zleceniu — jedna na stronę (064). */
+export async function leaveReview(input: {
+  listingId: string;
+  rating: number;
+  body: string;
+}): Promise<Result> {
+  const { supabase, user } = await requireUser();
+  if (!user) return { error: await sessionExpired() };
+  const t = await getT("market");
+  const body = input.body.trim();
+  if (!UUID.test(input.listingId)) return { error: t("errors.generic") };
+  if (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5) {
+    return { error: t("errors.ratingInvalid") };
+  }
+  if (body.length > MARKET_LIMITS.reviewMax) return { error: t("errors.noteLength") };
+
+  const { error } = await supabase.rpc("leave_market_review", {
+    p_listing_id: input.listingId,
+    p_rating: input.rating,
+    p_body: body,
+  });
+  if (error) return { error: await marketError(error.message) };
+  revalidateMarket(input.listingId);
+  return { error: null };
+}

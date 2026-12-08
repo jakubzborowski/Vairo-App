@@ -58,5 +58,13 @@
   "live.market_offer_declined": "Listing closed — another offer was chosen",
   "describe.market_offer_received": "New offer on a listing in {team}",
   "describe.market_offer_accepted": "Your offer was accepted — the conversation is waiting in Messages",
-  "describe.market_offer_declined": "Another offer was chosen this time, or the listing was closed"
+  "describe.market_offer_declined": "Another offer was chosen this time, or the listing was closed",
+  "live.market_work_delivered": "Work delivered for your job — take a look",
+  "live.market_work_accepted": "Your work was approved — you can leave a review",
+  "live.market_work_revision": "The team asks for changes",
+  "live.market_review_received": "A new review is waiting after the job",
+  "describe.market_work_delivered": "Work for the job at {team} was delivered — awaiting approval",
+  "describe.market_work_accepted": "{team} approved your work — you can leave a review",
+  "describe.market_work_revision": "{team} asks for changes to the job",
+  "describe.market_review_received": "The other side left a review — you'll see it once you add yours"
 }

@@ -14,6 +14,9 @@ import {
   UserPlus,
   Users,
   type LucideIcon,
+  PackageCheck,
+  RotateCcw,
+  Star,
 } from "lucide-react";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { formatAge, loadNotifications, type NotificationKind } from "@/lib/notifications";
@@ -50,6 +53,10 @@ const KIND_ICON: Record<NotificationKind, LucideIcon> = {
   market_offer_received: Store,
   market_offer_accepted: Handshake,
   market_offer_declined: Store,
+  market_work_delivered: PackageCheck,
+  market_work_accepted: Handshake,
+  market_work_revision: RotateCcw,
+  market_review_received: Star,
 };
 
 const EMPTY_KINDS = [

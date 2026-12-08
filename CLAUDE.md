@@ -492,11 +492,12 @@ Migracje w `supabase/migrations/`, odpalane ręcznie w Supabase → SQL Editor,
 | `061_content_preparation_v1` | treść Preparation (generowana): w „Kto pomoże przy mniejszych zadaniach” nieobowiązkowe pole `action` → `/app/market/new` (zlecenie w marketplace). 059 zostaje historyczny |
 | `062_content_translations` | tłumaczenia treści etapów (generowane) z polem zlecenia — obowiązuje zamiast 060 |
 | `063_market_simulations` | Symulacja rynku: `market_simulations` (opis pomysłu + wynik jsonb). RLS: czyta zespół, uruchamia i kasuje Founder/Admin. Bez widoku `public_*` |
+| `064_market_delivery_reviews` | Marketplace — realizacja i opinie (wzór Useme/Fiverr, bez płatności): statusy `delivered` / `completed`, `deliver_market_work()` (tylko wykonawca), `respond_market_delivery()` (akceptacja albo poprawki, Founder/Admin), strażnik `market_work_guard` (status realizacji zmieniają wyłącznie te funkcje), `market_reviews` + `leave_market_review()` (raz na stronę, 1–5), widok `public_market_reviews` — opinie ślepe: widać je, gdy obie strony wystawiły albo minęło 14 dni. Wykonawca widzi zlecenie przez `is_market_contractor()`. Lista rodzajów powiadomień = 055 + `market_work_*`, `market_review_received` |
 
 **Schemat bazowy leży POZA `migrations/`.** Tabela `profiles` i onboarding
 powstały przed wprowadzeniem numeracji, więc na świeżej bazie kolejność jest
 taka: `supabase/profiles.sql` → `supabase/fix_ensure_profile.sql` → dopiero
-`migrations/002`…`063`. Zaczęcie od `002` kończy się błędem „relation does not
+`migrations/002`…`064`. Zaczęcie od `002` kończy się błędem „relation does not
 exist", bo ta migracja robi `alter table public.profiles`. Pełna tabela
 kolejności: [supabase/README.md](supabase/README.md).
 
@@ -581,7 +582,7 @@ klientem zalogowanej osoby — RLS wpuszcza tylko członków teamu. Limity na
 osobę w pamięci instancji (`src/lib/rate-limit.ts`). Modele przez
 `AI_MODEL_FAST` / `AI_MODEL_SMART` (domyślnie `claude-haiku-5-5` /
 `claude-sonnet-5-5`); stała część instrukcji z cache promptów. Śledzenie kosztów
-w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `063`.
+w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `064`.
 
 ### Symulacja rynku na personach (`/app/personas/simulate`)
 

@@ -58,5 +58,13 @@
   "live.market_offer_declined": "Замовлення закрито — обрано іншу пропозицію",
   "describe.market_offer_received": "Нова пропозиція на замовлення в {team}",
   "describe.market_offer_accepted": "Вашу пропозицію прийнято — розмова чекає в Повідомленнях",
-  "describe.market_offer_declined": "Цього разу обрано іншу пропозицію або замовлення закрито"
+  "describe.market_offer_declined": "Цього разу обрано іншу пропозицію або замовлення закрито",
+  "live.market_work_delivered": "Роботу за замовленням здано — перегляньте",
+  "live.market_work_accepted": "Вашу роботу прийнято — можна залишити відгук",
+  "live.market_work_revision": "Команда просить правки",
+  "live.market_review_received": "На вас чекає новий відгук після замовлення",
+  "describe.market_work_delivered": "Роботу за замовленням у {team} здано — чекає на прийняття",
+  "describe.market_work_accepted": "{team} прийняла вашу роботу — можна залишити відгук",
+  "describe.market_work_revision": "{team} просить правки в замовленні",
+  "describe.market_review_received": "Інша сторона залишила відгук — ви побачите його, коли додасте свій"
 }
