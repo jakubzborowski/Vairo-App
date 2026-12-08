@@ -43,5 +43,8 @@
   "label.repeated": "Was sich in Gesprächen wiederholte",
   "label.conclusions": "Schlussfolgerungen",
   "label.others": "Wofür wir Leute brauchen",
-  "label.mode": "Wen wir suchen"
+  "label.mode": "Wen wir suchen",
+  "fromSummary.title": "Aus diesen Antworten entstehen ein One-Pager und ein Pitch Deck",
+  "fromSummary.body": "Ohne Abschreiben: Jeder Satz stammt aus euren Antworten. Bereit zum Drucken oder als PDF.",
+  "fromSummary.action": "Pitch ansehen"
 }

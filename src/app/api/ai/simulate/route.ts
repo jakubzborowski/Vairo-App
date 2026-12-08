@@ -50,6 +50,22 @@ const FIELD_LABEL: Record<(typeof PERSONA_CHECK_KEYS)[number], string> = {
   budget: "Ile możesz wydać",
 };
 
+/** Ile wywołań modelu naraz — 20 równoległych łatwo trafia w limit konta (429). */
+const CONCURRENCY = 5;
+
+async function mapLimited<T, R>(items: T[], limit: number, run: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await run(items[index]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
 function fail(status: number, error: string) {
   return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -127,8 +143,10 @@ export async function POST(request: Request) {
     SIM_ATTITUDES.slice(0, SIM_LIMITS.buyersPerPersona).map((attitude) => ({ persona, attitude }))
   );
 
-  const answers = await Promise.all(
-    jobs.map(async ({ persona, attitude }): Promise<SimBuyer | null> => {
+  const answers = await mapLimited(
+    jobs,
+    CONCURRENCY,
+    async ({ persona, attitude }): Promise<SimBuyer | null> => {
       try {
         const response = await client.messages.create({
           model: FAST_MODEL,
@@ -158,7 +176,7 @@ export async function POST(request: Request) {
         console.error("[simulate] buyer", (error as { status?: number })?.status ?? error);
         return null;
       }
-    })
+    }
   );
 
   const buyers = answers.filter((answer): answer is SimBuyer => answer !== null);

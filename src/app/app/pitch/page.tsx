@@ -65,8 +65,8 @@ export default async function PitchPage({
   return (
     <div className="page-wide print-root">
       <div data-print-hide>
-        <ModuleHeader title={t("title")} subtitle={t("subtitle")} action={<PrintButton />}>
-          <nav aria-label={t("viewLabel")} className="mt-4 flex gap-2">
+        <ModuleHeader title={t("title")} subtitle={t("subtitle")} action={<PrintButton />} />
+          <nav aria-label={t("viewLabel")} className="mt-5 flex gap-2">
             {(["onepager", "deck"] as const).map((key) => (
               <Link
                 key={key}
@@ -83,7 +83,6 @@ export default async function PitchPage({
               </Link>
             ))}
           </nav>
-        </ModuleHeader>
         <p className="mt-4 max-w-[68ch] text-[13.5px] leading-relaxed text-[var(--text-muted)]">
           {t("note")}
           {missing.length > 0 ? (

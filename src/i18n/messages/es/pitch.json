@@ -43,5 +43,8 @@
   "label.repeated": "Qué se repetía en las entrevistas",
   "label.conclusions": "Conclusiones",
   "label.others": "Para qué necesitamos gente",
-  "label.mode": "A quién buscamos"
+  "label.mode": "A quién buscamos",
+  "fromSummary.title": "Estas respuestas se convierten en un one-pager y un pitch deck",
+  "fromSummary.body": "Sin reescribir: cada frase sale de vuestras respuestas. Listo para imprimir o guardar como PDF.",
+  "fromSummary.action": "Ver el pitch"
 }

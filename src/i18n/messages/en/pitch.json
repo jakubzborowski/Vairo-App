@@ -43,5 +43,8 @@
   "label.repeated": "What came up repeatedly in interviews",
   "label.conclusions": "Conclusions",
   "label.others": "What we need people for",
-  "label.mode": "Who we're looking for"
+  "label.mode": "Who we're looking for",
+  "fromSummary.title": "These answers become a one-pager and a pitch deck",
+  "fromSummary.body": "No rewriting: every sentence comes from your answers. Ready to print or save as PDF.",
+  "fromSummary.action": "See the pitch"
 }

@@ -43,5 +43,8 @@
   "label.repeated": "Co powtarzało się w rozmowach",
   "label.conclusions": "Wnioski",
   "label.others": "Do czego potrzebujemy ludzi",
-  "label.mode": "Kogo szukamy"
+  "label.mode": "Kogo szukamy",
+  "fromSummary.title": "Z tych odpowiedzi powstaje one-pager i pitch deck",
+  "fromSummary.body": "Bez przepisywania: każde zdanie bierzemy z Waszych odpowiedzi. Gotowe do druku albo zapisania jako PDF.",
+  "fromSummary.action": "Zobacz pitch"
 }

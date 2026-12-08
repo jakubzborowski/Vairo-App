@@ -43,8 +43,10 @@ export type PitchLabel =
 /** Klucze odpowiedzi w kolejności: pierwsza niepusta wygrywa tam, gdzie `pick`. */
 const SOURCES: Record<PitchSectionKey, { key: string; label: PitchLabel; pick?: string }[]> = {
   problem: [
-    { key: "idea.zdefiniuj-problem.ostateczna-definicja.zdanie", label: "definition", pick: "problem" },
+    // Ostateczna definicja jest nagłówkiem dokumentu — tu tylko awaryjnie,
+    // żeby to samo zdanie nie stało dwa razy.
     { key: "idea.zdefiniuj-problem.opisz-problem.co-nie-dziala", label: "definition", pick: "problem" },
+    { key: "idea.zdefiniuj-problem.ostateczna-definicja.zdanie", label: "definition", pick: "problem" },
     { key: "idea.zdefiniuj-problem.opisz-problem.sytuacja", label: "situation" },
     { key: "idea.zdefiniuj-problem.gdzie-nie-dziala.konsekwencje", label: "consequences" },
   ],
