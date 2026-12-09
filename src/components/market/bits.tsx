@@ -62,7 +62,18 @@ export function BudgetText({
         : budget.kind === "from"
         ? t("budget.from", { value: budget.value })
         : budget.value;
-  return <span className={cn("tabular font-semibold text-white", className)}>{text}</span>;
+  // „Bez wynagrodzenia” ma być widoczne od razu na liście — inny kolor niż kwota.
+  return (
+    <span
+      className={cn(
+        "tabular font-semibold",
+        budget.kind === "unpaid" ? "text-[var(--warning)]" : "text-white",
+        className
+      )}
+    >
+      {text}
+    </span>
+  );
 }
 
 const ORDER_TONES: Record<MarketOrderStatus, BadgeTone> = {
@@ -83,10 +94,13 @@ export function OrderStatusBadge({ status }: { status: MarketOrderStatus }) {
 /** Gwiazdki tylko do odczytu: średnia z bazy, z liczbą opinii obok. */
 export function RatingText({ avg, count }: { avg: number | null; count: number }) {
   const t = useT("market");
+  const locale = useLocale();
   if (!count || avg === null) return null;
+  // „4,8” po polsku, „4.8” po angielsku — Intl, nie toFixed.
+  const value = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(avg));
   return (
     <span className="tabular text-[12px] text-[var(--text-muted)]">
-      ★ {avg.toFixed(1)} <span className="text-[var(--text-subtle)]">· {t("rating.count", { count })}</span>
+      ★ {value} <span className="text-[var(--text-subtle)]">· {t("rating.count", { count })}</span>
     </span>
   );
 }

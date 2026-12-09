@@ -145,6 +145,12 @@ wygasają, otwarte ogłoszenia się chowają. Zamówienia w toku zostają —
 druga strona nie może na blokadzie stracić. Blokuje Moderacja (przy
 zgłoszeniu) albo Panel testowy (`tester_set_market_ban`, ta sama logika).
 
+**Moderator nie sędziuje we własnej sprawie** (072): jeśli jest stroną
+zamówienia (osobiście albo jako członek zespołu strony) albo autorem
+zgłoszonego ogłoszenia/oferty, baza odmawia (`market_own_case`), a ekran
+zamówienia zamiast panelu rozstrzygnięcia mówi, że zajmie się tym ktoś inny.
+Wyszło na teście klikanym 2026-12-09 — w małym zespole moderator też kupuje.
+
 Rozstrzygnięcia: **wiążący zakres** (praca wraca z nowym terminem),
 **wymagania spełnione** (wypłata) albo **zwrot**. Podział kwoty świadomie nie
 istnieje w v1. Każde rozstrzygnięcie ma uzasadnienie widoczne dla obu stron.
@@ -255,6 +261,17 @@ Opłacone, niezakończone zamówienie to cudze pieniądze w zawieszeniu:
 | `/app/moderation` | spory, zgłoszone ogłoszenia i oferty, blokady kont |
 | `/app/market/new`, `/app/market/[id]` | przekierowania adresów z pierwszej wersji (przycisk w treści Preparation 061, Panel testowy) |
 
+**Telefon** (wzór Fiverr/Upwork): kategorie listy to przewijany pasek, reszta
+filtrów pod jednym „Filtry”; na stronie zamówienia „Twój ruch” stoi nad
+zakresem i historią, a autor ogłoszenia widzi oferty nad opisem. Pasek
+„Płatność chroniona” jest tylko przy listach, nie na „Moje”.
+
+**Przy decyzji jedno zdanie o pieniądzach**: obca osoba widzi pod „Złóż
+ofertę”/„Zapytaj o wycenę”, kiedy i komu idą pieniądze. Formularz oferty
+podaje budżet zamawiającego (przy konkretnej kwocie od niej zaczyna), okno
+sporu podpowiada prośbę o poprawki, dopóki są w cenie, a akceptacja po
+wyczerpaniu poprawek nie każe już „poprosić najpierw o poprawki”.
+
 Licznik przy „Zlecenia i usługi” w menu i przy zakładce „Moje” liczy to samo
 (`countMarketWaiting`): oferty do decyzji, zapytania do odpowiedzi, oddania do
 oceny, pracę do wykonania i propozycje anulowania. Zamówienia **zespołu**
@@ -270,6 +287,13 @@ stubami `auth`/`storage`:
   „Bez wynagrodzenia”, limit poprawek, ślepe opinie, limit ofert, zgłoszenie
   oferty, blokada, Panel testowy i panel wyników na nowych kolumnach;
 - `main` (do 054 + 069) → 070: te same przepływy podstawowe.
+
+Test klikany na żywo (2026-12-09, dwa konta, Stripe w trybie testowym przez
+`stripe listen`): zlecenie → oferta → BLIK (płatność asynchroniczna) →
+oddanie → przedłużenie terminu → poprawka (limit 1) → ponowne oddanie →
+akceptacja → przelew do konta Accounts v2 → ślepe opinie obu stron; usługa →
+zapytanie → oferta → karta → oddanie → spór; „Bez wynagrodzenia” od zlecenia
+do pracy w toku; Moderacja. 072 — na łańcuchu Docker razem z resztą testów.
 
 071 (przedłużenie terminu oceny) — na pierwszym łańcuchu, dwa razy: przed
 oddaniem i dla wykonawcy odmowa, drugie przedłużenie odmowa, 10 dni po

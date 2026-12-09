@@ -75,6 +75,7 @@ tabeli. Każdy plik jest idempotentny, więc ponowne odpalenie niczego nie psuje
 | 73 | `migrations/069_metrics_panel.sql` | Panel wyników na `stats.…`: tylko agregaty; dostęp `insert into public.metrics_viewers (email) values ('ktos@example.com');`. Odpalać po 055–068 |
 | 74 | `migrations/070_marketplace.sql` | **Odpalać po 069** (numer 055 zajęła pierwsza wersja marketplace'u z `feature/founder-tools`; 070 ją zastępuje i sprząta). Zlecenia i usługi: ogłoszenia, oferty, zamówienia z płatnością chronioną, spory, moderatorzy, opinie obu stron, poprawki w cenie, „Bez wynagrodzenia”, blokady, buckety `market-files` i `market-portfolio`, zegar `market_tick()` w `pg_cron` (gdy włączony). Domyślnie wyłączone — `update public.market_settings set payments_mode = 'mock';` włącza tryb testowy. Moderator: `insert into public.platform_moderators (email) values ('ktos@example.com');` Szczegóły: `docs/marketplace.md` |
 | 75 | `migrations/071_market_review_extension.sql` | „Potrzebuję więcej czasu” — jednorazowe przedłużenie terminu oceny oddanej pracy (o 7 dni). Odpalać po 070 |
+| 76 | `migrations/072_market_moderator_own_case.sql` | Moderator nie rozstrzyga sporu ani zgłoszenia we własnej sprawie. Odpalać po 071 |
 
 > **022 i 023 to wcześniejsze wygenerowania tej samej treści co 024.** Każde
 > jest idempotentne i usuwa to, czego nie ma w swoim JSON-ie, więc odpalenie

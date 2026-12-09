@@ -193,9 +193,22 @@ export function OrderView(props: Props) {
           <Timeline {...props} />
         </div>
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
+        {/* „Twój ruch” to jedyna rzecz, po którą tu się przychodzi — na
+            telefonie stoi nad zakresem i historią (jak strona zamówienia
+            na Fiverr), na komputerze w prawej kolumnie. */}
+        <aside className="order-first flex flex-col gap-4 lg:order-none lg:sticky lg:top-6 lg:self-start">
           <YourMove {...props} />
-          {viewer.isModerator && order.status === "disputed" ? <ModeratorPanel order={order} /> : null}
+          {/* Moderator, który jest stroną, nie sędziuje we własnej sprawie
+              (baza i tak odmówi — `market_own_case`, migracja 072). */}
+          {viewer.isModerator && order.status === "disputed" ? (
+            viewer.buyerSide || viewer.sellerSide ? (
+              <Card className="p-5 text-[13px] leading-relaxed text-[var(--text-muted)]">
+                {t("moderator.ownCase")}
+              </Card>
+            ) : (
+              <ModeratorPanel order={order} />
+            )
+          ) : null}
           {order.status !== "awaiting_payment" ? (
             <Card className="flex flex-col gap-3 p-5 text-[13px] text-[var(--text-muted)]">
               {unpaid ? (
@@ -338,7 +351,7 @@ function YourMove({ order, viewer, settings, hasRevision, reviews, disputeOpen, 
       body = t("move.reviewWorkBody", { date: autoAcceptAt ? formatDayLong(autoAcceptAt) : "—" });
       actions = (
         <div className="flex flex-col gap-2">
-          <AcceptButton orderId={order.id} />
+          <AcceptButton orderId={order.id} finalCall={revisionsLeft <= 0} canDispute={canDispute} />
           {revisionsLeft <= 0 ? (
             <p className="text-[12px] text-[var(--text-subtle)]">
               {canDispute ? t("move.revisionsExhausted") : t("move.revisionsExhaustedUnpaid")}
@@ -451,7 +464,7 @@ function YourMove({ order, viewer, settings, hasRevision, reviews, disputeOpen, 
       {modal === "revision" ? (
         <TextModal
           title={t("revision.title")}
-          description={t("revision.description")}
+          description={t("revision.descriptionLeft", { count: revisionsLeft })}
           label={t("revision.label")}
           min={MARKET_LIMITS.revisionMin}
           submitLabel={t("revision.submit")}
@@ -463,7 +476,14 @@ function YourMove({ order, viewer, settings, hasRevision, reviews, disputeOpen, 
       {modal === "dispute" ? (
         <TextModal
           title={t("dispute.title")}
-          description={t("dispute.description")}
+          description={
+            // Prośba o poprawki zwykle załatwia sprawę szybciej niż spór —
+            // podpowiadamy ją, dopóki są poprawki w cenie (jak Fiverr przed
+            // „Resolution Center”).
+            viewer.canActBuyer && order.status === "delivered" && revisionsLeft > 0
+              ? `${t("dispute.description")} ${t("dispute.tryRevision", { count: revisionsLeft })}`
+              : t("dispute.description")
+          }
           label={t("dispute.label")}
           min={MARKET_LIMITS.reasonMin}
           submitLabel={t("dispute.submit")}
@@ -545,7 +565,16 @@ function ExtendReviewButton({ orderId, days }: { orderId: string; days: number }
   );
 }
 
-function AcceptButton({ orderId }: { orderId: string }) {
+function AcceptButton({
+  orderId,
+  finalCall,
+  canDispute,
+}: {
+  orderId: string;
+  /** Poprawki wykorzystane — „poproś najpierw o poprawki” nie byłoby już prawdą. */
+  finalCall: boolean;
+  canDispute: boolean;
+}) {
   const t = useT("market");
   const router = useRouter();
   const { toast } = useToast();
@@ -587,7 +616,9 @@ function AcceptButton({ orderId }: { orderId: string }) {
             </>
           }
         >
-          <p className="text-[13px] text-[var(--text-muted)]">{t("accept.body")}</p>
+          <p className="text-[13px] text-[var(--text-muted)]">
+            {!finalCall ? t("accept.body") : canDispute ? t("accept.bodyFinalDispute") : t("accept.bodyFinal")}
+          </p>
         </Modal>
       ) : null}
     </>
@@ -1057,7 +1088,10 @@ function Timeline({ order, events, viewer }: Props) {
         <h2 className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[var(--text-subtle)]">
           {t("timeline.title")}
         </h2>
-        <p className="text-[12px] text-[var(--text-subtle)]">{t("timeline.privacy")}</p>
+        {/* Bez wynagrodzenia nie ma sporu, więc i zdania o moderacji. */}
+        {order.paymentProvider !== "none" ? (
+          <p className="text-[12px] text-[var(--text-subtle)]">{t("timeline.privacy")}</p>
+        ) : null}
       </div>
 
       {events.length === 0 ? (

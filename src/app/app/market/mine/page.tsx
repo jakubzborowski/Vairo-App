@@ -68,7 +68,7 @@ export default async function MarketMinePage() {
 
   return (
     <div className="page-wide flex flex-col gap-8">
-      <MarketHeader mode={ctx.status.mode} waiting={waiting} />
+      <MarketHeader mode={ctx.status.mode} waiting={waiting} showProtected={false} />
 
       <section className="flex flex-col gap-3">
         <SectionLabel icon={Inbox} count={movingOrders.length + offersToMe.length + inquiriesToMe.length}>

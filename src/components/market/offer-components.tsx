@@ -11,7 +11,7 @@ import { MenuSelect } from "@/components/ui/menu-select";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { useLocale, useT } from "@/i18n/client";
-import { estimatePayout, formatMoney } from "@/lib/market/format";
+import { budgetOf, estimatePayout, formatMoney } from "@/lib/market/format";
 import { useDateFormat } from "@/components/goals/goal-format-hook";
 import {
   acceptOffer,
@@ -81,7 +81,8 @@ export function OfferForm({
   settings,
   onClose,
 }: {
-  listing: Pick<MarketListing, "id" | "title" | "kind" | "startupId" | "isUnpaid">;
+  listing: Pick<MarketListing, "id" | "title" | "kind" | "startupId" | "isUnpaid"> &
+    Partial<Pick<MarketListing, "budgetKind" | "budgetMin" | "budgetMax" | "priceFrom">>;
   inquiryId?: string | null;
   sides: ActingSide[];
   settings: MarketSettings;
@@ -96,7 +97,26 @@ export function OfferForm({
   const [pending, startTransition] = useTransition();
   // Odpowiedź na zapytanie składa się zawsze w imieniu strony usługi.
   const [side, setSide] = useState<string | null>(inquiryId ? listing.startupId : (sides[0]?.id ?? null));
-  const [amount, setAmount] = useState("");
+  // Przy konkretnej kwocie zlecenia zaczynamy od niej (jak Upwork): wykonawca
+  // zmienia ją tylko wtedy, gdy ma powód.
+  const [amount, setAmount] = useState(
+    listing.kind === "job" && listing.budgetKind === "fixed" && listing.budgetMin
+      ? String(listing.budgetMin / 100)
+      : ""
+  );
+  const budgetHint =
+    listing.kind === "job" && (listing.budgetKind === "fixed" || listing.budgetKind === "range")
+      ? (() => {
+          const budget = budgetOf(locale, {
+            kind: "job",
+            budgetKind: listing.budgetKind ?? null,
+            budgetMin: listing.budgetMin ?? null,
+            budgetMax: listing.budgetMax ?? null,
+            priceFrom: null,
+          });
+          return "value" in budget ? t("offer.budgetHint", { budget: budget.value }) : null;
+        })()
+      : null;
   const [days, setDays] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState<{ field: "amount" | "days" | "message" | "form"; text: string } | null>(null);
@@ -174,13 +194,21 @@ export function OfferForm({
         ) : null}
         <div className="grid grid-cols-2 gap-3">
           {!unpaid ? (
-            <Field label={t("offer.amount")} error={error?.field === "amount" ? error.text : null}>
+            <Field
+              label={t("offer.amount")}
+              hint={budgetHint ?? undefined}
+              error={error?.field === "amount" ? error.text : null}
+            >
               {({ id, invalid }) => (
                 <Input id={id} aria-invalid={invalid} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1200" autoFocus />
               )}
             </Field>
           ) : null}
-          <Field label={t("offer.days")} hint={t("offer.daysHint")} error={error?.field === "days" ? error.text : null}>
+          <Field
+            label={t("offer.days")}
+            hint={unpaid ? t("offer.daysHintUnpaid") : t("offer.daysHint")}
+            error={error?.field === "days" ? error.text : null}
+          >
             {({ id, invalid }) => (
               <Input id={id} aria-invalid={invalid} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="10" />
             )}
@@ -413,6 +441,9 @@ export function MyOffer({ offer }: { offer: MarketOffer }) {
         <span className="text-[13px] text-[var(--text-muted)]">{t("offer.inDays", { count: offer.days })}</span>
       </p>
       <p className="mt-1 text-[13px] text-[var(--text-muted)]">{t(`offerStatus.${offer.status}`)}</p>
+      {offer.status === "pending" ? (
+        <p className="mt-2 text-[12px] leading-relaxed text-[var(--text-subtle)]">{t("offer.pendingHint")}</p>
+      ) : null}
       {offer.status === "pending" ? (
         <Button
           size="sm"

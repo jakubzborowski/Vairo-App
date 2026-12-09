@@ -196,7 +196,9 @@ export function ListingWizard({
   const steps: WizardStep[] = [];
 
   // 1. W czyim imieniu — tylko dla osób, które mogą działać za zespół.
-  if (!editing && (teams.length > 0 || kind === "service")) {
+  // Bez zespołów wybór „w czyim imieniu” ma jedną opcję — krok ma sens tylko
+  // wtedy, gdy przy usłudze trzeba najpierw podpiąć konto wypłat.
+  if (!editing && (teams.length > 0 || (kind === "service" && !payoutReady))) {
     steps.push({
       key: "side",
       title: kind === "job" ? t("wizard.side.titleJob") : t("wizard.side.titleService"),
@@ -398,7 +400,9 @@ export function ListingWizard({
     steps.push({
       key: "budget",
       title: t("wizard.budget.title"),
-      help: t("wizard.budget.help", { min, max }),
+      // Przy „Bez wynagrodzenia” widełki kwot nic nie znaczą — wyjaśnienie
+      // stoi pod wyborem.
+      help: budgetKind === "unpaid" ? undefined : t("wizard.budget.help", { min, max }),
       validate: () => {
         if (budgetKind === "negotiable" || budgetKind === "unpaid") return null;
         if (!inRange(amounts.min)) return t("wizard.budget.outOfRange", { min, max });
@@ -615,7 +619,9 @@ export function ListingWizard({
           <p className="mt-3 text-[16px] font-semibold text-white">{preview.title}</p>
           <p className="mt-1.5 line-clamp-3 text-[13px] leading-relaxed text-[var(--text-muted)]">{description}</p>
           <div className="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-3 text-[12px] text-[var(--text-subtle)]">
-            <span>{category ? t(`category.${category}`) : ""}</span>
+            <span>
+              {category ? t(`category.${category}`) : ""} · {t("detail.revisionsIncluded", { count: revisions })}
+            </span>
             <BudgetText listing={preview} />
           </div>
         </div>

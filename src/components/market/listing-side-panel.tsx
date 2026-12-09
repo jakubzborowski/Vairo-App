@@ -88,6 +88,19 @@ export function ListingSidePanel({
           <MyInquiry key={inquiry.id} inquiry={inquiry} />
         ))}
 
+      {/* Jedno zdanie o pieniądzach przy decyzji — to pierwsze pytanie obcej
+          osoby („a jak mi nie zapłacą?” / „a jak nie zrobią?”). */}
+      <p className="text-[12px] leading-relaxed text-[var(--text-subtle)]">
+        {listing.kind === "service"
+          ? t("detail.buyerReassure")
+          : listing.isUnpaid
+            ? t("detail.unpaidReassure")
+            : t("detail.sellerReassure")}
+      </p>
+      {listing.kind === "job" ? (
+        <p className="tabular text-[12px] text-[var(--text-subtle)]">{t("card.offers", { count: listing.offerCount })}</p>
+      ) : null}
+
       <ReportButton listingId={listing.id} />
 
       {open && listing.kind === "job" ? (

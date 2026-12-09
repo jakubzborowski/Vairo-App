@@ -197,7 +197,11 @@ export async function ListingDetailScreen({ kind, id }: { kind: MarketListingKin
           </Card>
         </article>
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
+        {/* Autor przychodzi tu po oferty — na telefonie mają być na górze,
+            a nie pod opisem, który sam napisał. */}
+        <aside
+          className={`flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start ${ownerSide ? "order-first lg:order-none" : ""}`}
+        >
           {ownerSide ? (
             <Card className="flex flex-col gap-4 p-5">
               <div className="flex items-center justify-between gap-3">

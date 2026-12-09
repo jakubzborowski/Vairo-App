@@ -61,6 +61,7 @@ const MARKET_CODES = [
   "market_dispute_unpaid",
   "market_unpaid_locked",
   "market_extension_used",
+  "market_own_case",
 ] as const;
 
 type MarketCode = (typeof MARKET_CODES)[number];

@@ -15,7 +15,17 @@ import type { MarketMode } from "@/types/market";
  * `?tab=` (ta sama reguła co przy dwóch taliach Odkrywaj: zakładka w query
  * to stan, a to są miejsca).
  */
-export function MarketHeader({ mode, waiting }: { mode: MarketMode; waiting: number }) {
+export function MarketHeader({
+  mode,
+  waiting,
+  showProtected = true,
+}: {
+  mode: MarketMode;
+  waiting: number;
+  /** Pasek o płatności chronionej — przy listach ogłoszeń. Na „Moje” to już
+   *  wiadomo, a na telefonie spychałby zamówienia pod pierwszy ekran. */
+  showProtected?: boolean;
+}) {
   const t = useT("market");
   const pathname = usePathname();
   const router = useRouter();
@@ -79,6 +89,7 @@ export function MarketHeader({ mode, waiting }: { mode: MarketMode; waiting: num
         </div>
       ) : null}
 
+      {showProtected ? (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[var(--surface)] px-4 py-3 lift-1">
         <p className="inline-flex items-start gap-2.5 text-[13px] text-[var(--text-muted)]">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[var(--success)]" aria-hidden="true" />
@@ -93,6 +104,7 @@ export function MarketHeader({ mode, waiting }: { mode: MarketMode; waiting: num
           {t("protected.how")}
         </Link>
       </div>
+      ) : null}
 
       <nav aria-label={t("tabs.aria")} className="flex gap-1 border-b border-white/[0.07]">
         {tabs.map((tab) => {

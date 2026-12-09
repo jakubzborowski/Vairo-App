@@ -502,11 +502,12 @@ Migracje w `supabase/migrations/`, odpalane ręcznie w Supabase → SQL Editor,
 | `069_metrics_panel` | Panel wyników (`stats.vairo-network.com`): `metrics_viewers` (e-maile, dopisywanie tylko w SQL), `is_metrics_viewer()`, `metrics_overview()` — wyłącznie agregaty. Wymaga tabel z 055–068 (gałąź `feature/founder-tools`; na produkcyjnej bazie już są) |
 | `070_marketplace` | Zlecenia i usługi: ogłoszenia, zapytania, oferty, zamówienia z płatnością chronioną (tryb `off`/`mock`/`stripe` w `market_settings`), oś zdarzeń, spory, `platform_moderators`, opinie obu stron (ślepe), poprawki w cenie, „Bez wynagrodzenia”, blokady i limity ofert, zgłoszenia, kolejka maili, buckety `market-files`/`market-portfolio`, `market_tick()` w `pg_cron`; `delete_own_account()` odmawia przy zamówieniu w toku. **Zastępuje pierwszą wersję** z `feature/founder-tools` (055/064/068): usuwa jej obiekty, przepina Panel testowy i panel wyników (069). → [docs/marketplace.md](docs/marketplace.md) |
 | `071_market_review_extension` | „Potrzebuję więcej czasu”: zamawiający raz na oddanie przesuwa automatyczną akceptację o `market_settings.review_extension_days` (7); `market_extend_review()`, nowe wersje `market_deliver()` i `market_tick()` |
+| `072_market_moderator_own_case` | Moderator nie rozstrzyga we własnej sprawie: `market_resolve_dispute()` i `market_resolve_report()` odmawiają (`market_own_case`), gdy moderator jest stroną zamówienia albo autorem zgłoszonej rzeczy |
 
 **Schemat bazowy leży POZA `migrations/`.** Tabela `profiles` i onboarding
 powstały przed wprowadzeniem numeracji, więc na świeżej bazie kolejność jest
 taka: `supabase/profiles.sql` → `supabase/fix_ensure_profile.sql` → dopiero
-`migrations/002`…`071`. Zaczęcie od `002` kończy się błędem „relation does not
+`migrations/002`…`072`. Zaczęcie od `002` kończy się błędem „relation does not
 exist", bo ta migracja robi `alter table public.profiles`. Pełna tabela
 kolejności: [supabase/README.md](supabase/README.md).
 
@@ -592,6 +593,6 @@ klientem zalogowanej osoby — RLS wpuszcza tylko członków teamu. Limity na
 osobę w pamięci instancji (`src/lib/rate-limit.ts`). Modele przez
 `AI_MODEL_FAST` / `AI_MODEL_SMART` (domyślnie `claude-haiku-5-5` /
 `claude-sonnet-5-5`); stała część instrukcji z cache promptów. Śledzenie kosztów
-w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `071`.
+w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `072`.
 
 Ścieżka Partner — dopiero w alfie.
