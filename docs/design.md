@@ -159,6 +159,15 @@ nawet gdy nikt nie potrafi powiedzieć, co dokładnie zobaczył. Drugą przyczyn
 takich skoków jest pasek przewijania znikający na krótkiej stronie — stąd
 `scrollbar-gutter: stable` na `html`.
 
+**Paski przewijania mają jeden wygląd w całej aplikacji** (`globals.css`,
+`@layer base`): cienki, zaokrąglony, neutralny uchwyt
+`--scrollbar-thumb` (biel 14%, przy najechaniu 26%) na przezroczystym torze
+— pionowe i poziome, w każdym przewijanym kontenerze. Nie pomarańczowy:
+pasek to narzędzie, a nie akcja główna. Pojedynczym komponentom nie dokłada
+się własnych `::-webkit-scrollbar`. Pas przewijany bez widocznego paska
+(chipy filtrów, zakładki) dostaje klasę `no-scrollbar` — działa też
+w Safari, w przeciwieństwie do samego `[scrollbar-width:none]`.
+
 ## Znak rozpoznawczy: kontur i grzbiet
 
 Marka Vairo miała dotąd jedno narzędzie — pomarańcz. Pomarańcz ma każdy.

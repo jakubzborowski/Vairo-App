@@ -136,7 +136,7 @@ export function ListingFilters({
           przewinięciu dziewięciu wierszy kategorii. */}
       <div className="flex flex-col gap-3 lg:hidden">
         <ul
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar"
           aria-label={t("filters.categories")}
         >
           {categories.map(({ key, label, count }) => {

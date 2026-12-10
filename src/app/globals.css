@@ -92,6 +92,12 @@
   --text-subtle: rgba(255, 255, 255, 0.52); /* podłoga dla treści */
   --text-faint: rgba(255, 255, 255, 0.34); /* tylko dekoracja */
 
+  /* Paski przewijania — neutralne, nie pomarańczowe: pasek to narzędzie,
+     nie akcja główna (jeden akcent na ekran). Jaśniej przy najechaniu. */
+  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
+  --scrollbar-thumb-active: rgba(255, 255, 255, 0.36);
+
   /* Semantyka */
   --success: #3ec07c;
   --warning: #e0a33a;
@@ -211,6 +217,43 @@
     font-family: var(--font-heading), var(--font-body);
   }
 
+  /* Paski przewijania w barwach aplikacji, pionowe i poziome, w każdym
+     przewijanym miejscu (strona, modale, listy, półki, czat). Domyślny jasny
+     pasek systemu wyglądał na ciemnym tle jak element z innej aplikacji.
+     Chrome, Edge i Safari: pseudo-elementy -webkit- (zaokrąglony uchwyt
+     z odstępem od krawędzi). Firefox ich nie zna — dostaje standardowe
+     `scrollbar-width` / `scrollbar-color`. Warunek @supports jest celowy:
+     Chrome od 121 też rozumie `scrollbar-color` i gdy je dostanie,
+     ignoruje -webkit-, więc standardowe właściwości idą tylko do Firefoksa. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    min-height: 40px;
+    min-width: 40px;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-color: var(--scrollbar-thumb);
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--scrollbar-thumb-active);
+  }
+
   /* Focus widoczny wszędzie. Bez tego aplikacja jest nieużywalna
      z klawiatury — a to dziś jedyny stan, którego nigdzie nie było. */
   :focus-visible {
@@ -226,6 +269,15 @@
 }
 
 @layer utilities {
+  /* Pas przewijany palcem albo kółkiem, bez widocznego paska (chipy filtrów,
+     zakładki, menu boczne) — w każdej przeglądarce, także w Safari. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   .btn-vairo {
     background: linear-gradient(180deg, #f97636 0%, #e8551a 100%);
     box-shadow: 0 6px 24px rgba(238, 95, 28, 0.35);

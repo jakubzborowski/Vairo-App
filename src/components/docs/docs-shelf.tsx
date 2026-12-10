@@ -65,7 +65,7 @@ export function DocsShelf({ documents }: { documents: DocSummary[] }) {
 
       <section className="mt-6">
         <SectionLabel>{t("docsShelf.gotowePoczatki")}</SectionLabel>
-        <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+        <div className="mt-2 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
           {DOC_TEMPLATES.map((template) => (
             <button
               key={template.id}

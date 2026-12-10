@@ -148,7 +148,7 @@ export function AppShell({
       {/* Maska u dołu mówi, że menu ciągnie się dalej — przy rozwiniętym
           Social na niższym ekranie ostatnie pozycje chowały się pod stopką
           bez żadnego śladu. */}
-      <nav className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)] no-scrollbar">
         {/* Wytyczne (ścieżka Joinera): ikona dashboardu zostaje widoczna
             także bez teamu. Kliknięcie prowadzi do „Dołącz do teamu albo
             stwórz własny startup" — nie do pustego ekranu. */}
