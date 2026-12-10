@@ -244,5 +244,7 @@
   "summary.fix": "Popraw",
   "listRow.done": "Gotowe",
   "listRow.partial": "W toku",
-  "listRow.todo": "Do zrobienia"
+  "listRow.todo": "Do zrobienia",
+  "fields.startersLabel": "Zacznij od:",
+  "fields.startersPlaceholder": "Kliknij „Zacznij od” albo pisz od razu…"
 }

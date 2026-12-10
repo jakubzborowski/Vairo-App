@@ -215,6 +215,14 @@ odpowiedź" — dla wysyłającego to pierwsza wiadomość do kogoś. W Zaprosze
 
 ---
 
+## Zlecenia i usługi — osobny moduł
+
+Marketplace ma własny dokument: [marketplace.md](marketplace.md) (070).
+Pierwsza wersja z `feature/founder-tools` (055/064/068 — zlecenia bez
+płatności, oferta → rozmowa) została zastąpiona i jej tabele usuwa 070.
+Z tamtej gałęzi zostaje w Social tylko „Zgłoś” przy roli i profilu
+(`content_reports`) z kolejką w Panelu testowym.
+
 ## Nawigacja — w menu jest tylko to, co działa
 
 Żadnej pozycji wyszarzonej, żadnego „wkrótce", żadnego linku do ekranu

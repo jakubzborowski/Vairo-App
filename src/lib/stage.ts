@@ -16,6 +16,7 @@ import {
   type ValidationCategory,
 } from "@/types/startup";
 import { loadSubpointGoalConditions } from "@/lib/goals";
+import { getMarketStatus } from "@/lib/market/data";
 import { getLocale, getT } from "@/i18n/server";
 import {
   isMissingTranslations,
@@ -227,14 +228,24 @@ export async function loadStageTree(
       .in("key", params.activeCategories);
   };
 
-  const [goalConditions, { data: progressRows }, categoryResult] = await Promise.all([
+  const [goalConditions, { data: progressRows }, categoryResult, market] = await Promise.all([
     loadSubpointGoalConditions(supabase, stage.startup_id, stage.id),
     supabase
       .from("stage_subpoint_progress")
       .select("subpoint_id, is_complete")
       .eq("startup_stage_id", stage.id),
     treeSelect(true),
+    getMarketStatus(supabase),
   ]);
+  // Pole-przycisk do marketplace'u (treść Preparation od 061) ma sens tylko
+  // wtedy, gdy marketplace istnieje. Przy trybie 'off' adres to 404, więc
+  // przycisk byłby fake UI. Pole jest nieobowiązkowe — postęp się nie zmienia.
+  const hiddenField = (f: RawField) =>
+    market.mode === "off" &&
+    f.kind === "action" &&
+    !f.is_required &&
+    typeof f.config?.href === "string" &&
+    f.config.href.startsWith("/app/market");
   const storedComplete = new Map(
     (progressRows ?? []).map((row) => [row.subpoint_id as string, Boolean(row.is_complete)])
   );
@@ -276,7 +287,10 @@ export async function loadStageTree(
             }
           }
 
-          const fields = (rawSubpoint.fields ?? []).sort(byPosition).map((f) => ({
+          const fields = (rawSubpoint.fields ?? [])
+            .filter((f) => !hiddenField(f))
+            .sort(byPosition)
+            .map((f) => ({
             id: f.id,
             key: f.key,
             kind: f.kind,

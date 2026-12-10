@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, FileText } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, FileText, Presentation } from "lucide-react";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { getActiveStartupId } from "@/lib/active-team";
 import { getUserStartups, resolveActiveStartup } from "@/lib/startup";
@@ -102,6 +102,8 @@ export default async function StageSummaryPage({
 
   const goesToCategories = next === "categories";
   const canEdit = canEditStageData(active.role);
+  const tp = await getT("pitch");
+  const pitchReady = program.some((item) => item.key === "idea" && item.status === "completed");
 
   return (
     <div className="page">
@@ -195,6 +197,21 @@ export default async function StageSummaryPage({
           ))}
         </div>
       )}
+
+      {/* Po zamknięciu Idei odpowiedzi składają się w one-pager i pitch deck
+          (/app/pitch) — tu jest naturalne miejsce, żeby się o tym dowiedzieć. */}
+      {pitchReady && (entry?.key === "idea" || entry?.key === "preparation") ? (
+        <section className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[var(--surface)] px-5 py-4">
+          <div className="min-w-0">
+            <h2 className="font-heading text-[15px] font-semibold text-white">{tp("fromSummary.title")}</h2>
+            <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-[var(--text-muted)]">{tp("fromSummary.body")}</p>
+          </div>
+          <Button href="/app/pitch" variant="secondary">
+            <Presentation className="size-4" aria-hidden="true" />
+            {tp("fromSummary.action")}
+          </Button>
+        </section>
+      ) : null}
 
       <footer className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[var(--surface)] px-5 py-4">
         <p className="min-w-0 text-[13px] text-[var(--text-subtle)]">

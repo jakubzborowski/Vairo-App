@@ -20,6 +20,7 @@ tam zajrzeć, bez otwierania go.
 | [docs/deletion.md](docs/deletion.md) | nowy trigger `DELETE`, nowy bucket, cokolwiek kasującego |
 | [docs/content.md](docs/content.md) | zmiana pytań w etapach, importer treści, `answer_key` |
 | [docs/i18n.md](docs/i18n.md) | każdy nowy albo zmieniony tekst — interfejs i treść etapów są w 5 językach |
+| [docs/analytics.md](docs/analytics.md) | nowa kluczowa akcja użytkownika — zdarzenie `track()` po udanym zapisie, bez treści |
 | [supabase/README.md](supabase/README.md) | kolejność odpalania migracji na świeżej bazie |
 
 > Plany, audyty i rozpiski są w `_plan/` — katalog lokalny, w `.gitignore`.
@@ -233,6 +234,11 @@ Trzy rzeczy z tej warstwy wiążą wszędzie, więc stoją tutaj:
 - **Publiczne jest to, co człowiek napisał dla obcych; prywatne jest to, co
   system o nim policzył.** Wyliczony etap walidacji wychodzi na zewnątrz
   wyłącznie za zgodą (`show_stage_publicly`, migracja 016).
+- **Tablica ról (`/app/social/roles`) to te same dane w trzech widokach**
+  (Lista, Półki, Talia), wybór zostaje w przeglądarce. Kolejność zawsze od
+  najnowszych; filtry („Pasuje do moich umiejętności”, obszar, czas, zadanie
+  próbne) włącza człowiek. Płatne wyróżnienie roli z mockupu NIE jest
+  wdrożone — wymaga płatności i świadomej zmiany zasady niżej.
 - **Nie budujemy algorytmu rekomendacji.** Karta nazywa pokrycie, które i tak
   jest w danych. Nie liczymy wyniku, nie sortujemy „od najlepszych", nikogo
   nie ukrywamy — wymyślony powód to fake UI.
@@ -270,12 +276,15 @@ src/
       layout.tsx            user + lista teamów + aktywny kontekst (raz dla całości)
       page.tsx              dashboard: pasek etapów + karta bieżącego etapu
       stage/                ekran etapu + akcje zapisu odpowiedzi
+      personas/             Klienci: karty person zespołu, new/ kreator z podglądem karty (awatary DiceBear, CC0), [id]/edit/ edycja, simulate/ symulacja rynku
+      pitch/                one-pager i pitch deck z odpowiedzi zespołu (od zamknięcia Idei), druk do PDF
       settings/profile/     edytor profilu osobowego
       startups/new/         kreator zakładania startupu
       team/                 skład, role, otwarte role, zgłoszenia
       team/profile/         profil publiczny teamu (to, co widzą obcy)
       social/people/        talia „szukam ludzi" (+ [id]/ profil osoby)
       social/teams/         talia „szukam projektu" (+ [id]/ profil teamu)
+      social/roles/         Tablica ról: otwarte role wszystkich startupów, widoki Lista / Półki / Talia do wyboru (067)
       social/discover/      stary adres — tylko przekierowanie
       social/me/            podgląd własnej karty + ustawienia widoczności
       social/start/         kreator profilu publicznego (wejście do Social)
@@ -288,13 +297,15 @@ src/
       program/              jak działa Vairo — pięć etapów, z bazy
       stage/summary/        wszystko, co zespół ustalił w jednym etapie
       stage/complete/       koniec programu po MVP: wyniki i kontakt (bez płatności)
-      test-panel/           Panel testowy: przeskok etapów w dowolnym startupie (tylko `platform_testers`, reszta dostaje 404)
+      test-panel/           Panel testowy: przeskok etapów w dowolnym startupie + kolejka zgłoszeń ról i profili + blokada w Marketplace (tylko `platform_testers`, reszta dostaje 404)
+      reports/              akcja „Zgłoś” przy roli i profilu (`content_reports`, 068); ogłoszenia zgłasza się do Moderacji (070)
       goals/ tasks/         tracker Execution: cele z dowodem i zadania pod nimi
       goals/[id] goals/new  szczegół celu (strona, nie modal) i kreator w 5 krokach
       workflows/            Rozpiska — schemat pracy z wersjami
       calendar/             terminy celów i zadań
       docs/ files/          wspólne notatki i biblioteka plików (od Preparation)
     onboarding/             ścieżka: path → name → idea → categories
+    stats/                  Panel wyników na subdomenie stats.… (proxy.ts przepisuje „/” → /stats i nie wpuszcza tam reszty aplikacji); dostęp: metrics_viewers
   components/
     app/                    powłoka aplikacji: sidebar, switcher, profil
     stage/                  silnik etapów: listy, modal, 14 typów pól, odczyt
@@ -499,15 +510,31 @@ Migracje w `supabase/migrations/`, odpalane ręcznie w Supabase → SQL Editor,
 | `052_content_translations` | tłumaczenia treści etapów w EN, DE, UK, ES (generowane) — obowiązuje zamiast 050 |
 | `053_tester_panel` | Panel testowy: `platform_testers` (bez polityk RLS, dopisywanie tylko w SQL), `is_platform_tester()`, `tester_startups()`, `tester_jump_to_stage()` — przeskok etapów w dowolnym startupie |
 | `054_invite_responses_and_names` | Odpowiedź na zaproszenie od zespołu to `invite_accepted` / `invite_declined` (zapraszający dostawał „Jesteś w {team}"), nowa wersja `notify_join_request()`; `my_join_request_parties()` — nazwa i logo zespołu oraz nazwa zapraszającego dla osoby, której prośba dotyczy (RLS odcinał jej embed) |
+| `055_marketplace` | Marketplace: `market_listings` (zlecenie startupu, dodaje Founder/Admin), `market_listing_skills`, `market_offers` (jedna oferta na osobę, trigger `market_offer_guard`: tylko otwarte, nie na zlecenie własnego zespołu), widok `public_market_listings` (otwarte + nazwa z `public_startups` + liczba ofert bez autorów), `respond_market_offer()` (przyjęcie = odmowa pozostałych + rozmowa z wiadomością z oferty), powiadomienia `market_offer_*`. Bez płatności. **Pierwsza wersja — tabele i funkcje usuwa 070** |
+| `056_personas` | Klienci: `startup_personas` — karta persony pisana przez zespół (imię, wiek, zajęcie, cytat, cel, frustracja, obecny sposób, obiekcja, gdzie szukać, budżet), awatar jako styl + seed DiceBear (bez plików w Storage), kolor z palety kategorii. RLS: czyta zespół, pisze Founder/Admin; bez widoku `public_*` |
+| `057_persona_checks` | `startup_personas.checks` — co z persony potwierdziło się w rozmowach (`confirmed` / `rejected`, brak klucza = nie sprawdzone); strażnik `persona_checks_valid()`. Karta liczy „X z Y sprawdzone” |
+| `058_content_idea_v1` | treść Idei (generowana): w „Przykładowy użytkownik” nieobowiązkowe pole `action` → `/app/personas/new?from=idea`. 040 zostaje historyczny |
+| `059_content_preparation_v1` | treść Preparation (generowana): w „Porozmawiaj z osobami” dwa nieobowiązkowe pola `action` do person (szukanie rozmówców, zaznaczenie wyników). 041 zostaje historyczny |
+| `060_content_translations` | tłumaczenia treści etapów (generowane) z nowymi polami person — obowiązuje zamiast 052 |
+| `061_content_preparation_v1` | treść Preparation (generowana): w „Kto pomoże przy mniejszych zadaniach” nieobowiązkowe pole `action` → `/app/market/new` (zlecenie w marketplace). 059 zostaje historyczny. Przycisk pokazuje się tylko, gdy marketplace jest włączony (`payments_mode` ≠ `off`) |
+| `062_content_translations` | tłumaczenia treści etapów (generowane) z polem zlecenia — obowiązuje zamiast 060 |
+| `063_market_simulations` | Symulacja rynku: `market_simulations` (opis pomysłu + wynik jsonb). RLS: czyta zespół, uruchamia i kasuje Founder/Admin. Bez widoku `public_*` |
+| `064_market_delivery_reviews` | Marketplace — realizacja i opinie (wzór Useme/Fiverr, bez płatności): statusy `delivered` / `completed`, `deliver_market_work()` (tylko wykonawca), `respond_market_delivery()` (akceptacja albo poprawki, Founder/Admin), strażnik `market_work_guard` (status realizacji zmieniają wyłącznie te funkcje), `market_reviews` + `leave_market_review()` (raz na stronę, 1–5), widok `public_market_reviews` — opinie ślepe: widać je, gdy obie strony wystawiły albo minęło 14 dni. Wykonawca widzi zlecenie przez `is_market_contractor()`. Lista rodzajów powiadomień = 055 + `market_work_*`, `market_review_received`. **Pierwsza wersja — zastąpiona przez 070** |
+| `065_content_idea_v1` | treść Idei (generowana): przyciski „Zacznij od” (`config.starters`) w 6 polach tekstowych punktu „Zdefiniuj problem” — pilot nowej formy etapów; pytania i `answer_key` bez zmian. 058 zostaje historyczny |
+| `066_content_translations` | tłumaczenia treści etapów (generowane) z przyciskami „Zacznij od” — obowiązuje zamiast 062. Skrót: `supabase/066_SKROT_tlumaczenia_zacznij_od.sql` |
+| `067_role_board` | Tablica ról: `startup_open_roles` + `area` (tech/design/marketing/sales/product/other), `trial_task`, `trial_hours` (zadanie próbne); widok `public_open_roles` (otwarte role z widocznych, aktywnych startupów — przez `public_startups`, etap za zgodą); `open_role_marks` (zapisane/pominięte, tylko właściciel). Zgłoszenie = `startup_join_requests` z „Dlaczego Ty?” |
+| `068_market_safety` | Ochrona przed nadużyciami: auto-akceptacja oddanej pracy po 7 dniach (`auto_accept_market_deliveries()`, pg_cron jeśli włączony + wołana przy wejściu na Marketplace), limit poprawek (`revisions_allowed`/`revisions_used`, nowa `respond_market_delivery()`), „Bez wynagrodzenia” (`is_unpaid` w `public_market_listings`), zadanie próbne domyślnie płatne (`trial_paid`, bezpłatne ≤ 4 h), oferta ≥ 40 znaków i limit 10/30 na dobę (nowa `market_offer_guard()`), „Zgłoś” (`content_reports`, 20/dobę) + kolejka i blokada w Panelu testowym (`tester_reports()`, `tester_resolve_report()`, `tester_set_market_ban()`, `market_bans`). Ostatnia definicja `market_work_guard`, `respond_market_delivery`, `market_offer_guard`, `public_market_listings`, `public_open_roles`. **Po 070 zostaje z niej:** zadanie próbne w rolach (`trial_paid`), `public_open_roles`, `content_reports` („Zgłoś” przy roli i profilu), `market_bans`; resztę usuwa 070, a `tester_reports()` i `tester_set_market_ban()` przepina na swoje kolumny |
 | `069_metrics_panel` | Panel wyników (`stats.vairo-network.com`): `metrics_viewers` (e-maile, dopisywanie tylko w SQL), `is_metrics_viewer()`, `metrics_overview()` — wyłącznie agregaty. Wymaga tabel z 055–068 (gałąź `feature/founder-tools`; na produkcyjnej bazie już są) |
 | `070_marketplace` | Zlecenia i usługi: ogłoszenia, zapytania, oferty, zamówienia z płatnością chronioną (tryb `off`/`mock`/`stripe` w `market_settings`), oś zdarzeń, spory, `platform_moderators`, opinie obu stron (ślepe), poprawki w cenie, „Bez wynagrodzenia”, blokady i limity ofert, zgłoszenia, kolejka maili, buckety `market-files`/`market-portfolio`, `market_tick()` w `pg_cron`; `delete_own_account()` odmawia przy zamówieniu w toku. **Zastępuje pierwszą wersję** z `feature/founder-tools` (055/064/068): usuwa jej obiekty, przepina Panel testowy i panel wyników (069). → [docs/marketplace.md](docs/marketplace.md) |
 | `071_market_review_extension` | „Potrzebuję więcej czasu”: zamawiający raz na oddanie przesuwa automatyczną akceptację o `market_settings.review_extension_days` (7); `market_extend_review()`, nowe wersje `market_deliver()` i `market_tick()` |
 | `072_market_moderator_own_case` | Moderator nie rozstrzyga we własnej sprawie: `market_resolve_dispute()` i `market_resolve_report()` odmawiają (`market_own_case`), gdy moderator jest stroną zamówienia albo autorem zgłoszonej rzeczy |
+| `073_content_preparation_v1` | treść Preparation (generowana): „Dodaj zlecenie” prowadzi do kreatora zlecenia z 070 (`/app/market/new/job`) i mówi o płatności chronionej zamiast „płatność ustalacie bezpośrednio z wykonawcą”. 061 zostaje historyczny |
+| `074_content_translations` | tłumaczenia treści etapów (generowane) z nową podpowiedzią przy „Dodaj zlecenie” — obowiązuje zamiast 066. Na bazie po 066: skrót `supabase/074_SKROT_tlumaczenie_zlecenia_platnosc.sql` |
 
 **Schemat bazowy leży POZA `migrations/`.** Tabela `profiles` i onboarding
 powstały przed wprowadzeniem numeracji, więc na świeżej bazie kolejność jest
 taka: `supabase/profiles.sql` → `supabase/fix_ensure_profile.sql` → dopiero
-`migrations/002`…`072`. Zaczęcie od `002` kończy się błędem „relation does not
+`migrations/002`…`074`. Zaczęcie od `002` kończy się błędem „relation does not
 exist", bo ta migracja robi `alter table public.profiles`. Pełna tabela
 kolejności: [supabase/README.md](supabase/README.md).
 
@@ -570,8 +597,9 @@ CRM · osobny czat zespołowy · finanse · pełny HR · zaawansowana analityka 
 time tracking · kreator arkuszy · silnik automatyzacji diagramów · webhooki
 (wychodzące, jako funkcja produktu — przychodzący webhook Stripe w marketplace
 to kanał od dostawcy płatności, ADR 0001) ·
-AI poza mentorem w etapach (patrz niżej — decyzja zespołu po uwagach do
-redesignu). „Współpracownik" w dokumencie **nie** oznacza asystenta AI.
+AI poza mentorem w etapach i symulacją rynku (patrz niżej — decyzje zespołu
+po uwagach do redesignu, symulacja od 12.2026). „Współpracownik" w dokumencie
+**nie** oznacza asystenta AI.
 
 ### Mentor AI w etapach (Claude)
 
@@ -585,7 +613,7 @@ Cztery tryby (`POST /api/ai/assist`): „Podpowiedz” (szybki model), „Oceń 
 odpowiedź”, „Uporządkuj notatki” (JSON → podgląd → „Wstaw”, nic nie trafia do
 pola bez kliknięcia) i przegląd mentora dla punktu oraz przed decyzją o etapie
 (decyzja zostaje przy zespole). Kontekst: pytanie, podpowiedź i przewodnik
-programu + odpowiedzi zespołu z etapu (`src/lib/ai/context.ts`).
+programu + odpowiedzi zespołu z etapu (`src/lib/ai/context.ts`) + persony zespołu ze statusem z rozmów (`personasForAi()` w `src/lib/personas.ts`; poza trybem „Uporządkuj notatki”). Persony idą jako ZAŁOŻENIA — mentor ma wskazywać sprzeczności, nie traktować ich jak danych.
 
 Bezpieczeństwo i koszty: `ANTHROPIC_API_KEY` tylko na serwerze; bez klucza
 przyciski się nie pokazują (`AiProvider` na stronie etapu). Etap czytany
@@ -593,6 +621,34 @@ klientem zalogowanej osoby — RLS wpuszcza tylko członków teamu. Limity na
 osobę w pamięci instancji (`src/lib/rate-limit.ts`). Modele przez
 `AI_MODEL_FAST` / `AI_MODEL_SMART` (domyślnie `claude-haiku-5-5` /
 `claude-sonnet-5-5`); stała część instrukcji z cache promptów. Śledzenie kosztów
-w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `072`.
+w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `074`.
+
+### Symulacja rynku na personach (`/app/personas/simulate`)
+
+Druga, świadomie dopuszczona funkcja AI. AI odgrywa wirtualnych klientów na
+podstawie person zespołu i reaguje na opis pomysłu. **To nie jest badanie
+rynku** — ekran mówi to wprost nad wynikiem. Symulacja dobrze pokazuje
+możliwe zastrzeżenia, słabo przewiduje sprzedaż, dlatego kończy się listą
+pytań na PRAWDZIWE rozmowy, a nie oceną pomysłu. Nie wpisuje niczego do
+odpowiedzi w etapach.
+
+`POST /api/ai/simulate`: do 4 person × 5 nastawień (sceptyk, oszczędny,
+zabiegany, przywiązany do starego sposobu, ciekawski — rozdaje je kod, więc
+skład jest powtarzalny), jedno wywołanie szybkiego modelu na kupującego,
+podliczenie w kodzie, podsumowanie mocniejszym modelem (ryzykowne założenia
++ pytania o przeszłość, nie o opinie). Liczby to „X z N wirtualnych
+klientów”, nigdy „% rynku”. Wynik w `market_simulations` (063), ponowne
+otwarcie nic nie kosztuje. Uruchamia Founder/Admin, 5 na dobę na osobę.
+Instrukcje: `src/lib/ai/simulation-prompts.ts`.
+
+### One-pager i pitch deck (`/app/pitch`)
+
+**Bez AI.** Każda linijka to odpowiedź zespołu z etapu (po `answer_key`),
+persona albo członek składu — `src/lib/pitch.ts` mówi, który klucz idzie do
+której sekcji. Pusta odpowiedź = brak sekcji/slajdu i nazwa na liście
+„Jeszcze puste” nad dokumentem. Odblokowuje się po zamknięciu Idei — pitch
+robi się zwykle długo przed MVP. Druk przeglądarki = PDF: one-pager na A4,
+deck po slajdzie 16:9 na stronę (`@page deck`, klasy `.paper`,
+`.print-root`, `.deck-slide` w `globals.css`; powłoka ma `print:hidden`).
 
 Ścieżka Partner — dopiero w alfie.

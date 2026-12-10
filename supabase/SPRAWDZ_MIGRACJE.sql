@@ -268,6 +268,53 @@ with checks(nr, migracja, co, ok, napraw) as (
                  where conname = 'score_assessments_assessed_by_fkey' and confdeltype = 'n'),
     'odpal 048_score_deletion_and_privacy (po 047) — bez niej usunięcie konta osoby, która pracowała nad celem albo recenzowała, kończy się błędem'),
 
+  -- --- Narzędzia foundera (gałąź feature/founder-tools, 056–068) ------------
+  (53, '056/057', 'Klienci: startup_personas z kolumną checks',
+    exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'startup_personas'
+               and column_name = 'checks'),
+    'odpal 056_personas i 057_persona_checks'),
+
+  (53, '063', 'Symulacja rynku: market_simulations',
+    to_regclass('public.market_simulations') is not null,
+    'odpal 063_market_simulations'),
+
+  (53, '067/068', 'Tablica ról: public_open_roles, open_role_marks, trial_paid',
+    to_regclass('public.public_open_roles') is not null
+    and to_regclass('public.open_role_marks') is not null
+    and exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'startup_open_roles'
+                   and column_name = 'trial_paid'),
+    'odpal 067_role_board i 068_market_safety (PRZED 070)'),
+
+  (53, '068', '„Zgłoś” przy roli i profilu: content_reports',
+    to_regclass('public.content_reports') is not null,
+    'odpal 068_market_safety (PRZED 070)'),
+
+  -- --- Marketplace 070 i to, co nadpisuje ------------------------------------
+  (54, '070', 'market_listings to tabela z 070 (kolumna kind), nie pierwsza wersja z 055',
+    exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'market_listings'
+               and column_name = 'kind'),
+    'odpal 070_marketplace (po 069) — sprząta pierwszą wersję'),
+
+  -- 069 i 068 definiują metrics_overview() i tester_reports() na kolumnach
+  -- pierwszej wersji. Ostatnia ma być wersja z 070 — inaczej panel wyników
+  -- i kolejka zgłoszeń wywalają się dopiero przy otwarciu.
+  (54, '070', 'metrics_overview() liczy marketplace z market_orders (wersja z 070)',
+    to_regprocedure('public.metrics_overview()') is null
+    or exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                where n.nspname = 'public' and p.proname = 'metrics_overview'
+                  and p.prosrc like '%market_orders%'),
+    'ODPAL 070 JESZCZE RAZ — 069 nadpisała metrics_overview() wersją dla starego marketu'),
+
+  (54, '070', 'tester_reports() czyta kolumny z 070 (author_id), nie z 055',
+    to_regprocedure('public.tester_reports()') is null
+    or exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                where n.nspname = 'public' and p.proname = 'tester_reports'
+                  and p.prosrc like '%author_id%'),
+    'ODPAL 070 JESZCZE RAZ — 068 nadpisała tester_reports() wersją dla starego marketu'),
+
   -- --- Treść etapów ---------------------------------------------------------
   (50, '006–028', 'wszystkie 5 etapów ma opublikowaną treść',
     (select count(distinct key) = 5 from public.stage_templates

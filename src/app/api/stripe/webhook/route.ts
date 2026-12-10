@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { retrievePaymentIntent, verifyWebhook } from "@/lib/market/stripe";
 import { sendDueEmails, settleDueMoney } from "@/lib/market/money";
+import { track } from "@/lib/analytics-server";
 
 /**
  * Webhook Stripe — jedyne potwierdzenie płatności (docs/adr/0001). Powrót
@@ -73,6 +74,10 @@ export async function POST(request: Request) {
       const retry = !error.message.includes("market_checkout_mismatch");
       return NextResponse.json({ error: "mark_paid_failed" }, { status: retry ? 500 : 200 });
     }
+    // Płatność Stripe potwierdza tylko webhook, więc tu jest jej zdarzenie
+    // (tryb 'mock' liczy payOrder). Bez kwoty i tytułu — docs/analytics.md.
+    const { data: paid } = await service.from("market_orders").select("buyer_id").eq("id", orderId).maybeSingle();
+    track((paid as { buyer_id: string | null } | null)?.buyer_id, "order_paid", { provider: "stripe" });
     await settleDueMoney(service).catch(() => null);
     await sendDueEmails(service).catch(() => null);
   }

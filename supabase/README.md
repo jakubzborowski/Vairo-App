@@ -72,10 +72,30 @@ tabeli. Każdy plik jest idempotentny, więc ponowne odpalenie niczego nie psuje
 | 56 | `migrations/052_content_translations.sql` | tłumaczenia treści etapów (EN/DE/UK/ES), generowane |
 | 57 | `migrations/053_tester_panel.sql` | Panel testowy: lista testerów i przeskok etapów. Tester dopisywany ręcznie: `insert into public.platform_testers (email) values ('ktos@example.com');` |
 | 58 | `migrations/054_invite_responses_and_names.sql` | Powiadomienie o odpowiedzi na zaproszenie zespołu (`invite_accepted` / `invite_declined`) i `my_join_request_parties()` — osoba zaproszona widzi nazwę zespołu i zapraszającego |
+| 59 | `migrations/055_marketplace.sql` | Marketplace: zlecenia startupów, oferty specjalistów, widok `public_market_listings`, `respond_market_offer()`, powiadomienia `market_offer_*`. **Pierwsza wersja marketplace'u — 070 usuwa jej tabele i funkcje** (zostają `market_bans`, `content_reports`). Na świeżej bazie można odpalić, szkodzić nie szkodzi |
+| 60 | `migrations/056_personas.sql` | Klienci: persony zespołu (`startup_personas`), RLS jak etapy — czyta zespół, pisze Founder/Admin. |
+| 61 | `migrations/057_persona_checks.sql` | statusy założeń persony po rozmowach (`checks`) |
+| 62 | `migrations/058_content_idea_v1.sql` | treść Idei z polem do kreatora person (040 historyczny) |
+| 63 | `migrations/059_content_preparation_v1.sql` | treść Preparation z polami do person (041 historyczny) |
+| 64 | `migrations/060_content_translations.sql` | tłumaczenia treści etapów — obowiązuje zamiast 052 |
+| 65 | `migrations/061_content_preparation_v1.sql` | treść Preparation z polem do marketplace (059 historyczny) |
+| 66 | `migrations/062_content_translations.sql` | tłumaczenia treści etapów — obowiązuje zamiast 060 |
+| 67 | `migrations/063_market_simulations.sql` | Symulacja rynku na personach (`market_simulations`) |
+| 68 | `migrations/064_market_delivery_reviews.sql` | Marketplace: oddanie pracy, akceptacja/poprawki, opinie obu stron — pierwsza wersja, zastąpiona przez 070 |
+| 69 | `migrations/065_content_idea_v1.sql` | treść Idei z przyciskami „Zacznij od” (058 historyczny) |
+| 70 | `migrations/066_content_translations.sql` | tłumaczenia treści etapów — obowiązuje zamiast 062 (na bazie po 062: skrót `066_SKROT_tlumaczenia_zacznij_od.sql`) |
+| 71 | `migrations/067_role_board.sql` | Tablica ról: obszar i zadanie próbne przy roli, widok `public_open_roles`, zapisane/pominięte |
+| 72 | `migrations/068_market_safety.sql` | Ochrona przed nadużyciami w Marketplace i Tablicy ról: auto-akceptacja, limit poprawek, „Bez wynagrodzenia”, limity ofert, zgłoszenia i blokady. pg_cron nieobowiązkowy. Część marketplace'owa zastąpiona przez 070; zostają: zadanie próbne w rolach, `content_reports` („Zgłoś” przy roli i profilu) i `market_bans` |
 | 73 | `migrations/069_metrics_panel.sql` | Panel wyników na `stats.…`: tylko agregaty; dostęp `insert into public.metrics_viewers (email) values ('ktos@example.com');`. Odpalać po 055–068 |
 | 74 | `migrations/070_marketplace.sql` | **Odpalać po 069** (numer 055 zajęła pierwsza wersja marketplace'u z `feature/founder-tools`; 070 ją zastępuje i sprząta). Zlecenia i usługi: ogłoszenia, oferty, zamówienia z płatnością chronioną, spory, moderatorzy, opinie obu stron, poprawki w cenie, „Bez wynagrodzenia”, blokady, buckety `market-files` i `market-portfolio`, zegar `market_tick()` w `pg_cron` (gdy włączony). Domyślnie wyłączone — `update public.market_settings set payments_mode = 'mock';` włącza tryb testowy. Moderator: `insert into public.platform_moderators (email) values ('ktos@example.com');` Szczegóły: `docs/marketplace.md` |
 | 75 | `migrations/071_market_review_extension.sql` | „Potrzebuję więcej czasu” — jednorazowe przedłużenie terminu oceny oddanej pracy (o 7 dni). Odpalać po 070 |
 | 76 | `migrations/072_market_moderator_own_case.sql` | Moderator nie rozstrzyga sporu ani zgłoszenia we własnej sprawie. Odpalać po 071 |
+| 77 | `migrations/073_content_preparation_v1.sql` | treść Preparation: „Dodaj zlecenie” → kreator zlecenia z 070, podpowiedź o płatności chronionej (061 historyczny) |
+| 78 | `migrations/074_content_translations.sql` | tłumaczenia treści etapów — obowiązuje zamiast 066. ~1,6 MB: na bazie po 066 wystarczy `supabase/074_SKROT_tlumaczenie_zlecenia_platnosc.sql` (po 073) |
+
+> **055, 064, 068, 069 i pliki `WDROZENIE_061-064` / `065-068` / `069` mają strażnika:** na bazie, w której jest już 070 (`market_listings.kind`), przerywają w pierwszej instrukcji i niczego nie zmieniają. Bez tego powtórne odpalenie nadpisałoby funkcje i triggery nowego marketplace'u wersjami z pierwszej. Na świeżej bazie, w kolejności z tabeli, strażnik nic nie robi.
+
+> `060_content_translations.sql` ma ~1,6 MB — SQL Editor go nie przyjmie. Na bazie, na której wcześniej odpalono 052, wystarczy `supabase/060_SKROT_tlumaczenia_person.sql` (trzy nowe tłumaczenia). Tak samo 062: po 060 wystarczy `supabase/062_SKROT_tlumaczenie_zlecenia.sql`. Na świeżej bazie pełne pliki przez `psql`. Kopiując migracje w PowerShellu, zawsze `Get-Content … -Raw -Encoding UTF8` — bez tego polskie znaki psują się w bazie.
 
 > **022 i 023 to wcześniejsze wygenerowania tej samej treści co 024.** Każde
 > jest idempotentne i usuwa to, czego nie ma w swoim JSON-ie, więc odpalenie

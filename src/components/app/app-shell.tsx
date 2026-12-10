@@ -368,7 +368,7 @@ export function AppShell({
       {/* Sidebar jest lekko przezroczysty, żeby światło z tła pod nim
           przechodziło — bez tego byłby płaskim czarnym pasem doklejonym
           do reszty. */}
-      <aside className="sticky top-0 z-10 hidden h-svh w-[248px] shrink-0 border-r border-white/[0.06] bg-[var(--sidebar)]/80 backdrop-blur-xl lg:block">
+      <aside className="sticky top-0 z-10 hidden h-svh print:!hidden w-[248px] shrink-0 border-r border-white/[0.06] bg-[var(--sidebar)]/80 backdrop-blur-xl lg:block">
         {sidebar}
       </aside>
 
@@ -391,7 +391,7 @@ export function AppShell({
       ) : null}
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-white/[0.06] bg-[var(--bg)]/85 px-4 py-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 flex items-center print:hidden gap-3 border-b border-white/[0.06] bg-[var(--bg)]/85 px-4 py-3 backdrop-blur lg:hidden">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}

@@ -244,5 +244,7 @@
   "listRow.partial": "In Arbeit",
   "listRow.todo": "Zu erledigen",
   "summary.done": "Fertig",
-  "summary.fix": "Korrigieren"
+  "summary.fix": "Korrigieren",
+  "fields.startersLabel": "Beginne mit:",
+  "fields.startersPlaceholder": "Klicke auf „Beginne mit“ oder schreib direkt los…"
 }

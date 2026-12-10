@@ -1,5 +1,6 @@
 "use server";
 
+import { track } from "@/lib/analytics-server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -93,6 +94,7 @@ export async function createStartup(formData: FormData) {
   // w poprzednim workspace i nie zrozumiał, co się stało.
   await setActiveStartupId(startup.id);
 
+  track(user.id, "startup_created", { withIdea: Boolean(idea) });
   revalidatePath("/app", "layout");
   redirect("/app/stage");
 }

@@ -53,5 +53,8 @@
   "tour.skip": "Skip",
   "tour.start": "Let's go",
   "market": "Jobs and services",
-  "moderation": "Moderation"
+  "moderation": "Moderation",
+  "personas": "Customers",
+  "pitch": "Pitch and one-pager",
+  "roles": "Role board"
 }

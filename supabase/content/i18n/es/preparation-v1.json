@@ -436,5 +436,17 @@
   "b2c/returns/handling/flow.config.columns.product.label": "Qué debe permitir el producto o la venta",
   "b2c/returns/handling/flow.config.columns.product.placeholder": "P. ej. encontrar el contacto y el número de compra",
   "b2c/returns/handling/flow.config.columns.manual.label": "Qué haréis a mano",
-  "b2c/returns/handling/flow.config.columns.manual.placeholder": "Revisión, respuesta, reembolso"
+  "b2c/returns/handling/flow.config.columns.manual.placeholder": "Revisión, respuesta, reembolso",
+  "general/rozmowy/znajdz-rozmowcow/persony.question": "Buscad personas parecidas a vuestras personas. La casilla «Dónde encontrarla» de la tarjeta indica dónde verlas.",
+  "general/rozmowy/znajdz-rozmowcow/persony.help": "Paso opcional. Si aún no tenéis personas, podéis añadirlas en Clientes.",
+  "general/rozmowy/znajdz-rozmowcow/persony.config.confirm_label": "Sabemos a quién buscamos",
+  "general/rozmowy/znajdz-rozmowcow/persony.config.label": "Abrir personas",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.question": "Marcad en las tarjetas de persona qué suposiciones se confirmaron en las conversaciones y cuáles no.",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.help": "Cada casilla de la tarjeta (objetivo, frustración, presupuesto…) tiene un estado: confirmado, no confirmado o sin comprobar. Paso opcional.",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.confirm_label": "Las personas están actualizadas",
+  "general/rozmowy/podsumuj-rozmowy/persony-sprawdzone.config.label": "Marcar en las tarjetas",
+  "general/scope/helpers/zlecenie.question": "Si no tenéis a quién pedírselo, publicad un encargo en el marketplace: los especialistas enviarán ofertas.",
+  "general/scope/helpers/zlecenie.help": "Paso opcional. El encargo para el equipo lo publica el Founder o el Admin. El pago está protegido por Vairo: el dinero espera hasta que aceptéis el trabajo.",
+  "general/scope/helpers/zlecenie.config.label": "Añadir encargo",
+  "general/scope/helpers/zlecenie.config.confirm_label": "El encargo está publicado"
 }

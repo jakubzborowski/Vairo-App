@@ -25,7 +25,7 @@ export function AppBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden print:hidden"
     >
       {/* Jedno źródło światła u góry — bezbarwne. To ono sprawia, że karty
           niżej czyta się jako przedmioty leżące na powierzchni. */}

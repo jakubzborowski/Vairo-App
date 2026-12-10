@@ -110,5 +110,7 @@
   "next.marketWork": "Pedido por completar: {title}",
   "next.marketWorkWhy": "El cliente ha pagado: el dinero espera a la entrega del trabajo.",
   "next.marketPay": "Termina el pago: {title}",
-  "next.marketPayWhy": "La oferta está aceptada, pero el pedido empieza solo tras el pago."
+  "next.marketPayWhy": "La oferta está aceptada, pero el pedido empieza solo tras el pago.",
+  "next.personas": "Describid para quién construís",
+  "next.personasWhy": "Una tarjeta de persona con nombre, cara y una frase os mantiene centrados en un cliente, y ayuda en las conversaciones de Preparation."
 }

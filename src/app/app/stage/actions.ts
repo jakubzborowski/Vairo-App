@@ -1,5 +1,6 @@
 "use server";
 
+import { track } from "@/lib/analytics-server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -167,6 +168,7 @@ export async function saveSubpointAnswers(input: {
   // dodatkowo wołać `router.refresh()`.
   revalidatePath("/app/stage");
   revalidatePath("/app");
+  track(user.id, "stage_answer_saved");
   return { error: null };
 }
 
@@ -318,6 +320,7 @@ async function runCloseStage(
   });
 
   if (error) return { error: await translateStageError(error.message) };
+  track(user.id, "stage_closed", { stage: templateKey, decision: input.decision });
 
   // Cały layout: menu boczne pokazuje Cele, Taski i Rozpiskę dopiero po
   // domknięciu Preparation, a przełącznik teamu rysuje kreski etapów.

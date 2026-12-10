@@ -53,5 +53,8 @@
   "tour.skip": "Saltar",
   "tour.start": "Empezar",
   "market": "Encargos y servicios",
-  "moderation": "Moderación"
+  "moderation": "Moderación",
+  "personas": "Clientes",
+  "pitch": "Pitch y one-pager",
+  "roles": "Tablón de roles"
 }

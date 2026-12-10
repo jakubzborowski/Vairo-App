@@ -47,10 +47,16 @@ const MIGRATION_NUMBER = {
   // Idea dostała nową wersję treści po uwagach do redesignu (B2C, konkurencja,
   // Hardware). 007 zostaje jako historyczny — tak jak 022/023 przy Preparation.
   // Numer > 021, więc treść Idei może już używać `skip_when`.
-  idea: "040",
+  // 058: pole „Stwórz kartę persony” w „Przykładowy użytkownik” (persony, 056).
+  // 065: przyciski „Zacznij od” (config.starters) w „Zdefiniuj problem” — pilot nowej formy etapów.
+  idea: "065",
   // Kolejne wygenerowanie Preparation (po uwagach do redesignu: punkt
   // „Porozmawiaj z osobami” przeniesiony z Idei). 022–024 zostają historyczne.
-  preparation: "041",
+  // 059: pola z personami w „Porozmawiaj z osobami” (persony, 056–057).
+  // 061: pole „Dodaj zlecenie” w „Osoby potrzebne do konkretnej pracy” (marketplace, 055).
+  // 073: „Dodaj zlecenie” prowadzi do kreatora zlecenia z 070 i mówi o płatności
+  //      chronionej (wcześniej: „płatność ustalacie bezpośrednio z wykonawcą”).
+  preparation: "073",
   execution: "042",
   // MVP było na gałęzi pod 021 i zderzało się z 021_preparation_tools.
   // Treść MVP odwołuje się do typów celów z 025, więc idzie po Execution.

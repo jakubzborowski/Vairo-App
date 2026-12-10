@@ -110,5 +110,7 @@
   "next.marketWork": "Zamówienie do wykonania: {title}",
   "next.marketWorkWhy": "Zamawiający zapłacił — pieniądze czekają na oddanie pracy.",
   "next.marketPay": "Dokończ płatność: {title}",
-  "next.marketPayWhy": "Oferta jest przyjęta, ale zamówienie ruszy dopiero po płatności."
+  "next.marketPayWhy": "Oferta jest przyjęta, ale zamówienie ruszy dopiero po płatności.",
+  "next.personas": "Opiszcie, dla kogo budujecie",
+  "next.personasWhy": "Karta persony z imieniem, twarzą i cytatem pomaga trzymać się jednego klienta — i przyda się przy rozmowach w Preparation."
 }

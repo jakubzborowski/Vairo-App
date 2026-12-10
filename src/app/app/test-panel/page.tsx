@@ -3,6 +3,7 @@ import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { currentProgramEntry, loadStageProgram, type StageProgramEntry } from "@/lib/stage";
 import { isPlatformTester, type TesterStartupRow } from "@/lib/tester";
 import { TesterPanel, type TesterStartup } from "@/components/tester/tester-panel";
+import { ReportsQueue, type QueueReport } from "@/components/tester/reports-queue";
 import { getT } from "@/i18n/server";
 
 export async function generateMetadata() {
@@ -26,9 +27,11 @@ export default async function TestPanelPage() {
 
   if (!(await isPlatformTester(supabase))) notFound();
 
-  const [program, { data, error }] = await Promise.all([
+  const [program, { data, error }, reportsRes] = await Promise.all([
     loadStageProgram(supabase, null),
     supabase.rpc("tester_startups"),
+    // Kolejka zgłoszeń (068). Bez migracji — pusta z informacją.
+    supabase.rpc("tester_reports"),
   ]);
 
   const rows = (error ? [] : (data ?? [])) as TesterStartupRow[];
@@ -59,6 +62,10 @@ export default async function TestPanelPage() {
         stages={program.map((entry) => ({ key: entry.key, title: entry.title }))}
         startups={startups}
         loadFailed={Boolean(error)}
+      />
+      <ReportsQueue
+        reports={(reportsRes.error ? [] : (reportsRes.data ?? [])) as QueueReport[]}
+        loadFailed={Boolean(reportsRes.error)}
       />
     </div>
   );

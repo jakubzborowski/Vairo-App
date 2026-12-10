@@ -7,6 +7,7 @@ import { getUserStartups } from "@/lib/startup";
 import { loadConversationPartners } from "@/lib/messages";
 import { InviteButton } from "@/components/social/invite-button";
 import { MessageButton } from "@/components/social/message-button";
+import { ReportButton } from "@/components/reports/report-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody } from "@/components/ui/card";
@@ -176,6 +177,11 @@ export default async function PublicProfilePage({
                 profileName={person.full_name ?? t("person.thisPersonAcc")}
                 teams={invitable}
               />
+            ) : null}
+            {person.id !== user.id ? (
+              <div className="ml-auto">
+                <ReportButton targetType="profile" targetId={person.id} />
+              </div>
             ) : null}
           </div>
 

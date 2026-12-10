@@ -15,9 +15,14 @@ import market from "./market.json";
 import nav from "./nav.json";
 import notifications from "./notifications.json";
 import onboarding from "./onboarding.json";
+import personas from "./personas.json";
+import pitch from "./pitch.json";
 import program from "./program.json";
+import reports from "./reports.json";
+import roles from "./roles.json";
 import score from "./score.json";
 import settings from "./settings.json";
+import simulation from "./simulation.json";
 import social from "./social.json";
 import stage from "./stage.json";
 import startups from "./startups.json";
@@ -42,9 +47,14 @@ const messages = {
   "nav": nav,
   "notifications": notifications,
   "onboarding": onboarding,
+  "personas": personas,
+  "pitch": pitch,
   "program": program,
+  "reports": reports,
+  "roles": roles,
   "score": score,
   "settings": settings,
+  "simulation": simulation,
   "social": social,
   "stage": stage,
   "startups": startups,

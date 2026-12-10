@@ -52,11 +52,20 @@ ma. Dlatego `MIGRATION_NUMBER.idea` = `034`: kolejne wygenerowanie Idei
 nadpisuje 034, a 007 zostaje jako historyczny — tak samo jak 022 i 023 przy
 Preparation. Na świeżej bazie biegną oba; 034 usuwa to, czego już nie ma.
 
-**Aktualne numery (od listopada 2026): Ambition `039`, Idea `040`,
-Preparation `041`, Execution `042`, MVP `028`.** Powód: treść przepisana na
+**Aktualne numery (od grudnia 2026): Ambition `039`, Idea `065`,
+Preparation `073`, Execution `042`, MVP `028`, tłumaczenia `074`.**
+Ambition i Execution — powód: treść przepisana na
 formy bezosobowe (bez „pomyślałeś”, „pracujesz sam”). Nowe wygenerowanie
 nadpisuje plik pod aktualnym numerem; zmiana numeru = tylko wtedy, gdy plik
 pod obecnym numerem był już u kogoś odpalony, a treść się zmienia.
+Idea (058) i Preparation (059) dostały nieobowiązkowe pola `action`
+prowadzące do person (056–057); 040 i 041 zostają historyczne.
+Preparation (061) dostał jeszcze pole `action` do marketplace przy „Kto
+pomoże przy mniejszych zadaniach”; 059 zostaje historyczny.
+Preparation (073) i tłumaczenia (074): to samo pole prowadzi do kreatora
+zlecenia z marketplace'u 070 i mówi o płatności chronionej; 061 i 066
+zostają historyczne. Pole `action` z adresem `/app/market…` aplikacja ukrywa,
+gdy marketplace jest wyłączony (`loadStageTree()` w `src/lib/stage.ts`).
 
 Warunek z polem `checkmark` zapisujemy jako `"equals": true`, nie `one_of`:
 aplikacja porównuje `one_of` wyłącznie z tekstem, więc zaznaczenie (`true`)
@@ -105,3 +114,17 @@ Importer nadaje każdemu polu `shared_key` = `<stage>.<punkt>.<podpunkt>.<pole>`
 więc ponowny import **nie osierocia zapisanych odpowiedzi**. Pola współdzielone
 między kategoriami (oznaczone gwiazdką w dokumentach źródłowych) dostają wspólny
 `shared_key` → jedno pytanie, jedna odpowiedź, niezależnie od kategorii.
+
+## Przyciski „Zacznij od” (`config.starters`)
+
+Nowa forma etapów: mniej pustej kartki, ta sama treść. Pole `short_text` /
+`long_text` może mieć `"starters": ["Kogo dotyczy:", "Co nie działa:", …]`.
+Nad polem pojawiają się przyciski; klik dopisuje linijkę z tym początkiem,
+użyty przycisk robi się zielony. Odpowiedź dalej jest wolnym tekstem zespołu.
+
+Zasada doboru: przyciski **rozkładają pytanie na części, o które ono samo
+prosi** (pytanie „co nie działa, kogo dotyczy i dlaczego” → trzy przyciski)
+albo nazywają to, co wymienia podpowiedź („Strata czasu, koszty, błędy…”).
+Nie dopisujemy nowych pytań przez przyciski — to zmieniałoby treść.
+Tłumaczenia: klucze `….config.starters.<i>` w `supabase/content/i18n/<język>/`.
+Pilot: Idea → „Zdefiniuj problem” (065).

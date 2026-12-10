@@ -28,7 +28,12 @@
                   "question": "Co aktualnie nie działa, kogo ten problem dotyczy i dlaczego?",
                   "help": "Im konkretniej, tym lepiej. „Ludzie tracą czas” jest za szerokie — opisz konkretną osobę i konkretną sytuację.",
                   "config": {
-                    "min": 40
+                    "min": 40,
+                    "starters": [
+                      "Kogo dotyczy:",
+                      "Co nie działa:",
+                      "Dlaczego:"
+                    ]
                   }
                 },
                 {
@@ -37,7 +42,12 @@
                   "question": "Opisz konkretną sytuację, moment i kontekst, w którym problem występuje.",
                   "help": "Kiedy dokładnie to się dzieje? Raz w tygodniu, przy każdym zamówieniu, na koniec miesiąca?",
                   "config": {
-                    "min": 40
+                    "min": 40,
+                    "starters": [
+                      "Kiedy:",
+                      "Jak często:",
+                      "W jakim kontekście:"
+                    ]
                   }
                 }
               ]
@@ -52,7 +62,12 @@
                   "question": "Opisz osobę lub organizację, której problem dotyczy.",
                   "help": "Rola, sytuacja, branża — to, co ma znaczenie dla twojego pomysłu. Zamiast „przedsiębiorcy” napisz „właściciele małych sklepów internetowych”.",
                   "config": {
-                    "min": 30
+                    "min": 30,
+                    "starters": [
+                      "Rola:",
+                      "Sytuacja:",
+                      "Branża:"
+                    ]
                   },
                   "shared": "idea.profil-uzytkownika"
                 },
@@ -62,7 +77,24 @@
                   "question": "Jak ta osoba radzi sobie z problemem dzisiaj?",
                   "help": "Jakie produkty, usługi, procesy, obejścia lub rozwiązania ręczne wykorzystuje? Jeśli nie robi nic — to też jest odpowiedź.",
                   "config": {
-                    "min": 30
+                    "min": 30,
+                    "starters": [
+                      "Używa:",
+                      "Obchodzi to tak:",
+                      "Nic nie robi, bo"
+                    ]
+                  }
+                },
+                {
+                  "key": "persona",
+                  "kind": "action",
+                  "question": "Zrób z tego opisu kartę persony — z imieniem, twarzą i cytatem. Łatwiej potem pamiętać, dla kogo budujecie.",
+                  "help": "Kreator weźmie to, co już tu wpisano. Krok nieobowiązkowy.",
+                  "is_required": false,
+                  "config": {
+                    "href": "/app/personas/new?from=idea",
+                    "label": "Stwórz kartę persony",
+                    "confirm_label": "Persona jest gotowa"
                   }
                 }
               ]
@@ -77,7 +109,14 @@
                   "question": "Wskaż konkretne problemy z obecnym sposobem działania.",
                   "help": "Strata czasu, koszty, błędy, frustracja, brak wygody. Podawaj liczby, kiedy masz podstawę: „według rozmówcy około godziny tygodniowo”.",
                   "config": {
-                    "min": 30
+                    "min": 30,
+                    "starters": [
+                      "Strata czasu:",
+                      "Koszty:",
+                      "Błędy:",
+                      "Frustracja:",
+                      "Brak wygody:"
+                    ]
                   }
                 },
                 {
@@ -86,7 +125,13 @@
                   "question": "Jakie konsekwencje się za tym ciągną?",
                   "help": "Utracone przychody, ryzyko, zmarnowane zasoby, przepuszczone możliwości. Oddziel samą przeszkodę od jej skutków.",
                   "config": {
-                    "min": 30
+                    "min": 30,
+                    "starters": [
+                      "Utracone przychody:",
+                      "Ryzyko:",
+                      "Zmarnowane zasoby:",
+                      "Przepuszczone możliwości:"
+                    ]
                   }
                 }
               ]

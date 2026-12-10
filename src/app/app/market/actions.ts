@@ -5,6 +5,7 @@ import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getSiteUrl } from "@/lib/supabase/config";
 import { translateDbError } from "@/lib/db-errors";
+import { track, type ProductEvent } from "@/lib/analytics-server";
 import { getLocale, getT } from "@/i18n/server";
 import { getMarketStatus, getPayoutState, isUuid } from "@/lib/market/data";
 import { sendDueEmails, settleDueMoney } from "@/lib/market/money";
@@ -89,6 +90,15 @@ async function rpc<T = unknown>(fn: string, args: Record<string, unknown>) {
   return { data: data as T, error: null } as const;
 }
 
+/**
+ * Zdarzenie w PostHogu po udanej akcji (docs/analytics.md). Same kategorie
+ * i liczby — nigdy tytuł, opis, kwota ani id drugiej strony.
+ */
+async function trackMarket(event: ProductEvent, properties?: Record<string, string | number | boolean | null>) {
+  const user = await getCurrentUser();
+  track(user?.id, event, properties);
+}
+
 function refresh() {
   revalidatePath("/app/market", "layout");
   revalidatePath("/app", "layout");
@@ -136,6 +146,15 @@ export async function saveListing(id: string | null, payload: ListingPayload): P
   if (id && !isUuid(id)) return { error: await marketError("market_not_found") };
   const { data, error } = await rpc<string>("market_save_listing", { p_id: id, p: payload });
   if (error) return { error };
+  if (!id) {
+    await trackMarket("listing_created", {
+      kind: payload.kind,
+      category: payload.category,
+      asTeam: Boolean(payload.startup_id),
+      unpaid: payload.budget_kind === "unpaid",
+      negotiable: payload.budget_kind === "negotiable",
+    });
+  }
   refresh();
   return { error: null, id: data as string };
 }
@@ -157,6 +176,7 @@ export async function deleteListing(id: string): Promise<MarketResult> {
 export async function reportListing(id: string, reason: string): Promise<MarketResult> {
   const { error } = await rpc("market_report_listing", { p_listing: id, p_reason: reason });
   if (error) return { error };
+  await trackMarket("report_sent", { target: "listing" });
   return { error: null };
 }
 
@@ -165,6 +185,7 @@ export async function reportOffer(id: string, reason: string): Promise<MarketRes
   if (!isUuid(id)) return { error: await marketError("market_not_found") };
   const { error } = await rpc("market_report_offer", { p_offer: id, p_reason: reason });
   if (error) return { error };
+  await trackMarket("report_sent", { target: "offer" });
   return { error: null };
 }
 
@@ -271,6 +292,7 @@ export async function sendInquiry(listingId: string, startupId: string | null, m
     p_message: message,
   });
   if (error) return { error };
+  await trackMarket("inquiry_sent", { asTeam: Boolean(startupId) });
   refresh();
   return { error: null };
 }
@@ -306,6 +328,7 @@ export async function sendOffer(input: {
     p_message: input.message,
   });
   if (error) return { error };
+  await trackMarket("offer_sent", { afterInquiry: Boolean(input.inquiryId), asTeam: Boolean(input.startupId) });
   refresh();
   return { error: null };
 }
@@ -336,6 +359,7 @@ export async function openOfferConversation(offerId: string): Promise<MarketResu
 export async function acceptOffer(offerId: string): Promise<MarketResult<{ orderId: string }>> {
   const { data, error } = await rpc<string>("market_accept_offer", { p_offer: offerId });
   if (error) return { error };
+  await trackMarket("offer_accepted");
   refresh();
   return { error: null, orderId: data as string };
 }
@@ -361,6 +385,7 @@ export async function payOrder(orderId: string): Promise<MarketResult<{ url: str
   if (row.payment_provider === "mock") {
     const { error } = await rpc("market_mock_pay", { p_order: orderId });
     if (error) return { error };
+    await trackMarket("order_paid", { provider: "mock" });
     await settle();
     refresh();
     return { error: null, url: null };
@@ -423,6 +448,7 @@ export async function deliverWork(input: {
     p_files: files,
   });
   if (error) return { error };
+  await trackMarket("work_delivered", { files: files.length, links: input.links.length });
   await settle();
   refresh();
   return { error: null };
@@ -431,6 +457,7 @@ export async function deliverWork(input: {
 export async function acceptDelivery(orderId: string): Promise<MarketResult> {
   const { error } = await rpc("market_accept_delivery", { p_order: orderId });
   if (error) return { error };
+  await trackMarket("work_accepted");
   await settle();
   refresh();
   return { error: null };
@@ -447,6 +474,7 @@ export async function extendReview(orderId: string): Promise<MarketResult> {
 export async function requestRevision(orderId: string, body: string): Promise<MarketResult> {
   const { error } = await rpc("market_request_revision", { p_order: orderId, p_body: body });
   if (error) return { error };
+  await trackMarket("revision_requested");
   refresh();
   return { error: null };
 }
@@ -454,6 +482,7 @@ export async function requestRevision(orderId: string, body: string): Promise<Ma
 export async function openDispute(orderId: string, reason: string): Promise<MarketResult> {
   const { error } = await rpc("market_open_dispute", { p_order: orderId, p_reason: reason });
   if (error) return { error };
+  await trackMarket("dispute_opened");
   await settle();
   refresh();
   return { error: null };
@@ -485,6 +514,7 @@ export async function cancelLate(orderId: string): Promise<MarketResult> {
 export async function leaveReview(orderId: string, rating: number, body: string): Promise<MarketResult> {
   const { error } = await rpc("market_leave_review", { p_order: orderId, p_rating: rating, p_body: body });
   if (error) return { error };
+  await trackMarket("review_left", { rating, withText: body.trim().length > 0 });
   refresh();
   return { error: null };
 }

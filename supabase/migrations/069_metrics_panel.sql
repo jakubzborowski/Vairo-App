@@ -16,6 +16,22 @@
 --   insert into public.metrics_viewers (email) values ('wspolnik@example.com');
 -- Idempotentna.
 
+begin;
+
+-- Strażnik (dopisany przy scaleniu z marketplace 070): ten plik należy do
+-- pierwszej wersji marketplace'u. Na bazie, w której jest już 070, jego
+-- powtórne odpalenie nadpisałoby nowe funkcje i triggery starymi — więc
+-- przerywa, zanim cokolwiek zmieni. Na świeżej bazie (przed 070) nic nie robi.
+do $guard$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'market_listings' and column_name = 'kind'
+  ) then
+    raise exception '069: w bazie jest już marketplace z 070 — tego pliku nie odpala się ponownie. Panel wyników liczy już 070 (metrics_overview z sekcji 9b) — po zmianie 069 odpal 070 jeszcze raz.';
+  end if;
+end $guard$;
+
 create table if not exists public.metrics_viewers (
   email    text primary key,
   note     text,
@@ -169,3 +185,5 @@ $$;
 
 revoke all on function public.metrics_overview() from public;
 grant execute on function public.metrics_overview() to authenticated;
+
+commit;

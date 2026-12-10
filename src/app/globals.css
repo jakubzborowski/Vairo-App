@@ -113,6 +113,14 @@
   --cat-hardware: #22d3ee;
   --cat-social: #facc15; /* kategoria w przygotowaniu — kolor zarezerwowany */
 
+  /* Papier — dokumenty do druku i wysłania (one-pager, pitch deck).
+     Jasne, bo idą do drukarki i do PDF-a; na ekranie leżą jak kartka
+     na ciemnym biurku. Używane wyłącznie przez klasę .paper. */
+  --paper: #fbfaf7;
+  --paper-ink: #16171b;
+  --paper-muted: #4a4d55; /* 8,4:1 na --paper */
+  --paper-line: rgba(22, 23, 27, 0.12);
+
   /* shadcn / baza */
   --background: #08090c;
   --foreground: #ffffff;
@@ -619,5 +627,57 @@
 
   .lift-hover:hover {
     transform: none;
+  }
+}
+
+/* ── Dokumenty do druku: one-pager i pitch deck (/app/pitch) ───────────── */
+.paper {
+  background: var(--paper);
+  color: var(--paper-ink);
+  --text-muted: var(--paper-muted);
+  --text-subtle: var(--paper-muted);
+}
+.deck-slide {
+  aspect-ratio: 16 / 9;
+}
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@page deck {
+  size: 297mm 167mm;
+  margin: 0;
+}
+
+@media print {
+  html:has(.print-root),
+  body:has(.print-root) {
+    background: var(--paper) !important;
+  }
+  body:has(.print-root) main {
+    padding: 0 !important;
+    animation: none !important;
+  }
+  .print-root [data-print-hide] {
+    display: none !important;
+  }
+  .print-root {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-root .paper {
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    max-width: none !important;
+  }
+  .print-root .deck-slide {
+    page: deck;
+    break-after: page;
+    width: 297mm;
+    height: 167mm;
+    aspect-ratio: auto;
+    margin: 0 !important;
   }
 }

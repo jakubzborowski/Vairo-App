@@ -226,6 +226,11 @@ export type OpenRole = {
   title: string;
   description: string | null;
   weeklyHours: number | null;
+  /** Tablica ról (067) — null bez migracji albo gdy zespół nie wybrał. */
+  area: string | null;
+  trialTask: string | null;
+  trialHours: number | null;
+  trialPaid: boolean;
   isOpen: boolean;
   createdAt: string;
   skills: { id: string; label: string }[];
@@ -235,14 +240,19 @@ export async function getOpenRoles(
   supabase: SupabaseClient,
   startupId: string
 ): Promise<OpenRole[]> {
-  const { data } = await supabase
-    .from("startup_open_roles")
-    .select(
-      "id, title, description, weekly_hours, is_open, created_at, " +
-        "startup_open_role_skills(skills(id, label))"
-    )
-    .eq("startup_id", startupId)
-    .order("created_at", { ascending: true });
+  const select = (withBoard: boolean) =>
+    supabase
+      .from("startup_open_roles")
+      .select(
+        "id, title, description, weekly_hours, is_open, created_at, " +
+          (withBoard ? "area, trial_task, trial_hours, trial_paid, " : "") +
+          "startup_open_role_skills(skills(id, label))"
+      )
+      .eq("startup_id", startupId)
+      .order("created_at", { ascending: true });
+  // Bez migracji 067 nie ma kolumn tablicy ról — lista ról ma działać dalej.
+  const first = await select(true);
+  const { data } = first.error ? await select(false) : first;
 
   type Link = { skills: { id: string; label: string } | null };
   type Row = {
@@ -252,6 +262,10 @@ export async function getOpenRoles(
     weekly_hours: number | null;
     is_open: boolean;
     created_at: string;
+    area?: string | null;
+    trial_task?: string | null;
+    trial_hours?: number | null;
+    trial_paid?: boolean | null;
     startup_open_role_skills: Link[] | null;
   };
 
@@ -260,6 +274,10 @@ export async function getOpenRoles(
     title: row.title,
     description: row.description,
     weeklyHours: row.weekly_hours,
+    area: row.area ?? null,
+    trialTask: row.trial_task ?? null,
+    trialHours: row.trial_hours ?? null,
+    trialPaid: row.trial_paid ?? true,
     isOpen: row.is_open,
     createdAt: row.created_at,
     skills: (row.startup_open_role_skills ?? [])

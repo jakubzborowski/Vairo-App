@@ -3,6 +3,21 @@
 
 begin;
 
+-- Strażnik (dopisany przy scaleniu z marketplace 070): ten plik należy do
+-- pierwszej wersji marketplace'u. Na bazie, w której jest już 070, jego
+-- powtórne odpalenie nadpisałoby nowe funkcje i triggery starymi — więc
+-- przerywa, zanim cokolwiek zmieni. Na świeżej bazie (przed 070) nic nie robi.
+do $guard$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'market_listings' and column_name = 'kind'
+  ) then
+    raise exception 'WDROZENIE_069: w bazie jest już marketplace z 070 — tego pliku nie odpala się ponownie. Panel wyników liczy już 070.';
+  end if;
+end $guard$;
+
+
 -- 069 — Panel wyników (stats.vairo-network.com)
 --
 -- Liczby dla wspólników bez dostępu do PostHoga i bez dostępu do danych:

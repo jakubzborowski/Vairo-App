@@ -110,5 +110,7 @@
   "next.marketWork": "Order to complete: {title}",
   "next.marketWorkWhy": "The client has paid — the money waits for the work to be delivered.",
   "next.marketPay": "Finish the payment: {title}",
-  "next.marketPayWhy": "The offer is accepted, but the order starts only after payment."
+  "next.marketPayWhy": "The offer is accepted, but the order starts only after payment.",
+  "next.personas": "Describe who you're building for",
+  "next.personasWhy": "A persona card with a name, a face and a quote keeps you focused on one customer — and helps with the conversations in Preparation."
 }
