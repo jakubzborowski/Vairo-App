@@ -15,7 +15,7 @@
   "locked.bodyStarted": "Idea läuft. Sobald ihr sie abschließt, entstehen aus euren Antworten ein One-Pager und ein Pitch Deck. Ihr müsst nicht bis zum MVP warten.",
   "locked.action": "Zur Phase",
   "onePager.kind": "One-Pager",
-  "checks": "In Gesprächen wurden {done} Annahmen aus den Personas geprüft, {confirmed} davon bestätigt.",
+  "checks": "In Gesprächen {done, plural, one {wurde # Annahme} other {wurden # Annahmen}} aus den Personas geprüft, {confirmed} davon bestätigt.",
   "section.problem": "Problem",
   "section.customer": "Kunde",
   "section.solution": "Lösung",

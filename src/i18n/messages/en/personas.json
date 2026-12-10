@@ -102,5 +102,6 @@
   "wizard.saveChanges": "Save changes",
   "wizard.updated": "Persona “{name}” updated",
   "wizard.crumbEdit": "Edit persona · {startup}",
-  "list.simulate": "Market simulation"
+  "list.simulate": "Market simulation",
+  "wizard.exitToStage": "Back to the stage"
 }

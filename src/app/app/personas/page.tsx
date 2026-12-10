@@ -8,6 +8,7 @@ import { PersonaListCard } from "@/components/personas/persona-list-card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ModuleHeader } from "@/components/ui/module-header";
+import { StageReturnBar } from "@/components/stage/stage-return-bar";
 import { getT } from "@/i18n/server";
 import { canManageTeam } from "@/types/startup";
 
@@ -23,7 +24,12 @@ export const dynamic = "force-dynamic";
  * Pusty stan tłumaczy, po co to jest (docs/ux.md: wyjaśnienie mieszka
  * w pustym stanie, nie nad gotową listą).
  */
-export default async function PersonasPage() {
+export default async function PersonasPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ back?: string }>;
+}) {
+  const { back } = await searchParams;
   const t = await getT("personas");
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/app/personas");
@@ -56,6 +62,8 @@ export default async function PersonasPage() {
 
   return (
     <div className="page-wide">
+      {/* Wejście z podpunktu etapu (Preparation → „Otwórz persony”). */}
+      <StageReturnBar back={back} />
       <ModuleHeader
         title={t("list.title")}
         subtitle={

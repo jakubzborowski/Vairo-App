@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { getT } from "@/i18n/server";
 import { canManageTeam } from "@/types/startup";
 import { PERSONA_LIMITS } from "@/types/persona";
+import { safeStageReturn } from "@/lib/stage-return";
 
 export async function generateMetadata() {
   const t = await getT("personas");
@@ -32,7 +33,7 @@ function answerText(value: unknown): string {
 export default async function NewPersonaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string }>;
+  searchParams: Promise<{ from?: string; back?: string }>;
 }) {
   const params = await searchParams;
   const t = await getT("personas");
@@ -84,6 +85,7 @@ export default async function NewPersonaPage({
       startupName={active.name}
       initial={initial}
       fromIdea={Boolean(initial?.role || initial?.currentWay)}
+      returnTo={safeStageReturn(params.back)}
     />
   );
 }

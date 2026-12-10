@@ -15,7 +15,7 @@
   "locked.bodyStarted": "Idea jest w toku. Gdy ją zamkniecie, z Waszych odpowiedzi powstanie one-pager i pitch deck. Nie trzeba czekać do MVP.",
   "locked.action": "Przejdź do etapu",
   "onePager.kind": "One-pager",
-  "checks": "W rozmowach sprawdzono {done} założeń z person, potwierdziło się {confirmed}.",
+  "checks": "W rozmowach sprawdzono {done, plural, one {# założenie} few {# założenia} many {# założeń} other {# założenia}} z person, potwierdziło się {confirmed}.",
   "section.problem": "Problem",
   "section.customer": "Klient",
   "section.solution": "Rozwiązanie",

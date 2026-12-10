@@ -82,7 +82,7 @@ export function Input({
 export function Textarea({
   className,
   ...props
-}: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+}: React.ComponentProps<"textarea">) {
   return (
     <textarea
       className={cn(fieldBase, "resize-none px-3.5 py-3 leading-relaxed", className)}

@@ -33,6 +33,7 @@ export function PersonaWizard({
   initial,
   personaId,
   fromIdea = false,
+  returnTo = null,
 }: {
   startupId: string;
   startupName: string;
@@ -44,6 +45,12 @@ export function PersonaWizard({
   /** Edycja istniejącej persony zamiast tworzenia nowej. */
   personaId?: string;
   fromIdea?: boolean;
+  /**
+   * Wejście z podpunktu etapu (pole „Stwórz kartę persony”): po zapisie
+   * i przy wyjściu wracamy tam, a nie na listę person. Już sprawdzony
+   * przez `safeStageReturn()` — tylko adres `/app/stage`.
+   */
+  returnTo?: string | null;
 }) {
   const t = useT("personas");
   const router = useRouter();
@@ -92,7 +99,7 @@ export function PersonaWizard({
           ? t("wizard.updated", { name: draft.name.trim() })
           : t("wizard.saved", { name: draft.name.trim() }),
       });
-      router.push("/app/personas");
+      router.push(returnTo ?? "/app/personas");
     });
   };
 
@@ -323,8 +330,8 @@ export function PersonaWizard({
           finishing={pending}
           error={error}
           onFinish={finish}
-          onExit={() => router.push("/app/personas")}
-          exitLabel={t("wizard.exit")}
+          onExit={() => router.push(returnTo ?? "/app/personas")}
+          exitLabel={returnTo ? t("wizard.exitToStage") : t("wizard.exit")}
           footerBack
           crumb={
             personaId

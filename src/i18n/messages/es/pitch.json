@@ -15,7 +15,7 @@
   "locked.bodyStarted": "Idea está en curso. Cuando la cerréis, vuestras respuestas se convertirán en un one-pager y un pitch deck. No hace falta esperar al MVP.",
   "locked.action": "Ir a la etapa",
   "onePager.kind": "One-pager",
-  "checks": "En las entrevistas se comprobaron {done} suposiciones de las personas; se confirmaron {confirmed}.",
+  "checks": "En las entrevistas se {done, plural, one {comprobó # suposición} other {comprobaron # suposiciones}} de las personas; {confirmed, plural, one {se confirmó #} other {se confirmaron #}}.",
   "section.problem": "Problema",
   "section.customer": "Cliente",
   "section.solution": "Solución",

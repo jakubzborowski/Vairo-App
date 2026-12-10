@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Input, Textarea } from "@/components/ui/input";
 import { Pill } from "@/components/ui/pill";
@@ -44,10 +44,32 @@ export function LongTextInput({ field, value, onChange, disabled }: FieldInputPr
   const t = useT("stage");
   const text = asString(value);
   const starters = field.config.starters ?? [];
+  const area = useRef<HTMLTextAreaElement>(null);
+  // Po kliknięciu „Zacznij od” kursor ląduje w polu, za dopisanym początkiem —
+  // inaczej trzeba jeszcze trafić w pole, zanim da się pisać dalej.
+  const focusEnd = () =>
+    requestAnimationFrame(() => {
+      const el = area.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
   return (
     <div className="flex flex-col gap-2.5">
-      {starters.length > 0 ? <Starters starters={starters} text={text} onChange={onChange} disabled={disabled} max={field.config.max} /> : null}
+      {starters.length > 0 ? (
+        <Starters
+          starters={starters}
+          text={text}
+          onChange={(next) => {
+            onChange(next);
+            focusEnd();
+          }}
+          disabled={disabled}
+          max={field.config.max}
+        />
+      ) : null}
       <Textarea
+        ref={area}
         value={text}
         onChange={(e) => onChange(e.target.value)}
         maxLength={field.config.max}

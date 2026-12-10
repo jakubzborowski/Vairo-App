@@ -102,5 +102,6 @@
   "wizard.saveChanges": "Guardar cambios",
   "wizard.updated": "Persona «{name}» actualizada",
   "wizard.crumbEdit": "Editar persona · {startup}",
-  "list.simulate": "Simulación de mercado"
+  "list.simulate": "Simulación de mercado",
+  "wizard.exitToStage": "Volver a la etapa"
 }

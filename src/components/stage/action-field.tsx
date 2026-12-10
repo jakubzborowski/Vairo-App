@@ -67,7 +67,7 @@ export function ActionInput({
           ) : null}
         </span>
         <span className="text-[14px] text-white">
-          {checked ? "Zrobione" : "Zaznacz, gdy to zrobisz"}
+          {checked ? t("fields.check.done") : t("fields.check.todo")}
         </span>
       </button>
     </div>

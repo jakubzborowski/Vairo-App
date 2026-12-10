@@ -15,7 +15,7 @@
   "locked.bodyStarted": "Idea is in progress. Once you close it, your answers will become a one-pager and a pitch deck. No need to wait for the MVP.",
   "locked.action": "Go to the stage",
   "onePager.kind": "One-pager",
-  "checks": "Interviews tested {done} persona assumptions; {confirmed} were confirmed.",
+  "checks": "Interviews tested {done, plural, one {# persona assumption} other {# persona assumptions}}; {confirmed, plural, one {# was} other {# were}} confirmed.",
   "section.problem": "Problem",
   "section.customer": "Customer",
   "section.solution": "Solution",
