@@ -61,6 +61,22 @@ W tej samej tabeli są: prowizja (`commission_bps`, od 075: 500 = 5%),
 szacunek opłaty Stripe (nieużywany od 075), limity kwot (50–20 000 zł), dni do
 automatycznej akceptacji (7), anulowania po terminie (3) i na opinię (14).
 
+## Wyłączenie Marketplace bez wdrożenia
+
+Jedno zapytanie w SQL Editorze — bez zmiany kodu i bez redeployu:
+
+```sql
+update public.market_settings set payments_mode = 'off';
+-- opcjonalnie: stare powiadomienia z marketplace jako przeczytane
+update public.notifications set read_at = now()
+ where kind like 'market\_%' and read_at is null;
+```
+
+Przy `off` znika pozycja w menu, adresy `/app/market…` i `/app/moderation`
+dają 404, dashboard nie pokazuje zamówień, a przycisk „Dodaj zlecenie”
+w Preparation się chowa. Dane (ogłoszenia, zamówienia, opinie) zostają
+w bazie; powrót to `payments_mode = 'mock'` albo `'stripe'`.
+
 ## Kwoty i prowizja (075, ADR 0002)
 
 Każda kwota w ogłoszeniu i ofercie to kwota **dla wykonawcy**. Zamawiający

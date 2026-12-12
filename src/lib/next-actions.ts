@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { listTeamActiveOrders } from "@/lib/market/data";
+import { getMarketStatus, listTeamActiveOrders } from "@/lib/market/data";
 import { loadStageTree, type StageProgramEntry } from "@/lib/stage";
 import { loadOpenWork } from "@/lib/goals";
 import { scoreProfile } from "@/lib/profile-completeness";
@@ -136,7 +136,9 @@ export async function loadNextActions(
   // Zamówienia ZESPOŁU z marketplace (migracja 070): oddanie do oceny,
   // praca do wykonania, płatność do dokończenia. Prywatne zamówienia osoby
   // idą do „Moje” i do dzwonka, nie na dashboard zespołu.
-  if (canManage) {
+  // Przy trybie 'off' marketplace nie istnieje (adresy to 404) — wtedy
+  // dashboard nie prowadzi do zamówień, nawet jeśli w bazie jakieś zostały.
+  if (canManage && (await getMarketStatus(supabase)).mode !== "off") {
     const orders = await listTeamActiveOrders(supabase, active.id);
     for (const order of orders) {
       const teamBuys = order.buyer.startupId === active.id;
