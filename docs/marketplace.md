@@ -73,7 +73,7 @@ update public.notifications set read_at = now()
 ```
 
 Przy `off` znika pozycja w menu, adresy `/app/market…` i `/app/moderation`
-dają 404, dashboard nie pokazuje zamówień, a przycisk „Dodaj zlecenie”
+dają 404 (Moderacja zostaje dla moderatorów), dashboard nie pokazuje zamówień, a przycisk „Dodaj zlecenie”
 w Preparation się chowa. Dane (ogłoszenia, zamówienia, opinie) zostają
 w bazie; powrót to `payments_mode = 'mock'` albo `'stripe'`.
 
