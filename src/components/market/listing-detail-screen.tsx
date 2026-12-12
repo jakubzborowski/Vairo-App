@@ -222,7 +222,7 @@ export async function ListingDetailScreen({ kind, id }: { kind: MarketListingKin
                   ) : (
                     <ul className="flex flex-col gap-3">
                       {offers.map((offer) => (
-                        <OfferRow key={offer.id} offer={offer} canAct={canAct} mode={ctx.status.mode} />
+                        <OfferRow key={offer.id} offer={offer} canAct={canAct} mode={ctx.status.mode} commissionBps={ctx.status.settings.commissionBps} />
                       ))}
                     </ul>
                   )}

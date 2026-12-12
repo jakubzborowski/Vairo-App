@@ -61,7 +61,7 @@ export async function ListingsScreen({
   return (
     <div className="page-wide flex flex-col gap-6">
       <MarketHeader mode={ctx.status.mode} waiting={waiting} />
-      {firstVisit ? <HowIntro /> : null}
+      {firstVisit ? <HowIntro commissionBps={ctx.status.settings.commissionBps} /> : null}
 
       <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
         <ListingFilters kind={kind} counts={categoryCounts} total={total} />

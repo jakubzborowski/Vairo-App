@@ -6,7 +6,7 @@
   "list.add": "New persona",
   "list.addFirst": "Create your first persona",
   "list.emptyTitle": "Who are your customers?",
-  "list.emptyBody": "A persona describes one specific person you're building for: a name, a face, a quote, what they want and what holds them back. Aim for 2–3 different customer types — one person isn't enough to see the differences.",
+  "list.emptyBody": "A persona describes one specific person you are building for: name, face, a quote, what they want and what holds them back. Ideally 2–3 different customer types.",
   "list.emptyBodyMember": "Personas are added by the team's Founder or Admin. Once they exist, you'll see them here.",
   "list.note": "Personas are your assumptions about customers. You'll test them in conversations in the Preparation stage.",
   "list.unavailable": "Migration 056 is missing — run it in Supabase → SQL Editor and personas will start working.",

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { ChevronDown, CreditCard, HandCoins, MessageSquareWarning, PackageCheck, Wallet } from "lucide-react";
-import { useT } from "@/i18n/client";
+import { useLocale, useT } from "@/i18n/client";
+import { commissionPercent } from "@/lib/market/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,8 +19,10 @@ const STEPS = [
   { key: "payout", Icon: HandCoins },
 ] as const;
 
-export function HowSteps() {
+export function HowSteps({ commissionBps }: { commissionBps: number }) {
   const t = useT("market");
+  const locale = useLocale();
+  const percent = commissionPercent(locale, commissionBps);
   return (
     <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {STEPS.map(({ key, Icon }, index) => (
@@ -31,7 +34,7 @@ export function HowSteps() {
             <Icon className="size-4" aria-hidden="true" />
           </div>
           <p className="mt-3 text-[14px] font-semibold text-white">{t(`how.steps.${key}.title`)}</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-muted)]">{t(`how.steps.${key}.body`)}</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-muted)]">{t(`how.steps.${key}.body`, { percent })}</p>
         </li>
       ))}
     </ol>
@@ -69,7 +72,7 @@ export function HowDetails({ autoAcceptDays, lateCancelDays }: { autoAcceptDays:
   );
 }
 
-export function HowIntro() {
+export function HowIntro({ commissionBps }: { commissionBps: number }) {
   const t = useT("market");
   const [open, setOpen] = useState(true);
   return (
@@ -91,7 +94,7 @@ export function HowIntro() {
       </button>
       {open ? (
         <div className="px-5 pb-5">
-          <HowSteps />
+          <HowSteps commissionBps={commissionBps} />
         </div>
       ) : null}
     </section>

@@ -169,6 +169,12 @@ export type MarketOrder = {
   /** Dni dodane do terminu oceny bieżącego oddania (0 = nie przedłużano). */
   reviewExtensionDays: number;
   commissionBps: number;
+  /**
+   * Prowizja Vairo doliczona zamawiającemu (075). Do zapłaty = amount + buyerFee,
+   * wykonawca dostaje amount. null = zamówienie sprzed 075: prowizja i opłata
+   * potrącane z wypłaty (`feeAmount`).
+   */
+  buyerFee: number | null;
   feeAmount: number;
   status: MarketOrderStatus;
   /** 'none' = zlecenie „Bez wynagrodzenia”. */

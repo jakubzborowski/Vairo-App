@@ -12,7 +12,7 @@ import { StepWizard, type WizardStep } from "@/components/ui/step-wizard";
 import { useToast } from "@/components/ui/toast";
 import { useLocale, useT } from "@/i18n/client";
 import { createClient } from "@/lib/supabase/client";
-import { formatMoney } from "@/lib/market/format";
+import { commissionPercent, formatMoney } from "@/lib/market/format";
 import { cn } from "@/lib/utils";
 import { saveListing, type ListingPayload } from "@/app/app/market/actions";
 import {
@@ -402,7 +402,7 @@ export function ListingWizard({
       title: t("wizard.budget.title"),
       // Przy „Bez wynagrodzenia” widełki kwot nic nie znaczą — wyjaśnienie
       // stoi pod wyborem.
-      help: budgetKind === "unpaid" ? undefined : t("wizard.budget.help", { min, max }),
+      help: budgetKind === "unpaid" ? undefined : t("wizard.budget.help", { min, max, percent: commissionPercent(locale, settings.commissionBps) }),
       validate: () => {
         if (budgetKind === "negotiable" || budgetKind === "unpaid") return null;
         if (!inRange(amounts.min)) return t("wizard.budget.outOfRange", { min, max });
@@ -486,7 +486,7 @@ export function ListingWizard({
     steps.push({
       key: "price",
       title: t("wizard.price.title"),
-      help: t("wizard.price.help", { min, max }),
+      help: t("wizard.price.help", { min, max, percent: commissionPercent(locale, settings.commissionBps) }),
       validate: () => {
         if (!inRange(amounts.from)) return t("wizard.budget.outOfRange", { min, max });
         const days = Number(deliveryDays);

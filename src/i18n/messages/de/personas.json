@@ -6,7 +6,7 @@
   "list.add": "Neue Persona",
   "list.addFirst": "Erste Persona erstellen",
   "list.emptyTitle": "Wer sind eure Kunden?",
-  "list.emptyBody": "Eine Persona beschreibt eine konkrete Person, für die ihr baut: Name, Gesicht, Zitat, was sie will und was sie zurückhält. Am besten 2–3 verschiedene Kundentypen — eine Person reicht nicht, um Unterschiede zu sehen.",
+  "list.emptyBody": "Eine Persona beschreibt eine konkrete Person, für die ihr baut: Name, Gesicht, ein Zitat, was sie will und was sie zurückhält. Am besten 2–3 verschiedene Kundentypen.",
   "list.emptyBodyMember": "Personas legen Founder oder Admin des Teams an. Sobald es welche gibt, erscheinen sie hier.",
   "list.note": "Personas sind eure Annahmen über Kunden. Ihr prüft sie in Gesprächen in der Phase Preparation.",
   "list.unavailable": "Migration 056 fehlt — führe sie in Supabase → SQL Editor aus, dann funktionieren Personas.",

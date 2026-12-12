@@ -6,7 +6,7 @@
   "list.add": "Nowa persona",
   "list.addFirst": "Stwórz pierwszą personę",
   "list.emptyTitle": "Kim są Wasi klienci?",
-  "list.emptyBody": "Persona to opis jednej konkretnej osoby, dla której budujecie: imię, twarz, cytat, czego chce i co ją powstrzymuje. Najlepiej 2–3 różne typy klientów — jedna osoba to za mało, żeby zobaczyć różnice.",
+  "list.emptyBody": "Persona to opis jednej konkretnej osoby, dla której budujecie: imię, twarz, cytat, czego chce i co ją powstrzymuje. Najlepiej 2–3 różne typy klientów.",
   "list.emptyBodyMember": "Persony dodaje Founder albo Admin zespołu. Gdy powstaną, zobaczysz je tutaj.",
   "list.note": "Persony to Wasze założenia o klientach. Sprawdzicie je w rozmowach w etapie Preparation.",
   "list.unavailable": "Brakuje migracji 056 — odpal ją w Supabase → SQL Editor, a persony zaczną działać.",

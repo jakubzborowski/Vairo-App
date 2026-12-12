@@ -23,7 +23,8 @@ import { Modal } from "@/components/ui/modal";
 import { ChoiceCard } from "@/components/ui/choice-card";
 import { useToast } from "@/components/ui/toast";
 import { useDateFormat } from "@/components/goals/goal-format-hook";
-import { useT } from "@/i18n/client";
+import { useLocale, useT } from "@/i18n/client";
+import { commissionPercent, orderMoney } from "@/lib/market/format";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import {
@@ -134,7 +135,9 @@ export function OrderView(props: Props) {
             {t("order.seller")} <PartyChip party={order.seller} showStage={false} />
           </span>
           <span className="tabular text-[15px] font-semibold text-white">
-            {unpaid ? t("budget.unpaid") : money(order.amount)}
+            {unpaid
+              ? t("budget.unpaid")
+              : money(viewer.buyerSide ? orderMoney(order).paid : order.amount)}
           </span>
           {order.dueAt && !ended && order.status !== "completed" ? (
             <span>{t("order.due", { date: formatDayLong(order.dueAt) })}</span>
@@ -230,33 +233,42 @@ export function OrderView(props: Props) {
 function MoneySummary({ order, viewer }: { order: MarketOrder; settings: MarketSettings; viewer: OrderViewer }) {
   const t = useT("market");
   const money = useMoney();
-  const commission = Math.round((order.amount * order.commissionBps) / 10000);
+  const locale = useLocale();
+  const m = orderMoney(order);
+  const row = (label: string, value: string, strong = false) => (
+    <div className={strong ? "flex justify-between gap-3 border-t border-white/[0.06] pt-2" : "flex justify-between gap-3"}>
+      <dt>{label}</dt>
+      <dd className={strong ? "tabular text-white" : "tabular"}>{value}</dd>
+    </div>
+  );
   return (
     <dl className="flex flex-col gap-2">
-      <div className="flex justify-between gap-3">
-        <dt>{t("money.paid")}</dt>
-        <dd className="tabular text-white">{money(order.amount)}</dd>
-      </div>
-      {viewer.sellerSide ? (
+      {order.buyerFee !== null ? (
+        // Od 075: prowizję płaci zamawiający, wykonawca dostaje całą kwotę z oferty.
+        viewer.sellerSide && !viewer.buyerSide ? (
+          row(t("money.payout"), money(m.payout), true)
+        ) : (
+          <>
+            {row(t("money.forSeller"), money(order.amount))}
+            {m.buyerFee > 0
+              ? row(t("money.buyerFee", { percent: commissionPercent(locale, order.commissionBps) }), money(m.buyerFee))
+              : null}
+            {row(t("money.paid"), money(m.paid), true)}
+          </>
+        )
+      ) : (
+        // Zamówienie sprzed 075: prowizja i opłata potrącane z wypłaty.
         <>
-          {commission > 0 ? (
-            <div className="flex justify-between gap-3">
-              <dt>{t("money.commission")}</dt>
-              <dd className="tabular">−{money(commission)}</dd>
-            </div>
+          {row(t("money.paid"), money(m.paid))}
+          {viewer.sellerSide ? (
+            <>
+              {m.deducted > 0 ? row(t("money.commission"), "−" + money(m.deducted)) : null}
+              {m.fee > 0 ? row(t("money.fee"), "−" + money(m.fee)) : null}
+              {row(t("money.payout"), money(m.payout), true)}
+            </>
           ) : null}
-          {order.feeAmount > 0 ? (
-            <div className="flex justify-between gap-3">
-              <dt>{t("money.fee")}</dt>
-              <dd className="tabular">−{money(order.feeAmount)}</dd>
-            </div>
-          ) : null}
-          <div className="flex justify-between gap-3 border-t border-white/[0.06] pt-2">
-            <dt>{t("money.payout")}</dt>
-            <dd className="tabular text-white">{money(order.payoutAmount ?? Math.max(order.amount - commission - order.feeAmount, 0))}</dd>
-          </div>
         </>
-      ) : null}
+      )}
       <p className="mt-1 text-[12px] text-[var(--text-subtle)]">
         {order.status === "refunded"
           ? t(`money.refund.${order.refundStatus}`)

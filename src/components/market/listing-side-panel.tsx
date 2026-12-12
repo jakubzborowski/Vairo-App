@@ -51,7 +51,7 @@ export function ListingSidePanel({
           </h2>
           <ul className="flex flex-col gap-3">
             {offersToMe.map((offer) => (
-              <OfferRow key={offer.id} offer={offer} canAct mode={settings.mode} />
+              <OfferRow key={offer.id} offer={offer} canAct mode={settings.mode} commissionBps={settings.commissionBps} />
             ))}
           </ul>
         </section>

@@ -24,7 +24,7 @@ export default async function MarketHowPage() {
         {t("title")}
       </Link>
       <ModuleHeader title={t("how.title")} subtitle={t("how.subtitle")} />
-      <HowSteps />
+      <HowSteps commissionBps={ctx.status.settings.commissionBps} />
       <HowDetails
         autoAcceptDays={ctx.status.settings.autoAcceptDays}
         lateCancelDays={ctx.status.settings.lateCancelDays}

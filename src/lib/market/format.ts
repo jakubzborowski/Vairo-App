@@ -1,5 +1,5 @@
 import { LOCALE_TAGS, type Locale } from "@/i18n/config";
-import type { MarketListing, MarketSettings } from "@/types/market";
+import type { MarketListing, MarketOrder } from "@/types/market";
 
 /**
  * Formatowanie kwot marketplace — działa na serwerze i w przeglądarce.
@@ -26,17 +26,44 @@ export function formatAmount(locale: Locale, grosze: number): string {
 }
 
 /**
- * Szacunek tego, co trafi do wykonawcy: kwota minus prowizja Vairo minus
- * szacowana opłata Stripe. W trybie 'mock' opłaty Stripe nie ma.
- * Prawdziwą opłatę zapisuje webhook po płatności.
+ * Kwoty w ogłoszeniach i ofertach to kwoty dla wykonawcy (075, ADR 0002).
+ * Zamawiający płaci kwotę z oferty + prowizję Vairo. Ten sam wzór liczy baza
+ * (`market_order_buyer_fee()`), więc ekran przed płatnością i zamówienie
+ * pokazują te same liczby.
  */
-export function estimatePayout(amount: number, settings: MarketSettings) {
-  const commission = Math.round((amount * settings.commissionBps) / 10000);
-  const fee =
-    settings.mode === "stripe"
-      ? Math.round((amount * settings.feeEstimateBps) / 10000) + settings.feeEstimateFixed
-      : 0;
-  return { commission, fee, payout: Math.max(amount - commission - fee, 0) };
+export function buyerTotal(amount: number, commissionBps: number) {
+  const fee = Math.round((amount * commissionBps) / 10000);
+  return { fee, total: amount + fee };
+}
+
+/** Stawka prowizji do tekstu: 500 → „5”, 250 → „2,5” (bez znaku %). */
+export function commissionPercent(locale: Locale, commissionBps: number): string {
+  return new Intl.NumberFormat(LOCALE_TAGS[locale], { maximumFractionDigits: 2 }).format(commissionBps / 100);
+}
+
+/**
+ * Pieniądze jednego zamówienia. Od 075: zamawiający zapłacił amount + buyerFee,
+ * wykonawca dostaje amount. Zamówienie sprzed 075 (buyerFee null): zamawiający
+ * zapłacił amount, a wypłata była pomniejszona o prowizję i opłatę.
+ */
+export function orderMoney(order: Pick<MarketOrder, "amount" | "buyerFee" | "commissionBps" | "feeAmount" | "payoutAmount">) {
+  if (order.buyerFee !== null) {
+    return {
+      paid: order.amount + order.buyerFee,
+      buyerFee: order.buyerFee,
+      deducted: 0,
+      fee: 0,
+      payout: order.payoutAmount ?? order.amount,
+    };
+  }
+  const deducted = Math.round((order.amount * order.commissionBps) / 10000);
+  return {
+    paid: order.amount,
+    buyerFee: 0,
+    deducted,
+    fee: order.feeAmount,
+    payout: order.payoutAmount ?? Math.max(order.amount - deducted - order.feeAmount, 0),
+  };
 }
 
 /** Dni do wygaśnięcia ogłoszenia (zaokrąglone w górę), albo null. */

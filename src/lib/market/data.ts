@@ -514,6 +514,7 @@ type OrderRow = {
   revisions_used: number;
   review_extension_days?: number;
   commission_bps: number;
+  buyer_fee?: number | null;
   fee_amount: number;
   status: MarketOrder["status"];
   payment_provider: "mock" | "stripe" | "none";
@@ -549,6 +550,8 @@ function mapOrder(row: OrderRow, dir: PartyDirectory): MarketOrder {
     revisionsUsed: row.revisions_used ?? 0,
     reviewExtensionDays: row.review_extension_days ?? 0,
     commissionBps: row.commission_bps,
+    // Bez migracji 075 kolumny nie ma — zamówienie liczy się po staremu.
+    buyerFee: row.buyer_fee ?? null,
     feeAmount: row.fee_amount,
     status: row.status,
     paymentProvider: row.payment_provider,

@@ -51,13 +51,26 @@ update public.market_settings set payments_mode = 'mock';
 
 Dlaczego tak: ogłoszenia bez działającej płatności byłyby tunelem do
 zablokowanego przycisku, czyli fake UI. Tryb `mock` jest jawnie testowy
-(pasek, napisy „(test)” na przyciskach) i **nie może** być włączony na
-produkcji dla prawdziwych ludzi. Prawdziwe pieniądze dopiero po
+(pasek, napisy „(test)” na przyciskach). Od 12.2026 jest **świadomie
+włączony na produkcji** jako wersja pokazowa: ludzie klikają cały przepływ,
+żadne pieniądze nie płyną, a Stripe nie jest podpięty. Wyłączenie jednym
+zapytaniem: `update public.market_settings set payments_mode = 'off';`. Prawdziwe pieniądze dopiero po
 konsultacji prawnej (ADR 0001). Słowo „depozyt” celowo nie pada w interfejsie.
 
-W tej samej tabeli są: prowizja (`commission_bps`, start 0), szacunek opłaty
-Stripe pokazywany przy ofercie, limity kwot (50–20 000 zł), dni do
+W tej samej tabeli są: prowizja (`commission_bps`, od 075: 500 = 5%),
+szacunek opłaty Stripe (nieużywany od 075), limity kwot (50–20 000 zł), dni do
 automatycznej akceptacji (7), anulowania po terminie (3) i na opinię (14).
+
+## Kwoty i prowizja (075, ADR 0002)
+
+Każda kwota w ogłoszeniu i ofercie to kwota **dla wykonawcy**. Zamawiający
+płaci ją plus prowizję Vairo: oferta 1500 zł → do zapłaty 1575 zł,
+wykonawca dostaje 1500 zł. Prowizję liczy baza przy powstaniu zamówienia
+(`market_orders.buyer_fee`, trigger `market_order_buyer_fee`), a ekran
+liczy ją tym samym wzorem (`buyerTotal()` w `src/lib/market/format.ts`).
+Zwrot oddaje wszystko, co zapłacono. Zamówienia sprzed 075 (`buyer_fee` =
+null) rozliczają się po staremu (prowizja potrącana z wypłaty) —
+`orderMoney()` pokazuje je poprawnie.
 
 ## Cykl zamówienia
 

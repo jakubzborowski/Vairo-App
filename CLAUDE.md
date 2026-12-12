@@ -14,7 +14,7 @@ tam zajrzeć, bez otwierania go.
 | [docs/design.md](docs/design.md) | zmiana czegokolwiek, co widać: kolory, odstępy, cienie, animacje, tło |
 | [docs/social.md](docs/social.md) | Odkrywaj, zaczepki, rozmowy, zaproszenia, profile publiczne, menu boczne |
 | [docs/marketplace.md](docs/marketplace.md) | „Zlecenia i usługi”: ogłoszenia, oferty, zamówienia, płatność chroniona, spory, moderacja |
-| [GLOSSARY.md](GLOSSARY.md) · [docs/adr/](docs/adr/) | słownik pojęć marketplace i decyzje trudne do odwrócenia |
+| [GLOSSARY.md](GLOSSARY.md) · [docs/adr/](docs/adr/) | słownik pojęć marketplace i decyzje trudne do odwrócenia (0001 Stripe Connect, 0002 prowizję płaci zamawiający) |
 | [docs/dashboard.md](docs/dashboard.md) | ekran `/app`, lista „co teraz", powiadomienia, toasty |
 | [docs/ux.md](docs/ux.md) | dokładanie nowej funkcji — jak prowadzić kogoś, kto się na tym nie zna |
 | [docs/deletion.md](docs/deletion.md) | nowy trigger `DELETE`, nowy bucket, cokolwiek kasującego |
@@ -530,11 +530,12 @@ Migracje w `supabase/migrations/`, odpalane ręcznie w Supabase → SQL Editor,
 | `072_market_moderator_own_case` | Moderator nie rozstrzyga we własnej sprawie: `market_resolve_dispute()` i `market_resolve_report()` odmawiają (`market_own_case`), gdy moderator jest stroną zamówienia albo autorem zgłoszonej rzeczy |
 | `073_content_preparation_v1` | treść Preparation (generowana): „Dodaj zlecenie” prowadzi do kreatora zlecenia z 070 (`/app/market/new/job`) i mówi o płatności chronionej zamiast „płatność ustalacie bezpośrednio z wykonawcą”. 061 zostaje historyczny |
 | `074_content_translations` | tłumaczenia treści etapów (generowane) z nową podpowiedzią przy „Dodaj zlecenie” — obowiązuje zamiast 066. Na bazie po 066: skrót `supabase/074_SKROT_tlumaczenie_zlecenia_platnosc.sql` |
+| `075_market_buyer_commission` | Prowizja Vairo 5% doliczana zamawiającemu (ADR 0002): `market_orders.buyer_fee` liczona triggerem przy powstaniu zamówienia, `commission_bps` = 500, nowa `market_complete()` (wypłata = cała kwota z oferty) i `market_sys_money_due()` (zwrot = kwota + prowizja). Zamówienia sprzed 075 po staremu |
 
 **Schemat bazowy leży POZA `migrations/`.** Tabela `profiles` i onboarding
 powstały przed wprowadzeniem numeracji, więc na świeżej bazie kolejność jest
 taka: `supabase/profiles.sql` → `supabase/fix_ensure_profile.sql` → dopiero
-`migrations/002`…`074`. Zaczęcie od `002` kończy się błędem „relation does not
+`migrations/002`…`075`. Zaczęcie od `002` kończy się błędem „relation does not
 exist", bo ta migracja robi `alter table public.profiles`. Pełna tabela
 kolejności: [supabase/README.md](supabase/README.md).
 
@@ -621,7 +622,7 @@ klientem zalogowanej osoby — RLS wpuszcza tylko członków teamu. Limity na
 osobę w pamięci instancji (`src/lib/rate-limit.ts`). Modele przez
 `AI_MODEL_FAST` / `AI_MODEL_SMART` (domyślnie `claude-haiku-5-5` /
 `claude-sonnet-5-5`); stała część instrukcji z cache promptów. Śledzenie kosztów
-w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `074`.
+w bazie (gdy będzie potrzebne) — pierwszy wolny numer po `075`.
 
 ### Symulacja rynku na personach (`/app/personas/simulate`)
 

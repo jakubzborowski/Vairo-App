@@ -376,10 +376,10 @@ export async function payOrder(orderId: string): Promise<MarketResult<{ url: str
 
   const { data: order } = await supabase
     .from("market_orders")
-    .select("id, title, amount, status, payment_provider")
+    .select("*")
     .eq("id", orderId)
     .maybeSingle();
-  const row = order as { id: string; title: string; amount: number; status: string; payment_provider: string } | null;
+  const row = order as { id: string; title: string; amount: number; buyer_fee?: number | null; status: string; payment_provider: string } | null;
   if (!row || row.status !== "awaiting_payment") return { error: await marketError("market_invalid_state") };
 
   if (row.payment_provider === "mock") {
@@ -399,7 +399,8 @@ export async function payOrder(orderId: string): Promise<MarketResult<{ url: str
   const session = await createCheckoutSession({
     orderId,
     title: row.title,
-    amount: row.amount,
+    // Od 075 zamawiający płaci kwotę z oferty + prowizję Vairo (buyer_fee).
+    amount: row.amount + (row.buyer_fee ?? 0),
     successUrl: `${site}/app/market/orders/${orderId}?checkout=success`,
     cancelUrl: `${site}/app/market/orders/${orderId}?checkout=cancel`,
     email: user.email ?? null,

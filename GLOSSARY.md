@@ -74,8 +74,8 @@ Osoba z Vairo, która rozstrzyga spory. To uprawnienie na poziomie całej platfo
 _Unikaj_: admin, administrator, support
 
 **Prowizja**:
-Część kwoty zamówienia, którą Vairo zatrzymuje przy wypłacie wykonawcy.
-_Unikaj_: opłata serwisowa (nie pobieramy nic od zamawiającego)
+Kwota, którą zamawiający płaci Vairo ponad kwotę z oferty (od 075: 5%). Wykonawca dostaje całą kwotę z oferty. Zob. ADR 0002.
+_Unikaj_: opłata serwisowa, marża; „potrącenie” (nic nie odejmujemy wykonawcy)
 
 **Konto wypłat zespołu**:
 Konto jednej wskazanej osoby z zespołu (Founder albo Admin), na które trafiają pieniądze za usługi i zlecenia wykonane przez zespół.

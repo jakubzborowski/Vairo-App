@@ -6,7 +6,7 @@
   "list.add": "Nueva persona",
   "list.addFirst": "Crea tu primera persona",
   "list.emptyTitle": "¿Quiénes son vuestros clientes?",
-  "list.emptyBody": "Una persona describe a alguien concreto para quien construís: nombre, cara, una frase, qué quiere y qué le frena. Mejor 2–3 tipos de clientes distintos: con una sola persona no se ven las diferencias.",
+  "list.emptyBody": "Una persona describe a alguien concreto para quien construís: nombre, cara, una cita, qué quiere y qué le frena. Lo ideal son 2–3 tipos de cliente distintos.",
   "list.emptyBodyMember": "Las personas las añade el Founder o el Admin del equipo. Cuando existan, las verás aquí.",
   "list.note": "Las personas son vuestras suposiciones sobre los clientes. Las comprobaréis en conversaciones en la etapa Preparation.",
   "list.unavailable": "Falta la migración 056: ejecútala en Supabase → SQL Editor y las personas empezarán a funcionar.",

@@ -23,9 +23,10 @@ i rozlicza podatek. Vairo fakturuje wyłącznie swoją prowizję.
   automatycznej akceptacji i rozstrzygania sporów.
 - Do momentu konsultacji prawnej działa wyłącznie tryb testowy Stripe. Słowo
   „depozyt” w interfejsie też czeka na tę konsultację.
-- Prowizję i opłatę Stripe potrącamy z wypłaty wykonawcy, nigdy nie doliczamy
-  jej zamawiającemu, który płaci dokładnie kwotę z oferty. Stawka prowizji jest
-  w bazie, a nie w kodzie (na start 0%), podobnie jak limity kwot (50–20 000 zł).
+- ~~Prowizję i opłatę Stripe potrącamy z wypłaty wykonawcy.~~ **Zastąpione
+  przez [ADR 0002](0002-prowizja-placi-zamawiajacy.md)**: prowizję płaci
+  zamawiający, wykonawca dostaje całą kwotę z oferty. Stawka prowizji jest
+  w bazie, a nie w kodzie (od 075: 5%), podobnie jak limity kwot (50–20 000 zł).
 - Płatność potwierdza wyłącznie przychodzący webhook Stripe z weryfikacją
   podpisu. Powrót przeglądarki ze strony płatności niczego nie dowodzi. Zakaz
   „webhooków” z listy rzeczy, których nie robimy w MVP, dotyczy wychodzących

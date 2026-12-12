@@ -315,6 +315,17 @@ with checks(nr, migracja, co, ok, napraw) as (
                   and p.prosrc like '%author_id%'),
     'ODPAL 070 JESZCZE RAZ — 068 nadpisała tester_reports() wersją dla starego marketu'),
 
+  -- Prowizję płaci zamawiający (075, ADR 0002). Gdyby 070 poszła po 075,
+  -- market_complete() znów potrącałaby prowizję z wypłaty.
+  (54, '075', 'prowizja doliczana zamawiającemu: buyer_fee + market_complete() z 075',
+    exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'market_orders'
+               and column_name = 'buyer_fee')
+    and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                 where n.nspname = 'public' and p.proname = 'market_complete'
+                   and p.prosrc like '%buyer_fee%'),
+    'odpal 075_market_buyer_commission (po 070) — jeśli 070 szła po 075, odpal 075 jeszcze raz'),
+
   -- --- Treść etapów ---------------------------------------------------------
   (50, '006–028', 'wszystkie 5 etapów ma opublikowaną treść',
     (select count(distinct key) = 5 from public.stage_templates

@@ -11,7 +11,7 @@ import { MenuSelect } from "@/components/ui/menu-select";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { useLocale, useT } from "@/i18n/client";
-import { budgetOf, estimatePayout, formatMoney } from "@/lib/market/format";
+import { budgetOf, buyerTotal, commissionPercent, formatMoney } from "@/lib/market/format";
 import { useDateFormat } from "@/components/goals/goal-format-hook";
 import {
   acceptOffer,
@@ -123,7 +123,7 @@ export function OfferForm({
 
   const current = sides.find((s) => s.id === side) ?? sides[0];
   const grosze = amount.trim() ? zlotyToGrosze(amount) : null;
-  const estimate = grosze ? estimatePayout(grosze, settings) : null;
+  const totals = grosze ? buyerTotal(grosze, settings.commissionBps) : null;
 
   const submit = () => {
     const min = formatMoney(locale, settings.minAmount);
@@ -214,17 +214,15 @@ export function OfferForm({
             )}
           </Field>
         </div>
-        {estimate && !unpaid ? (
+        {totals && !unpaid ? (
           <p className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-[13px] text-[var(--text-muted)]">
-            {t("offer.estimate", { payout: formatMoney(locale, estimate.payout), amount: formatMoney(locale, grosze ?? 0) })}
-            {estimate.fee > 0 || estimate.commission > 0 ? (
-              <span className="block text-[12px] text-[var(--text-subtle)]">
-                {t("offer.estimateParts", {
-                  commission: formatMoney(locale, estimate.commission),
-                  fee: formatMoney(locale, estimate.fee),
-                })}
-              </span>
-            ) : null}
+            {totals.fee > 0
+              ? t("offer.estimate", {
+                  amount: formatMoney(locale, grosze ?? 0),
+                  total: formatMoney(locale, totals.total),
+                  percent: commissionPercent(locale, settings.commissionBps),
+                })
+              : t("offer.estimateNoFee", { amount: formatMoney(locale, grosze ?? 0) })}
           </p>
         ) : null}
         <Field
@@ -268,7 +266,17 @@ export function PayoutRequired({ team, next }: { team: boolean; next: string }) 
  * przyjmij i zapłać, napisz, odrzuć. Przyjęcie zawsze przez potwierdzenie
  * z kwotą i zdaniem o tym, gdzie czekają pieniądze.
  */
-export function OfferRow({ offer, canAct, mode }: { offer: MarketOffer; canAct: boolean; mode: MarketSettings["mode"] }) {
+export function OfferRow({
+  offer,
+  canAct,
+  mode,
+  commissionBps,
+}: {
+  offer: MarketOffer;
+  canAct: boolean;
+  mode: MarketSettings["mode"];
+  commissionBps: number;
+}) {
   const t = useT("market");
   // Kwota 0 istnieje wyłącznie przy zleceniu „Bez wynagrodzenia” (pilnuje baza).
   const unpaid = offer.amount === 0;
@@ -310,6 +318,11 @@ export function OfferRow({ offer, canAct, mode }: { offer: MarketOffer; canAct: 
         <span className="tabular font-semibold text-white">{unpaid ? t("budget.unpaid") : money(offer.amount)}</span>
         <span className="text-[13px] text-[var(--text-muted)]">{t("offer.inDays", { count: offer.days })}</span>
       </p>
+      {!unpaid && commissionBps > 0 ? (
+        <p className="mt-1 text-[12px] text-[var(--text-subtle)]">
+          {t("offer.buyerTotal", { total: money(buyerTotal(offer.amount, commissionBps).total) })}
+        </p>
+      ) : null}
       <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-[var(--text-muted)]">{offer.message}</p>
       {offer.status !== "pending" ? (
         <p className="mt-3 text-[12px] text-[var(--text-subtle)]">{t(`offerStatus.${offer.status}`)}</p>
@@ -330,14 +343,26 @@ export function OfferRow({ offer, canAct, mode }: { offer: MarketOffer; canAct: 
       <div className="mt-3">
         <ReportButton offerId={offer.id} />
       </div>
-      {confirm ? <AcceptPayModal offer={offer} mode={mode} onClose={() => setConfirm(false)} /> : null}
+      {confirm ? <AcceptPayModal offer={offer} mode={mode} commissionBps={commissionBps} onClose={() => setConfirm(false)} /> : null}
     </li>
   );
 }
 
-function AcceptPayModal({ offer, mode, onClose }: { offer: MarketOffer; mode: MarketSettings["mode"]; onClose: () => void }) {
+function AcceptPayModal({
+  offer,
+  mode,
+  commissionBps,
+  onClose,
+}: {
+  offer: MarketOffer;
+  mode: MarketSettings["mode"];
+  commissionBps: number;
+  onClose: () => void;
+}) {
   const t = useT("market");
   const money = useMoney();
+  const locale = useLocale();
+  const totals = buyerTotal(offer.amount, commissionBps);
   const router = useRouter();
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
@@ -400,7 +425,7 @@ function AcceptPayModal({ offer, mode, onClose }: { offer: MarketOffer; mode: Ma
   return (
     <Modal
       title={t("pay.title")}
-      description={t("pay.description", { amount: money(offer.amount), days: offer.days })}
+      description={t("pay.description", { amount: money(totals.total), days: offer.days })}
       onClose={onClose}
       footer={
         <>
@@ -408,11 +433,27 @@ function AcceptPayModal({ offer, mode, onClose }: { offer: MarketOffer; mode: Ma
             {t("common.cancel")}
           </Button>
           <Button onClick={go} loading={pending}>
-            {mode === "mock" ? t("pay.submitMock", { amount: money(offer.amount) }) : t("pay.submit", { amount: money(offer.amount) })}
+            {mode === "mock" ? t("pay.submitMock", { amount: money(totals.total) }) : t("pay.submit", { amount: money(totals.total) })}
           </Button>
         </>
       }
     >
+      {totals.fee > 0 ? (
+        <dl className="mb-3 flex flex-col gap-1.5 rounded-lg bg-[var(--surface-2)] px-3 py-2.5 text-[13px] text-[var(--text-muted)]">
+          <div className="flex justify-between gap-3">
+            <dt>{t("money.forSeller")}</dt>
+            <dd className="tabular">{money(offer.amount)}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt>{t("money.buyerFee", { percent: commissionPercent(locale, commissionBps) })}</dt>
+            <dd className="tabular">{money(totals.fee)}</dd>
+          </div>
+          <div className="flex justify-between gap-3 border-t border-white/[0.06] pt-1.5 text-white">
+            <dt>{t("money.toPay")}</dt>
+            <dd className="tabular font-semibold">{money(totals.total)}</dd>
+          </div>
+        </dl>
+      ) : null}
       <ul className="flex flex-col gap-2 text-[13px] leading-relaxed text-[var(--text-muted)]">
         <li>• {t("pay.point1")}</li>
         <li>• {t("pay.point2")}</li>

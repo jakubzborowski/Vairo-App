@@ -92,6 +92,7 @@ tabeli. Każdy plik jest idempotentny, więc ponowne odpalenie niczego nie psuje
 | 76 | `migrations/072_market_moderator_own_case.sql` | Moderator nie rozstrzyga sporu ani zgłoszenia we własnej sprawie. Odpalać po 071 |
 | 77 | `migrations/073_content_preparation_v1.sql` | treść Preparation: „Dodaj zlecenie” → kreator zlecenia z 070, podpowiedź o płatności chronionej (061 historyczny) |
 | 78 | `migrations/074_content_translations.sql` | tłumaczenia treści etapów — obowiązuje zamiast 066. ~1,6 MB: na bazie po 066 wystarczy `supabase/074_SKROT_tlumaczenie_zlecenia_platnosc.sql` (po 073) |
+| 79 | `migrations/075_market_buyer_commission.sql` | Prowizja Vairo 5% doliczana zamawiającemu, wykonawca dostaje całą kwotę z oferty (ADR 0002). Odpalać po 072 |
 
 > **055, 064, 068, 069 i pliki `WDROZENIE_061-064` / `065-068` / `069` mają strażnika:** na bazie, w której jest już 070 (`market_listings.kind`), przerywają w pierwszej instrukcji i niczego nie zmieniają. Bez tego powtórne odpalenie nadpisałoby funkcje i triggery nowego marketplace'u wersjami z pierwszej. Na świeżej bazie, w kolejności z tabeli, strażnik nic nie robi.
 
