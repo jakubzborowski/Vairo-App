@@ -18,7 +18,7 @@ import {
   listMyOrders,
   listOffersToMe,
 } from "@/lib/market/data";
-import { formatMoney } from "@/lib/market/format";
+import { formatMoney, orderMoney } from "@/lib/market/format";
 import type { MarketOrder } from "@/types/market";
 
 export async function generateMetadata() {
@@ -125,7 +125,8 @@ export default async function MarketMinePage() {
                     key={order.id}
                     href={`/app/market/orders/${order.id}`}
                     title={order.title}
-                    meta={`${asBuyer ? t("mine.asBuyer") : t("mine.asSeller")} · ${price(order.amount)}`}
+                    // Zamawiający widzi, ile zapłacił (z prowizją), wykonawca — swoją kwotę.
+                    meta={`${asBuyer ? t("mine.asBuyer") : t("mine.asSeller")} · ${price(asBuyer && order.amount > 0 ? orderMoney(order).paid : order.amount)}`}
                     party={<PartyChip party={asBuyer ? order.seller : order.buyer} size="xs" showStage={false} />}
                     right={<OrderStatusBadge status={order.status} />}
                   />
