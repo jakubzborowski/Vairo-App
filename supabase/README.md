@@ -115,6 +115,35 @@ tabeli. Każdy plik jest idempotentny, więc ponowne odpalenie niczego nie psuje
 > jeszcze raz** — 021 (Preparation) nadpisuje `recalc_subpoint_progress()`
 > wersją bez warunków celów, a 025 przywraca właściwą.
 
+## Baza testowa (`vairo-test`) — postawienie od zera
+
+Produkcja i testy mają osobne projekty Supabase. Na testowej sprawdzamy
+każdą migrację **przed** produkcją, a Stripe działa tam na kluczach testowych.
+
+SQL Editor nie przyjmie całego łańcucha (tłumaczenia mają ~1,6 MB), więc
+pustą bazę stawia skrypt — ta sama kolejność co w tabeli wyżej:
+
+```powershell
+# 1. Supabase (vairo-test) → Database → Extensions → pg_cron → Enable
+# 2. Supabase (vairo-test) → Connect → „Session pooler” → skopiuj adres, wstaw hasło bazy
+npm install --no-save pg
+$env:TEST_DATABASE_URL = "postgresql://postgres.<ref>:<hasło>@aws-0-eu-west-1.pooler.supabase.com:5432/postgres"
+node scripts/db-build-test.mjs
+```
+
+Bezpieczniki: skrypt odmawia, gdy w bazie jest już `public.profiles`
+(produkcja), każe wpisać identyfikator projektu, a wznowienie `--from=047`
+działa tylko na bazie, którą sam założył (schemat `vairo_test_marker`).
+Po biegu: `SPRAWDZ_MIGRACJE.sql` w SQL Editorze — same `t`.
+
+Łańcuch 79 plików jest sprawdzony na czystym Postgresie 16 (2026-12-16):
+przechodzi w całości, `SPRAWDZ_MIGRACJE.sql` bez ani jednego `f`,
+rejestracja, `metrics_overview()` i `delete_own_account()` działają.
+
+Każda NOWA migracja: najpierw `vairo-test` (SQL Editor albo
+`node scripts/db-build-test.mjs --from=<numer>`), dopiero po sprawdzeniu
+produkcja.
+
 ## Bucketów nie zakładamy ręcznie
 
 Wszystkie powstają z migracji:
