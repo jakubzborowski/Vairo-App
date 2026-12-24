@@ -1,0 +1,124 @@
+"use client";
+
+import { useCallback, useId, useState } from "react";
+import { zapiszDecyzje } from "@/app/akcje";
+import { BIZ, MAX_PEOPLE, MAX_SPEND, PRICE_RANGE, budgetFor, defaultDecision, dilemmaFor, forecast, normalizeDecision, type BizId, type Decision, type FirmState, type MarketEvent } from "@/lib/market";
+import { zl } from "@/lib/format";
+import { Stan, useAutosave } from "./zapis";
+
+function Suwak({ label, hint, value, min, max, step, unit, onChange }: { label: string; hint: string; value: number; min: number; max: number; step: number; unit: string; onChange: (v: number) => void }) {
+  const id = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = (v: number) => onChange(Math.min(max, Math.max(min, Math.round(v))));
+  return (
+    <div>
+      <div className="flex items-end justify-between gap-4">
+        <div><label htmlFor={id} className="head text-lg font-bold">{label}</label><p id={`${id}h`} className="text-soft">{hint}</p></div>
+        <span className="flex shrink-0 items-center gap-2">
+          <input aria-label={`${label}, wpisz liczbę`} inputMode="numeric" value={draft ?? value} onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 6))} onBlur={() => { if (draft) commit(Number(draft)); setDraft(null); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className="field num w-24 text-right font-bold" />
+          <span className="w-7">{unit}</span>
+        </span>
+      </div>
+      <input id={id} aria-describedby={`${id}h`} type="range" min={min} max={max} step={step} value={value} onChange={(e) => commit(Number(e.target.value))} />
+    </div>
+  );
+}
+
+export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state, event, evidence }: {
+  teamKey: string; round: number; bizId: BizId | null; saved: Decision | null; previous: Decision | null; state: FirmState; event: MarketEvent; evidence: number;
+}) {
+  const [bizId, setBiz] = useState<BizId | null>(savedBiz);
+  const biz = bizId ? BIZ[bizId] : null;
+  const [d, setD] = useState<Decision | null>(() => saved ?? (biz ? (previous ? { ...previous, choice: null } : defaultDecision(biz)) : null));
+  const [confirmed, setConfirmed] = useState(!!saved);
+  const send = useCallback((v: Decision & { biz: BizId }) => zapiszDecyzje(teamKey, round, v), [teamKey, round]);
+  const { status, save } = useAutosave<Decision & { biz: BizId }>(send);
+
+  const pick = (id: BizId) => { const next = defaultDecision(BIZ[id]); setBiz(id); setD(next); setConfirmed(true); save({ ...next, biz: id }); };
+  const change = (patch: Partial<Decision>) => {
+    if (!biz || !d || !bizId) return;
+    const next = normalizeDecision(biz, { ...d, ...patch }, state.cash);
+    setD(next); setConfirmed(true); save({ ...next, biz: bizId });
+  };
+  const dilemma = dilemmaFor(round);
+  const now = biz && d ? normalizeDecision(biz, d, state.cash) : null;
+  const f = biz && now ? forecast(biz, state, now, event, round, evidence) : null;
+  const wage = biz ? Math.round(biz.wage * (event.wage ?? 1)) : 0;
+  const budget = budgetFor(state.cash);
+
+  return (
+    <div className="flex flex-col gap-7">
+      <section className="rounded-[14px] border-2 border-ink bg-white p-5">
+        <h2 className="text-xl">{event.title}</h2>
+        <p className="mt-1">{event.text}</p>
+      </section>
+
+      {round === 5 && (
+        <fieldset>
+          <legend className="head text-2xl font-bold">Jaki typ firmy prowadzicie?</legend>
+          <p className="text-soft">Wybierzcie najbliższy Waszemu pomysłowi. Po tej rundzie nie da się go zmienić.</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {Object.values(BIZ).map((b) => (
+              <label key={b.id} className={`cursor-pointer rounded-[14px] border-2 p-4 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-ink ${bizId === b.id ? "border-ink bg-ink text-white" : "border-line bg-white"}`}>
+                <input type="radio" name="typ" className="sr-only" checked={bizId === b.id} onChange={() => pick(b.id)} />
+                <span className="head block text-xl font-bold">{b.name}</span>
+                <span className="block">{b.examples}</span>
+                <span className="num mt-2 block">Typowa cena w grze: {zl(b.price)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {dilemma && biz && d && (
+        <fieldset className="sheet p-5 sm:p-6">
+          <legend className="sr-only">Dylemat: {dilemma.title}</legend>
+          <h2 className="text-2xl">Dylemat: {dilemma.title}</h2>
+          <p className="mt-1">{dilemma.text}</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {(["a", "b"] as const).map((k) => (
+              <label key={k} className={`cursor-pointer rounded-[10px] border-2 p-4 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-ink ${d.choice === k ? "border-ink bg-tint" : "border-line"}`}>
+                <input type="radio" name="dylemat" className="mr-2 size-4 accent-[var(--ink)]" checked={d.choice === k} onChange={() => change({ choice: k })} />
+                <span className="font-bold">{dilemma[k].label}</span>
+                <span className="mt-1 block text-soft">{dilemma[k].effect}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {biz && now && f && (
+        <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
+          <section className="sheet flex flex-col gap-6 p-5 sm:p-6">
+            <h2 className="text-2xl">Decyzje na ten miesiąc</h2>
+            <Suwak label="Cena" hint={`Za jedną sprzedaż (${biz.unit}). Typowa: ${zl(biz.price)}.`} value={now.price} {...PRICE_RANGE(biz)} step={1} unit="zł" onChange={(v) => change({ price: v })} />
+            <Suwak label="Reklama" hint="Przyciąga klientów w tym miesiącu." value={now.ads} min={0} max={Math.min(MAX_SPEND, budget)} step={100} unit="zł" onChange={(v) => change({ ads: v })} />
+            <Suwak label={biz.qualityLabel} hint="Podnosi jakość na dłużej i poprawia opinię." value={now.quality} min={0} max={Math.min(MAX_SPEND, budget - now.ads)} step={100} unit="zł" onChange={(v) => change({ quality: v })} />
+            <Suwak label="Ludzie" hint={`Jedna osoba obsłuży ${biz.capacity} klientów i kosztuje ${zl(wage)}.`} value={now.people} min={1} max={MAX_PEOPLE} step={1} unit="os." onChange={(v) => change({ people: v })} />
+          </section>
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-4" aria-live="polite">
+            <div className="rounded-[14px] bg-ink p-5 text-white">
+              <h2 className="text-xl">Prognoza</h2>
+              <p className="head num mt-2 text-3xl font-bold">{f.low}–{f.high}</p>
+              <p>klientów, z dokładnością do {f.err}%</p>
+              <p className="num mt-3 border-t border-white/30 pt-3">Obsłużycie najwyżej <strong>{f.capacity}</strong>.{f.low > f.capacity ? " Zabraknie ludzi." : f.high < f.capacity * 0.6 ? " Część osób nie będzie miała pracy." : ""}</p>
+              {f.err > 15 && <p className="mt-3 text-sm">Zespoły, które zebrały więcej dowodów w rundach 1–4, widzą dokładniejszą prognozę.</p>}
+            </div>
+            <dl className="sheet num grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 p-5">
+              <dt>Na koncie</dt><dd className={`text-right font-bold ${state.cash < 0 ? "text-bad" : ""}`}>{zl(state.cash)}</dd>
+              <dt>Pensje</dt><dd className="text-right">{zl(now.people * wage)}</dd>
+              <dt>Koszty stałe</dt><dd className="text-right">{zl(biz.fixed)}</dd>
+              <dt>Koszt jednej sprzedaży</dt><dd className="text-right">{zl(biz.varCost * (event.varCost ?? 1) * ((dilemma && now.choice && dilemma[now.choice].varCost) || 1))}</dd>
+              <dt>Jakość</dt><dd className="text-right">{Math.round(state.quality)} na 100</dd>
+            </dl>
+          </aside>
+        </div>
+      )}
+      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t-2 border-ink bg-paper px-4 py-3">
+        {confirmed ? <Stan status={status.kind === "idle" ? { kind: "saved" } : status} /> : <p className="font-bold">{biz ? "Nie podjęliście jeszcze decyzji." : "Zacznijcie od wyboru typu firmy."}</p>}
+        {!confirmed && biz && <button className="btn btn-main" onClick={() => change({})}>Zatwierdzamy bez zmian</button>}
+        {confirmed && <p className="text-soft">Decyzje można zmieniać do końca rundy.</p>}
+      </div>
+    </div>
+  );
+}

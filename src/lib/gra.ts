@@ -1,0 +1,352 @@
+import { randomInt, randomBytes, scryptSync, timingSafeEqual, createHash } from "node:crypto";
+import { db, tx } from "./db.ts";
+import { LEKCJE, LAST_ROUND, isMarket, lekcja } from "./lekcje.ts";
+import { BIZ, MARKET_ROUNDS, START, marketPoints, normalizeDecision, replay, type BizId, type Decision, type MonthResult } from "./market.ts";
+import { lessonPoints, lessonProgress, sanitize, text, type Values } from "./punkty.ts";
+
+export type Phase = "lobby" | "praca" | "wynik";
+export type ClassRow = {
+  id: number; code: string; name: string; pin: string; token: string; round: number; phase: Phase;
+  show_rank: number; phase_at: number; created_at: number; version: number; flow: number;
+};
+export type TeamRow = { id: number; class_id: number; name: string; size: number; color: number; key: string; pin: string; seen_at: number; opinion: string };
+export type Review = { note: string; fixed: number };
+
+export type TeamView = {
+  id: number; name: string; size: number; color: number; pin: string; key: string; seenAt: number; opinion: string;
+  entries: Record<number, Values>;
+  reviews: Record<number, Review>;
+  bizId: BizId | null;
+  months: MonthResult[];
+  evidence: number; market: number; final: number; votes: number; total: number;
+  progress: number; // bieżąca runda, 0–100
+  savedNow: boolean;
+  rank: number;
+};
+export type ClassView = {
+  id: number; code: string; name: string; round: number; phase: Phase; showRank: boolean; phaseAt: number;
+  version: number; flow: number; teams: TeamView[];
+  log: Record<number, { started: number; closed: number | null }>;
+};
+
+export class GameError extends Error {}
+
+const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // bez 0/O, 1/I/L
+export const MAX_TEAMS = 12;
+const now = () => Date.now();
+const hash = (v: string) => createHash("sha256").update(v).digest("hex");
+const pinHash = (pin: string, salt = randomBytes(12).toString("hex")) => `${salt}:${scryptSync(pin, salt, 32).toString("hex")}`;
+function pinOk(pin: string, stored: string) {
+  const [salt, expected] = stored.split(":");
+  return timingSafeEqual(scryptSync(pin, salt, 32), Buffer.from(expected, "hex"));
+}
+const clean = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+export const normCode = (v: unknown) => clean(v, 12).toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+const bump = (id: number, flow = false) =>
+  db().prepare(`update classes set version = version + 1${flow ? ", flow = flow + 1" : ""} where id = ?`).run(id);
+
+export const getClass = (code: string) =>
+  db().prepare("select * from classes where code = ?").get(normCode(code)) as ClassRow | undefined;
+
+/* ---------- nauczyciel ---------- */
+
+export function createClass(nameRaw: unknown, pinRaw: unknown) {
+  const name = clean(nameRaw, 40);
+  const pin = clean(pinRaw, 30);
+  if (name.length < 2) throw new GameError("Wpisz nazwę klasy, na przykład „2B, biznes i zarządzanie”.");
+  if (pin.length < 6) throw new GameError("Hasło musi mieć co najmniej 6 znaków.");
+  const token = randomBytes(24).toString("base64url");
+  let code = "";
+  do {
+    code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
+  } while (getClass(code));
+  db().prepare("insert into classes (code, name, pin, token, phase_at, created_at) values (?,?,?,?,?,?)")
+    .run(code, name, pinHash(pin), hash(token), now(), now());
+  return { code, token };
+}
+
+export function openClass(codeRaw: unknown, pinRaw: unknown) {
+  const code = normCode(codeRaw);
+  limit(`pin:${code}`, 10);
+  const row = getClass(code);
+  if (!row || !pinOk(clean(pinRaw, 30), row.pin)) {
+    miss(`pin:${code}`);
+    throw new GameError("Kod klasy albo hasło się nie zgadza.");
+  }
+  const token = randomBytes(24).toString("base64url");
+  db().prepare("update classes set token = ? where id = ?").run(hash(token), row.id);
+  return { code: row.code, token };
+}
+
+export function isTeacher(row: ClassRow | undefined, token: string | undefined): row is ClassRow {
+  if (!row || !token) return false;
+  return timingSafeEqual(Buffer.from(hash(token)), Buffer.from(row.token));
+}
+
+export function startRound(row: ClassRow) {
+  if (row.phase === "praca") throw new GameError("Ta runda już trwa.");
+  if (row.round >= LAST_ROUND) throw new GameError("To była ostatnia runda.");
+  const count = (db().prepare("select count(*) as n from teams where class_id = ?").get(row.id) as { n: number }).n;
+  if (count === 0) throw new GameError("Najpierw musi dołączyć co najmniej jeden zespół.");
+  const next = row.round + 1;
+  tx(() => {
+    db().prepare("update classes set round = ?, phase = 'praca', phase_at = ? where id = ?").run(next, now(), row.id);
+    db().prepare("insert into rounds (class_id, round, started_at) values (?,?,?) on conflict do update set started_at = excluded.started_at, closed_at = null").run(row.id, next, now());
+    bump(row.id, true);
+  });
+}
+
+export function closeRound(row: ClassRow) {
+  if (row.phase !== "praca") throw new GameError("Żadna runda teraz nie trwa.");
+  tx(() => {
+    db().prepare("update classes set phase = 'wynik', phase_at = ? where id = ?").run(now(), row.id);
+    db().prepare("update rounds set closed_at = ? where class_id = ? and round = ?").run(now(), row.id, row.round);
+    bump(row.id, true);
+  });
+}
+
+/** Cofa ostatni ruch. Odpowiedzi zespołów zostają zapisane. */
+export function undo(row: ClassRow) {
+  if (row.phase === "lobby") throw new GameError("Nie ma czego cofnąć.");
+  tx(() => {
+    if (row.phase === "wynik") {
+      db().prepare("update classes set phase = 'praca', phase_at = ? where id = ?").run(now(), row.id);
+      db().prepare("update rounds set closed_at = null where class_id = ? and round = ?").run(row.id, row.round);
+    } else {
+      const prev = row.round - 1;
+      db().prepare("update classes set round = ?, phase = ?, phase_at = ? where id = ?").run(prev, prev === 0 ? "lobby" : "wynik", now(), row.id);
+      db().prepare("delete from rounds where class_id = ? and round = ?").run(row.id, row.round);
+    }
+    bump(row.id, true);
+  });
+}
+
+export function toggleRank(row: ClassRow) {
+  db().prepare("update classes set show_rank = 1 - show_rank where id = ?").run(row.id);
+  bump(row.id, true);
+}
+
+const ownTeam = (row: ClassRow, teamId: number) => {
+  const team = db().prepare("select * from teams where id = ? and class_id = ?").get(teamId, row.id) as TeamRow | undefined;
+  if (!team) throw new GameError("Nie ma takiego zespołu w tej klasie.");
+  return team;
+};
+
+export function sendBack(row: ClassRow, teamId: number, round: number, noteRaw: unknown) {
+  const team = ownTeam(row, teamId);
+  if (!lekcja(round)?.blocks || round > row.round) throw new GameError("Tej rundy nie można odesłać do poprawy.");
+  const note = clean(noteRaw, 200);
+  if (note.length < 5) throw new GameError("Napisz krótko, co zespół ma poprawić.");
+  db().prepare("insert into reviews (team_id, round, note, fixed) values (?,?,?,0) on conflict do update set note = excluded.note, fixed = 0").run(team.id, round, note);
+  bump(row.id, true);
+}
+
+export function acceptWork(row: ClassRow, teamId: number, round: number) {
+  const team = ownTeam(row, teamId);
+  db().prepare("delete from reviews where team_id = ? and round = ?").run(team.id, round);
+  bump(row.id, true);
+}
+
+export function saveOpinion(row: ClassRow, teamId: number, value: unknown) {
+  const team = ownTeam(row, teamId);
+  db().prepare("update teams set opinion = ? where id = ?").run(typeof value === "string" ? value.trim().slice(0, 1200) : "", team.id);
+  bump(row.id);
+}
+
+export function removeTeam(row: ClassRow, teamId: number) {
+  const team = ownTeam(row, teamId);
+  db().prepare("delete from teams where id = ?").run(team.id);
+  bump(row.id, true);
+}
+
+export function deleteClass(row: ClassRow, confirm: unknown) {
+  if (normCode(confirm) !== row.code) throw new GameError("Wpisz kod klasy, żeby potwierdzić usunięcie.");
+  db().prepare("delete from classes where id = ?").run(row.id);
+}
+
+/* ---------- zespół ---------- */
+
+export function joinTeam(codeRaw: unknown, nameRaw: unknown, sizeRaw: unknown): string {
+  const row = getClass(normCode(codeRaw));
+  if (!row) throw new GameError("Nie ma klasy z takim kodem. Sprawdźcie kod na tablicy.");
+  const name = clean(nameRaw, 24);
+  if (name.length < 2) throw new GameError("Wymyślcie nazwę zespołu, co najmniej 2 znaki.");
+  const size = Math.min(8, Math.max(1, Math.round(Number(sizeRaw)) || 1));
+  return tx(() => {
+    const existing = db().prepare("select name, color from teams where class_id = ?").all(row.id) as { name: string; color: number }[];
+    if (existing.length >= MAX_TEAMS) throw new GameError(`W tej klasie jest już ${MAX_TEAMS} zespołów. Dołączcie do któregoś z nich.`);
+    if (existing.some((t) => t.name.toLowerCase() === name.toLowerCase())) throw new GameError("Taka nazwa już jest w klasie. Jeśli to Wasz zespół, wróćcie do gry numerem zespołu.");
+    const used = new Set(existing.map((t) => t.color));
+    const color = Array.from({ length: MAX_TEAMS }, (_, i) => i).find((i) => !used.has(i)) ?? 0;
+    const key = randomBytes(15).toString("base64url");
+    const pins = new Set((db().prepare("select pin from teams where class_id = ?").all(row.id) as { pin: string }[]).map((t) => t.pin));
+    let pin = "";
+    do pin = String(randomInt(1000, 10000)); while (pins.has(pin));
+    db().prepare("insert into teams (class_id, name, size, color, key, pin, seen_at) values (?,?,?,?,?,?,?)").run(row.id, name, size, color, key, pin, now());
+    bump(row.id);
+    return key;
+  });
+}
+
+export function returnTeam(codeRaw: unknown, pinRaw: unknown): string {
+  const code = normCode(codeRaw);
+  limit(`zespol:${code}`, 40);
+  const row = getClass(code);
+  const team = row && (db().prepare("select key from teams where class_id = ? and pin = ?").get(row.id, clean(pinRaw, 4)) as { key: string } | undefined);
+  if (!team) {
+    miss(`zespol:${code}`);
+    throw new GameError("Nie ma zespołu z takim numerem. Numer zna też nauczyciel.");
+  }
+  return team.key;
+}
+
+export function getTeam(key: string) {
+  const team = db().prepare("select * from teams where key = ?").get(key) as TeamRow | undefined;
+  if (!team) return null;
+  const row = db().prepare("select * from classes where id = ?").get(team.class_id) as ClassRow;
+  return { team, row };
+}
+
+export function touch(teamId: number) {
+  db().prepare("update teams set seen_at = ? where id = ?").run(now(), teamId);
+}
+
+function put(teamId: number, classId: number, round: number, data: unknown) {
+  tx(() => {
+    db().prepare("insert into entries (team_id, round, data, updated_at) values (?,?,?,?) on conflict do update set data = excluded.data, updated_at = excluded.updated_at")
+      .run(teamId, round, JSON.stringify(data), now());
+    bump(classId);
+  });
+}
+
+/** Rundy 1–4 można uzupełniać, dopóki klasa nie wejdzie na rynek. Odesłaną pracę zawsze. */
+export function canEdit(row: Pick<ClassRow, "round" | "phase">, round: number, sentBack: boolean) {
+  if (!lekcja(round)?.blocks || round > row.round) return false;
+  if (sentBack) return true;
+  if (round <= 4) return row.round <= 4;
+  return row.round === round && row.phase === "praca";
+}
+
+export function saveWork(key: string, round: number, raw: unknown) {
+  const found = getTeam(key);
+  if (!found) throw new GameError("Nie ma takiego zespołu.");
+  const { team, row } = found;
+  const review = db().prepare("select * from reviews where team_id = ? and round = ?").get(team.id, round) as Review | undefined;
+  const lesson = lekcja(round);
+  if (!lesson || !canEdit(row, round, !!review)) throw new GameError("Ta runda jest już zamknięta. Poproście nauczyciela, żeby ją otworzył.");
+  put(team.id, row.id, round, sanitize(lesson, raw));
+}
+
+export function markFixed(key: string, round: number) {
+  const found = getTeam(key);
+  if (!found) throw new GameError("Nie ma takiego zespołu.");
+  db().prepare("update reviews set fixed = 1 where team_id = ? and round = ?").run(found.team.id, round);
+  bump(found.row.id, true);
+}
+
+export function saveDecision(key: string, round: number, raw: unknown) {
+  const found = getTeam(key);
+  if (!found) throw new GameError("Nie ma takiego zespołu.");
+  const { team, row } = found;
+  if (!isMarket(round) || row.round !== round || row.phase !== "praca") throw new GameError("Ten miesiąc jest już zamknięty.");
+  const src = (raw && typeof raw === "object" ? raw : {}) as Decision & { biz?: string };
+  const entries = readEntries(team.id);
+  const bizId = round === 5 ? src.biz : (entries[5]?.biz as string | undefined) ?? "usluga";
+  if (!bizId || !(bizId in BIZ)) throw new GameError("Wybierzcie najpierw typ firmy.");
+  const biz = BIZ[bizId as BizId];
+  const before = replay(biz, row.code, decisions(entries), round - 1).at(-1)?.after ?? START;
+  put(team.id, row.id, round, { ...normalizeDecision(biz, src, before.cash), ...(round === 5 ? { biz: bizId } : {}) });
+}
+
+/** Najwyżej połowa innych zespołów, bo głos na wszystkich niczego nie rozstrzyga. */
+export const votesNeeded = (others: number) => (others === 0 ? 0 : Math.max(1, Math.min(2, Math.floor(others / 2))));
+
+export function vote(key: string, targets: unknown) {
+  const found = getTeam(key);
+  if (!found) throw new GameError("Nie ma takiego zespołu.");
+  const { team, row } = found;
+  if (row.round !== 12 || row.phase !== "praca") throw new GameError("Głosowanie jest otwarte tylko w ostatniej rundzie.");
+  const ids = [...new Set((Array.isArray(targets) ? targets : []).map(Number))];
+  if (ids.includes(team.id)) throw new GameError("Nie można głosować na własny zespół.");
+  const others = (db().prepare("select id from teams where class_id = ? and id <> ?").all(row.id, team.id) as { id: number }[]).map((t) => t.id);
+  const need = votesNeeded(others.length);
+  if (ids.length !== need || ids.some((id) => !others.includes(id))) throw new GameError(need === 1 ? "Wybierzcie jeden zespół." : "Wybierzcie dokładnie dwa zespoły.");
+  tx(() => {
+    db().prepare("delete from votes where voter_id = ?").run(team.id);
+    for (const id of ids) db().prepare("insert into votes (voter_id, target_id) values (?,?)").run(team.id, id);
+    bump(row.id);
+  });
+}
+export const votesOf = (teamId: number) =>
+  (db().prepare("select target_id from votes where voter_id = ?").all(teamId) as { target_id: number }[]).map((v) => v.target_id);
+
+/* ---------- odczyt ---------- */
+
+function readEntries(teamId: number): Record<number, Values> {
+  const out: Record<number, Values> = {};
+  for (const e of db().prepare("select round, data from entries where team_id = ?").all(teamId) as { round: number; data: string }[]) out[e.round] = JSON.parse(e.data);
+  return out;
+}
+export function decisions(entries: Record<number, Values>): Record<number, Decision | undefined> {
+  const out: Record<number, Decision | undefined> = {};
+  for (const r of MARKET_ROUNDS) if (entries[r]) out[r] = entries[r] as unknown as Decision;
+  return out;
+}
+
+export function viewClass(row: ClassRow): ClassView {
+  const teams = db().prepare("select * from teams where class_id = ? order by id").all(row.id) as TeamRow[];
+  const votes = db().prepare("select v.target_id as id, count(*) as n from votes v join teams t on t.id = v.voter_id where t.class_id = ? group by v.target_id").all(row.id) as { id: number; n: number }[];
+  const voteMap = new Map(votes.map((v) => [v.id, v.n]));
+  const maxVotes = Math.max(0, ...votes.map((v) => v.n));
+  const closed = row.phase === "praca" ? row.round - 1 : row.round;
+  const votesVisible = row.round === 12 && row.phase === "wynik";
+
+  const views: TeamView[] = teams.map((t) => {
+    const entries = readEntries(t.id);
+    const reviews: Record<number, Review> = {};
+    for (const r of db().prepare("select round, note, fixed from reviews where team_id = ?").all(t.id) as (Review & { round: number })[]) reviews[r.round] = { note: r.note, fixed: r.fixed };
+    const pts = (n: number) => (reviews[n] || !entries[n] ? 0 : lessonPoints(LEKCJE[n - 1], entries[n]));
+    const evidence = Math.min(40, [1, 2, 3, 4].reduce((s, n) => s + pts(n), 0));
+    const savedBiz = entries[5]?.biz as BizId | undefined;
+    const bizId = savedBiz && savedBiz in BIZ ? savedBiz : row.round >= 5 && (row.round > 5 || row.phase === "wynik") ? "usluga" : null;
+    const months = bizId ? replay(BIZ[bizId], row.code, decisions(entries), Math.min(10, closed)) : [];
+    const market = bizId ? marketPoints(BIZ[bizId], months) : 0;
+    const got = voteMap.get(t.id) ?? 0;
+    const final = pts(11) + (votesVisible && maxVotes > 0 ? Math.round((10 * got) / maxVotes) : 0);
+    const cur = lekcja(row.round);
+    const voted = row.round === 12 && votesOf(t.id).length > 0;
+    const savedNow = row.round === 12 ? voted : !!entries[row.round];
+    const progress = cur?.blocks ? lessonProgress(cur, entries[row.round] ?? {}) : savedNow ? 100 : 0;
+    return {
+      id: t.id, name: t.name, size: t.size, color: t.color, pin: t.pin, key: t.key, seenAt: t.seen_at, opinion: t.opinion,
+      entries, reviews, bizId, months, evidence, market, final, votes: votesVisible ? got : 0,
+      total: evidence + market + final, progress, savedNow, rank: 0,
+    };
+  });
+  for (const v of views) v.rank = 1 + views.filter((o) => o.total > v.total).length;
+
+  const log: ClassView["log"] = {};
+  for (const r of db().prepare("select * from rounds where class_id = ?").all(row.id) as { round: number; started_at: number; closed_at: number | null }[]) log[r.round] = { started: r.started_at, closed: r.closed_at };
+  return { id: row.id, code: row.code, name: row.name, round: row.round, phase: row.phase, showRank: !!row.show_rank, phaseAt: row.phase_at, version: row.version, flow: row.flow, teams: views, log };
+}
+
+/** Nazwa firmy: z prezentacji, z prototypu albo nazwa zespołu. */
+export const firmName = (t: TeamView) =>
+  text((t.entries[11]?.pitch as Values | undefined)?.nazwa) || text((t.entries[3]?.rozwiazanie as Values | undefined)?.nazwa) || t.name;
+
+/* ---------- ograniczenie zgadywania haseł (pamięć procesu) ---------- */
+
+const misses = new Map<string, number[]>();
+const WINDOW = 10 * 60_000;
+function recent(key: string) {
+  const list = (misses.get(key) ?? []).filter((t) => now() - t < WINDOW);
+  misses.set(key, list);
+  return list;
+}
+function limit(key: string, max: number) {
+  if (recent(key).length >= max) throw new GameError("Za dużo nieudanych prób. Spróbujcie ponownie za 10 minut.");
+}
+function miss(key: string) {
+  recent(key).push(now());
+}

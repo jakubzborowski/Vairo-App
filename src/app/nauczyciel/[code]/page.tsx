@@ -1,0 +1,131 @@
+import Link from "next/link";
+import { DoPoprawy, Ruch, UsunKlase, UsunZespol } from "@/components/formularze";
+import { Minutnik, Scenariusz } from "@/components/minutnik";
+import { Odpowiedzi } from "@/components/odpowiedzi";
+import { Puls } from "@/components/puls";
+import { Pionek } from "@/components/tor";
+import { wniosek } from "@/components/miesiac";
+import { firmName, type ClassView, type TeamView } from "@/lib/gra";
+import { LAST_ROUND, LEKCJE, isMarket, lekcja } from "@/lib/lekcje";
+import { BIZ, type Decision } from "@/lib/market";
+import { lessonPoints } from "@/lib/punkty";
+import { odmiana, zl } from "@/lib/format";
+import { requireClass } from "@/lib/sesja";
+
+export const metadata = { title: "Prowadzenie lekcji" };
+
+function status(c: ClassView, t: TeamView): { label: string; tone: string } {
+  const r = t.reviews[c.round];
+  if (r) return r.fixed ? { label: "Poprawili, sprawdź", tone: "text-good" } : { label: "Poprawiają", tone: "text-bad" };
+  if (c.phase !== "praca") return { label: `${t.total} pkt`, tone: "" };
+  if (c.round === 12) return t.savedNow ? { label: "Głosy oddane", tone: "text-good" } : { label: "Jeszcze nie głosowali", tone: "text-soft" };
+  if (isMarket(c.round)) return t.savedNow ? { label: "Decyzja zapisana", tone: "text-good" } : { label: "Bez decyzji", tone: "text-bad" };
+  if (t.progress === 100) return { label: "Komplet", tone: "text-good" };
+  return t.progress === 0 ? { label: "Jeszcze nic nie wpisali", tone: "text-bad" } : { label: `Gotowe w ${t.progress}%`, tone: "" };
+}
+
+export default async function Lekcja({ params }: { params: Promise<{ code: string }> }) {
+  const c = await requireClass((await params).code);
+  const l = lekcja(c.round);
+  const next = lekcja(c.round + 1);
+  const shown = c.phase === "praca" ? l : next ?? l;
+  const live = c.phase === "praca";
+  const ready = c.teams.filter((t) => (isMarket(c.round) || c.round === 12 ? t.savedNow : t.progress === 100)).length;
+  const teams = live ? [...c.teams].sort((a, b) => a.progress - b.progress || a.id - b.id) : [...c.teams].sort((a, b) => a.rank - b.rank || a.id - b.id);
+  const done = c.round === LAST_ROUND && c.phase === "wynik";
+
+  return (
+    <main id="tresc" className="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-8">
+      <Puls code={c.code} version={c.version} flow={c.flow} />
+      <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+        <p><Link href="/nauczyciel" className="link">Klasy</Link><span className="head ml-4 text-xl font-bold">{c.name}</span></p>
+        <nav className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <a className="link" href={`/tablica/${c.code}`} target="_blank" rel="noreferrer">Tablica na rzutnik</a>
+          <Link className="link" href={`/nauczyciel/${c.code}/raport`}>Raport</Link>
+          <Link className="link" href={`/nauczyciel/${c.code}/certyfikaty`}>Certyfikaty</Link>
+          <Link className="link" href="/program">Materiały</Link>
+        </nav>
+      </header>
+
+      <div className="mt-7 grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_25rem]">
+        <div className="flex min-w-0 flex-col gap-7">
+          <section className="rounded-[14px] bg-ink p-6 text-white">
+            <div className="flex flex-wrap items-start justify-between gap-6">
+              <div className="max-w-xl">
+                <p>{live ? `Lekcja ${c.round} z 12 trwa` : done ? "Gra zakończona" : c.round === 0 ? "Przed pierwszą lekcją" : `Lekcja ${c.round} zakończona`}</p>
+                <h1 className="mt-1 text-4xl">{live ? l!.title : done ? "Rozdaj certyfikaty i zapisz raport" : c.round === 0 ? "Zaproś zespoły" : `Następna: ${next!.title}`}</h1>
+                <p className="mt-2 text-lg">{live ? l!.mission : done ? "Dane klasy możesz usunąć na dole tej strony, gdy nie będą już potrzebne." : c.round === 0 ? "Otwórz tablicę na rzutniku. Zespoły wpisują kod na stronie głównej." : next!.mission}</p>
+              </div>
+              {live ? <Minutnik steps={l!.steps} startedAt={c.phaseAt} /> : c.round === 0 && <p className="head num text-5xl font-extrabold tracking-[0.1em]">{c.code}</p>}
+            </div>
+          </section>
+
+          <div className="flex flex-wrap items-start gap-3">
+            {live && <Ruch code={c.code} what="koniec" main confirm={ready < c.teams.length ? `Gotowe ${odmiana(ready, "zespół", "zespoły", "zespołów")} z ${c.teams.length}. ${isMarket(c.round) ? "Pozostałym gra powtórzy poprzednie decyzje." : "Pozostali nie dostaną punktów za brakujące wpisy."} Zakończyć?` : undefined}>Zakończ rundę i pokaż wyniki</Ruch>}
+            {!live && next && <Ruch code={c.code} what="start" main>Zacznij lekcję {next.n}</Ruch>}
+            {c.phase !== "lobby" && <Ruch code={c.code} what="cofnij" confirm={live ? "Lekcja wróci do stanu sprzed rozpoczęcia. Odpowiedzi zespołów zostaną zapisane." : "Runda otworzy się ponownie i zespoły będą mogły poprawić odpowiedzi."}>{live ? "Cofnij rozpoczęcie" : "Otwórz rundę ponownie"}</Ruch>}
+          </div>
+
+          <section aria-labelledby="zespoly">
+            <h2 id="zespoly" className="text-2xl">Zespoły</h2>
+            {c.teams.length === 0 ? (
+              <p className="sheet mt-3 p-5">Nikt jeszcze nie dołączył. Zespoły pojawią się tu same, gdy wpiszą kod <strong className="num">{c.code}</strong>.</p>
+            ) : (
+              <ul className="sheet mt-3 divide-y divide-line">
+                {teams.map((t) => {
+                  const s = status(c, t);
+                  const m = t.months.at(-1);
+                  const d = t.entries[c.round] as unknown as Decision | undefined;
+                  return (
+                    <li key={t.id}>
+                      <details>
+                        <summary className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 px-5 py-3">
+                          <Pionek name={t.name} color={t.color} size={28} />
+                          <span className="min-w-0"><span className="block break-words font-bold">{t.name}</span><span className="block break-words text-soft">{c.round >= 3 && firmName(t) !== t.name ? `Firma: ${firmName(t)}` : odmiana(t.size, "osoba", "osoby", "osób")}</span></span>
+                          <span className={`num text-right font-bold ${s.tone}`}>{s.label}</span>
+                        </summary>
+                        <div className="flex flex-col gap-5 border-t border-line bg-paper px-5 py-5">
+                          <p className="num">Numer do powrotu do gry: <strong>{t.pin}</strong>. Punkty: dowody {t.evidence}, rynek {t.market}, finał {t.final}.</p>
+                          {live && isMarket(c.round) && d && <p className="num">Decyzja: cena {zl(d.price)}, reklama {zl(d.ads)}, jakość {zl(d.quality)}, {odmiana(d.people, "osoba", "osoby", "osób")}.</p>}
+                          {m && t.bizId && <p className="num">{BIZ[t.bizId].name}, miesiąc {m.round - 4}: {m.profit >= 0 ? "zysk" : "strata"} {zl(Math.abs(m.profit))}, na koncie {zl(m.after.cash)}. {wniosek(m, t.bizId)}</p>}
+                          {LEKCJE.filter((x) => x.blocks && x.n <= c.round).reverse().map((x) => (
+                            <details key={x.n} open={x.n === c.round}>
+                              <summary className="cursor-pointer font-bold">Lekcja {x.n}: {x.title} ({t.reviews[x.n] ? 0 : lessonPoints(x, t.entries[x.n] ?? {})} pkt)</summary>
+                              <div className="mt-3 flex flex-col gap-4 pl-4"><Odpowiedzi lesson={x} values={t.entries[x.n] ?? {}} />
+                                {t.entries[x.n] && <DoPoprawy code={c.code} teamId={t.id} round={x.n} state={t.reviews[x.n] ? (t.reviews[x.n].fixed ? "poprawione" : "odeslane") : "ok"} />}
+                              </div>
+                            </details>
+                          ))}
+                          <UsunZespol code={c.code} teamId={t.id} name={t.name} />
+                        </div>
+                      </details>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        {shown && !done && (
+          <aside className="flex flex-col gap-6">
+            <section className="sheet overflow-hidden" aria-labelledby="scen">
+              <div className="px-5 pb-4 pt-5"><h2 id="scen" className="text-2xl">{live ? "Co teraz" : `Plan lekcji ${shown.n}`}</h2><p className="mt-1 text-soft">{live ? "Pogrubione zdania możesz przeczytać na głos." : `Przygotuj: ${shown.prepare}`}</p></div>
+              <Scenariusz steps={shown.steps} startedAt={c.phaseAt} live={live} />
+            </section>
+            {live && <section className="rounded-[14px] border-2 border-vairo bg-white p-5"><h2 className="text-xl">Gdy zespół utknie</h2><p className="mt-1">{shown.stuck}</p></section>}
+            <p className="flex flex-wrap gap-5"><Link className="link" href={`/druk/karta/${shown.n}`}>Karta pracy {shown.n}</Link><Link className="link" href={`/druk/scenariusz/${shown.n}`}>Scenariusz do druku</Link></p>
+          </aside>
+        )}
+      </div>
+
+      <details className="mt-14 border-t border-line pt-5">
+        <summary className="cursor-pointer font-bold">Ustawienia klasy</summary>
+        <div className="mt-5 flex flex-col items-start gap-8">
+          <div><p className="mb-2">{c.showRank ? "Tablica pokazuje punkty i miejsca zespołów." : "Punkty i miejsca są ukryte na tablicy i u zespołów."}</p><Ruch code={c.code} what="ranking">{c.showRank ? "Ukryj ranking" : "Pokaż ranking"}</Ruch></div>
+          <div><h3 className="mb-2 text-xl">Usuwanie danych</h3><UsunKlase code={c.code} /></div>
+        </div>
+      </details>
+    </main>
+  );
+}

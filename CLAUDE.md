@@ -1,0 +1,21 @@
+# Vairo dla szkół — zasady projektu
+
+Osobny produkt na gałęzi `szkoly`. Nigdy nie scalać z `main` głównego Vairo.
+
+- **Żadnych danych osobowych ucznia.** Zespół ma nazwę, liczbę osób i numer.
+  Nie dodajemy pól na imię, e-mail ani wiek. Bez analityki i zewnętrznych fontów.
+- **Bez AI dla uczniów i bez AI w ocenianiu** (AI Act: ocena efektów uczenia
+  się = wysokie ryzyko). Wnioski i propozycje opisów to stałe reguły.
+- **Ocenia nauczyciel.** Program liczy kompletność, nie jakość.
+- **45 minut.** Kroki lekcji muszą się sumować do 45 (pilnuje tego test).
+- **Każdy wynik da się policzyć na kartce.** Silnik: `src/lib/market.ts`,
+  bez losowości. Po zmianie liczb: `npm run balans` i `npm test`.
+- Stan firmy nie jest zapisywany: odtwarza go `replay()` z decyzji. Dzięki temu
+  „Otwórz rundę ponownie” zawsze daje spójny wynik.
+- Treść lekcji jest w `src/lib/lekcje.ts`, karty rynku w `src/lib/karty.ts`.
+- Ekran nauczyciela i każda jego akcja przechodzi przez `teacherRow()`.
+- Ekran zespołu jest pod tajnym adresem `/gra/<klucz>` (bez logowania).
+- Do uczniów „Wy”, do nauczyciela na „Ty”. Formy bezosobowe zamiast męskich.
+- Kolory i kontrast: tokeny w `globals.css`; tekst co najmniej 4,5:1.
+
+Po każdej zmianie: `npm run lint && npm run typecheck && npm test && npm run build`.

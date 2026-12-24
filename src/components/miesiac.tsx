@@ -1,0 +1,78 @@
+import { BIZ, type BizId, type MonthResult } from "@/lib/market";
+import { liczba, odmiana, zl } from "@/lib/format";
+
+/** Jedno zdanie, co najbardziej zaważyło na wyniku. Stałe reguły, bez AI. */
+export function wniosek(r: MonthResult, bizId: BizId): string {
+  const biz = BIZ[bizId];
+  if (r.lost > r.demand * 0.08) return `Odesłaliście ${odmiana(r.lost, "klienta", "klientów", "klientów")}, bo zabrakło ludzi. Ucierpiała też opinia o firmie.`;
+  if (r.sold < r.capacity * 0.55 && r.decision.people > 1) return "Płacicie za osoby, które nie mają co robić. Zdobądźcie więcej klientów albo zmniejszcie zespół.";
+  if (r.decision.price > biz.price * 1.45) return "Cena jest dużo wyższa niż na rynku i odstrasza większość klientów.";
+  if (r.decision.price < biz.price * 0.75) return "Klientów jest dużo, ale na każdym zarabiacie mało. Sprawdźcie wyższą cenę.";
+  if (r.factors.rep < 0.9) return "Słaba opinia zabiera Wam klientów. Pomoże lepsza jakość i obsłużenie wszystkich chętnych.";
+  if (r.profit < 0) return "Koszty są wyższe niż przychód. Policzcie, ile musicie sprzedać, żeby wyjść na zero.";
+  if (r.decision.ads < 800) return "Zarabiacie, ale mało osób o Was wie. Sprawdźcie, co zmieni większa reklama.";
+  return "Firma zarabia. Zmieniajcie po jednej rzeczy naraz, wtedy zobaczycie, co naprawdę działa.";
+}
+
+export function Miesiac({ r, bizId }: { r: MonthResult; bizId: BizId }) {
+  const rows = [["Klienci bez reklamy, przy typowej cenie", liczba(r.base)], [`Cena ${zl(r.decision.price)}`, `× ${liczba(r.factors.price)}`], [`Reklama ${zl(r.decision.ads)}`, `× ${liczba(r.factors.ads)}`], ["Jakość", `× ${liczba(r.factors.quality)}`], ["Opinia o firmie", `× ${liczba(r.factors.rep)}`], [`Wydarzenia (${r.event.title.toLowerCase()})`, `× ${liczba(r.factors.event)}`]];
+  const costs = [["Koszt sprzedaży", r.costs.variable], ["Pensje", r.costs.people], ["Koszty stałe", r.costs.fixed], ["Reklama", r.costs.ads], [BIZ[bizId].qualityLabel, r.costs.quality], ["Skutki dylematu", r.costs.other], ["Odsetki od długu", r.costs.interest]].filter(([, v]) => v !== 0) as [string, number][];
+  return (
+    <div className="flex flex-col gap-6">
+      <section className="sheet p-5 sm:p-6">
+        <p className="text-lg">{r.profit >= 0 ? "W tym miesiącu zarobiliście" : "W tym miesiącu straciliście"}</p>
+        <p className={`head num text-5xl font-extrabold ${r.profit >= 0 ? "text-good" : "text-bad"}`}>{zl(Math.abs(r.profit))}</p>
+        <p className="num mt-2">Na koncie macie {zl(r.after.cash)}.</p>
+        <p className="mt-4 border-l-4 border-vairo pl-3 text-lg font-bold">{wniosek(r, bizId)}</p>
+        {r.auto && <p className="mt-3 text-soft">Nie zapisaliście decyzji, więc gra powtórzyła poprzednie ustawienia.</p>}
+      </section>
+      <div className="grid gap-6 md:grid-cols-2">
+        <section className="sheet p-5 sm:p-6">
+          <h2 className="text-xl">Skąd ta liczba klientów</h2>
+          <dl className="num mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
+            {rows.map(([k, v]) => <div key={k} className="contents"><dt>{k}</dt><dd className="text-right">{v}</dd></div>)}
+            <dt className="border-t border-line pt-1.5 font-bold">Chciało kupić</dt><dd className="border-t border-line pt-1.5 text-right font-bold">{liczba(r.demand)}</dd>
+            <dt>Mogliście obsłużyć</dt><dd className="text-right">{liczba(r.capacity)}</dd>
+            <dt className="font-bold">Kupiło</dt><dd className="text-right font-bold">{liczba(r.sold)}</dd>
+          </dl>
+          <p className="mt-2 text-sm text-soft">Mnożniki są zaokrąglone do dwóch miejsc, więc możecie to przeliczyć na kalkulatorze.</p>
+        </section>
+        <section className="sheet p-5 sm:p-6">
+          <h2 className="text-xl">Pieniądze</h2>
+          <dl className="num mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
+            <dt className="font-bold">Przychód: {liczba(r.sold)} × {zl(r.decision.price)}</dt><dd className="text-right font-bold">{zl(r.revenue)}</dd>
+            {costs.map(([k, v]) => <div key={k} className="contents"><dt>{k}</dt><dd className="text-right">−{zl(v)}</dd></div>)}
+            <dt className="border-t border-line pt-1.5 font-bold">{r.profit >= 0 ? "Zysk" : "Strata"}</dt><dd className="border-t border-line pt-1.5 text-right font-bold">{zl(r.profit)}</dd>
+          </dl>
+          <p className="num mt-3 text-soft">{r.breakEven === null ? "Cena nie pokrywa kosztu jednej sprzedaży, więc progu rentowności nie ma." : `Próg rentowności: ${liczba(r.breakEven)} sprzedaży.`}</p>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/** Wynik kolejnych miesięcy: słupki od zera, liczba przy każdym. */
+export function Wykres({ months }: { months: MonthResult[] }) {
+  if (months.length < 2) return null;
+  const max = Math.max(1, ...months.map((m) => Math.abs(m.profit)));
+  const up = Math.max(0, ...months.map((m) => m.profit)) / max, down = Math.max(0, ...months.map((m) => -m.profit)) / max;
+  const H = 120, zero = 26 + up * H, height = zero + down * H + 50;
+  return (
+    <section className="sheet p-5 sm:p-6">
+      <h2 className="text-xl">Wynik kolejnych miesięcy (zł)</h2>
+      <svg viewBox={`0 0 600 ${height}`} className="mt-3 w-full" role="img" aria-label={months.map((m) => `Miesiąc ${m.round - 4}: ${zl(m.profit)}`).join(", ")}>
+        {months.map((m, i) => {
+          const h = Math.max(2, (Math.abs(m.profit) / max) * H), x = 20 + i * 97, pos = m.profit >= 0;
+          return (
+            <g key={m.round} fontFamily="var(--font-sans)" textAnchor="middle" fill="var(--ink)">
+              <rect x={x} y={pos ? zero - h : zero} width="66" height={h} rx="4" fill={pos ? "var(--good)" : "var(--bad)"} />
+              <text x={x + 33} y={pos ? zero - h - 8 : zero + h + 20} fontSize="17" fontWeight="700">{liczba(m.profit)}</text>
+              <text x={x + 33} y={height - 4} fontSize="15">Miesiąc {m.round - 4}</text>
+            </g>
+          );
+        })}
+        <line x1="0" x2="600" y1={zero} y2={zero} stroke="var(--ink)" strokeWidth="2" />
+      </svg>
+    </section>
+  );
+}

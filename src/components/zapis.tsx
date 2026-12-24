@@ -1,0 +1,60 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Result } from "@/app/akcje";
+
+export type Status = { kind: "idle" | "dirty" | "saving" | "saved" | "error"; message?: string };
+
+/** Zapis sam z siebie: sekundę po ostatniej zmianie, zawsze w kolejności. */
+export function useAutosave<T>(send: (value: T) => Promise<Result>) {
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const pending = useRef<{ value: T } | null>(null);
+  const busy = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sender = useRef(send);
+  useEffect(() => { sender.current = send; }, [send]);
+  const flushRef = useRef<() => Promise<void>>(async () => {});
+
+  const flush = useCallback(async () => {
+    if (timer.current) clearTimeout(timer.current);
+    if (busy.current) return;
+    busy.current = true;
+    while (pending.current) {
+      const { value } = pending.current;
+      pending.current = null;
+      setStatus({ kind: "saving" });
+      try {
+        const r = await sender.current(value);
+        setStatus(r.error ? { kind: "error", message: r.error } : pending.current ? { kind: "saving" } : { kind: "saved" });
+      } catch {
+        // Brak sieci: trzymamy zmianę i próbujemy ponownie.
+        if (!pending.current) pending.current = { value };
+        setStatus({ kind: "error", message: "Nie udało się zapisać. Próbujemy ponownie." });
+        timer.current = setTimeout(() => void flushRef.current(), 4000);
+        break;
+      }
+    }
+    busy.current = false;
+  }, []);
+  useEffect(() => { flushRef.current = flush; }, [flush]);
+
+  const save = useCallback((value: T) => {
+    pending.current = { value };
+    setStatus({ kind: "dirty" });
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void flush(), 1000);
+  }, [flush]);
+
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => { if (pending.current || busy.current) e.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => { window.removeEventListener("beforeunload", warn); if (pending.current) void flushRef.current(); };
+  }, []);
+  return { status, save, flush };
+}
+
+export function Stan({ status }: { status: Status }) {
+  if (status.kind === "error") return <p role="alert" className="font-bold text-bad">{status.message}</p>;
+  const label = { idle: "Odpowiedzi zapisują się same.", dirty: "Zapisujemy…", saving: "Zapisujemy…", saved: "Zapisano." }[status.kind];
+  return <p role="status" className={status.kind === "saved" ? "font-bold text-good" : "text-soft"}>{label}</p>;
+}
