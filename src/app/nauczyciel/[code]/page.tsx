@@ -8,6 +8,8 @@ import { wniosek } from "@/components/miesiac";
 import { firmName, type ClassView, type TeamView } from "@/lib/gra";
 import { LAST_ROUND, LEKCJE, isMarket, lekcja } from "@/lib/lekcje";
 import { BIZ, type Decision } from "@/lib/market";
+import { kartyPitchu } from "@/lib/opis";
+import { sygnaly } from "@/lib/walidacja";
 import { lessonPoints } from "@/lib/punkty";
 import { odmiana, zl } from "@/lib/format";
 import { requireClass } from "@/lib/sesja";
@@ -75,23 +77,25 @@ export default async function Lekcja({ params }: { params: Promise<{ code: strin
                 {teams.map((t) => {
                   const s = status(c, t);
                   const m = t.months.at(-1);
+                  const ask = sygnaly(t.entries, c.round);
                   const d = t.entries[c.round] as unknown as Decision | undefined;
                   return (
                     <li key={t.id}>
                       <details>
                         <summary className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 px-5 py-3">
                           <Pionek name={t.name} color={t.color} size={28} />
-                          <span className="min-w-0"><span className="block break-words font-bold">{t.name}</span><span className="block break-words text-soft">{c.round >= 3 && firmName(t) !== t.name ? `Firma: ${firmName(t)}` : odmiana(t.size, "osoba", "osoby", "osób")}</span></span>
+                          <span className="min-w-0"><span className="block break-words font-bold">{t.name}</span><span className="block break-words text-soft">{c.round >= 3 && firmName(t) !== t.name ? `Firma: ${firmName(t)}` : odmiana(t.size, "osoba", "osoby", "osób")}{ask.length > 0 && c.round <= 5 && <span className="font-bold text-ink">. Warto o coś zapytać</span>}</span></span>
                           <span className={`num text-right font-bold ${s.tone}`}>{s.label}</span>
                         </summary>
                         <div className="flex flex-col gap-5 border-t border-line bg-paper px-5 py-5">
                           <p className="num">Numer do powrotu do gry: <strong>{t.pin}</strong>. Punkty: dowody {t.evidence}, rynek {t.market}, finał {t.final}.</p>
+                          {ask.length > 0 && <div className="border-l-4 border-vairo pl-3"><p className="font-bold">O co warto zapytać</p>{ask.map((q) => <p key={q}>{q}</p>)}</div>}
                           {live && isMarket(c.round) && d && <p className="num">Decyzja: cena {zl(d.price)}, reklama {zl(d.ads)}, jakość {zl(d.quality)}, {odmiana(d.people, "osoba", "osoby", "osób")}.</p>}
                           {m && t.bizId && <p className="num">{BIZ[t.bizId].name}, miesiąc {m.round - 4}: {m.profit >= 0 ? "zysk" : "strata"} {zl(Math.abs(m.profit))}, na koncie {zl(m.after.cash)}. {wniosek(m, t.bizId)}</p>}
                           {LEKCJE.filter((x) => x.blocks && x.n <= c.round).reverse().map((x) => (
                             <details key={x.n} open={x.n === c.round}>
                               <summary className="cursor-pointer font-bold">Lekcja {x.n}: {x.title} ({t.reviews[x.n] ? 0 : lessonPoints(x, t.entries[x.n] ?? {})} pkt)</summary>
-                              <div className="mt-3 flex flex-col gap-4 pl-4"><Odpowiedzi lesson={x} values={t.entries[x.n] ?? {}} />
+                              <div className="mt-3 flex flex-col gap-4 pl-4"><Odpowiedzi lesson={x} entries={t.entries} karty={x.n === 11 ? kartyPitchu(t) : []} />
                                 {t.entries[x.n] && <DoPoprawy code={c.code} teamId={t.id} round={x.n} state={t.reviews[x.n] ? (t.reviews[x.n].fixed ? "poprawione" : "odeslane") : "ok"} />}
                               </div>
                             </details>

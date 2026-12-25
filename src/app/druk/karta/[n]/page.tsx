@@ -23,15 +23,21 @@ export default async function KartaPracy({ params }: { params: Promise<{ n: stri
           <tbody>{k.table.rows.map((r, i) => <tr key={i} className="razem">{k.table!.head.map((_, j) => <td key={j} className="h-[11mm] border border-black p-2">{j === 0 ? r : ""}</td>)}</tr>)}</tbody></table>
       )}
       {k?.rows?.map((r) => <section key={r.label} className="razem mt-5"><h2 className="text-[13pt]">{r.label}</h2><Linie n={r.lines} /></section>)}
-      {l.blocks?.map((b) => (
-        <section key={b.key} className="mt-5"><h2 className="text-xl">{b.title}</h2>
-          {Array.from({ length: b.kind === "repeat" ? b.required : 1 }, (_, i) => (
-            <div key={i} className="razem mt-3">{b.kind === "repeat" && <h3 className="text-[13pt]">{b.item} {i + 1}</h3>}
-              {b.fields.map((f) => <div key={f.key} className="mt-1.5"><p>{f.label}{f.options && <span className="ml-3">{f.options.map((o) => `☐ ${o.label}`).join("   ")}</span>}</p>{!f.options && <Linie n={f.type === "long" ? 2 : 1} />}</div>)}
-            </div>
-          ))}
-        </section>
-      ))}
+      {l.n === 2 && <section className="razem mt-4"><h2 className="text-xl">Zanim zaczniecie</h2><p>Pytajcie o to, co się wydarzyło, a nie o to, co ktoś by zrobił. Dobre początki: „Kiedy ostatnio…”, „Co wtedy…”, „Ile czasu…”.</p></section>}
+      {l.blocks?.map((b) => {
+        if (b.kind === "makieta") return <section key={b.key} className="razem mt-5"><h2 className="text-xl">{b.title}</h2><p>Narysujcie jeden ekran, ulotkę, menu albo opakowanie.</p><div className="mt-2 h-[70mm] border-2 border-black" /></section>;
+        if (b.kind === "slajdy") return <section key={b.key} className="mt-5"><h2 className="text-xl">{b.title}</h2><p>Jedno zdanie na slajd. Co najmniej jeden slajd musi pokazywać dowód.</p>{Array.from({ length: 5 }, (_, i) => <div key={i} className="razem mt-3"><h3 className="text-[13pt]">Slajd {i + 1}</h3><Linie n={2} /></div>)}</section>;
+        if (b.kind === "single" && b.noPrint) return null;
+        return (
+          <section key={b.key} className="mt-5"><h2 className="text-xl">{b.title}</h2>
+            {Array.from({ length: b.kind === "repeat" ? b.required : 1 }, (_, i) => (
+              <div key={i} className="razem mt-3">{b.kind === "repeat" && <h3 className="text-[13pt]">{b.item} {i + 1}</h3>}
+                {b.fields.map((f) => <div key={f.key} className="mt-1.5"><p>{f.label}{f.options && <span className="ml-3">{f.options.map((o) => `☐ ${o.label}`).join("   ")}</span>}{f.type === "scale" && <span className="ml-3">{f.ends?.[0]}   1   2   3   4   5   {f.ends?.[1]}</span>}</p>{!f.options && f.type !== "scale" && <Linie n={1} />}</div>)}
+              </div>
+            ))}
+          </section>
+        );
+      })}
       {l.n === 11 && <section className="razem mt-6"><h2 className="text-xl">Plan trzech minut</h2><p>Problem 30 s, co sprawdziliśmy 45 s, rozwiązanie 30 s, wynik na rynku 45 s, co dalej 30 s.</p></section>}
     </main>
   );

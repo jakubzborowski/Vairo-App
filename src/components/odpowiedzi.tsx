@@ -1,21 +1,41 @@
-import type { Lesson } from "@/lib/lekcje";
-import { items, itemDone, text, type Values } from "@/lib/punkty";
+import type { Field, Lesson } from "@/lib/lekcje";
+import type { KartaPitchu } from "@/lib/opis";
+import { items, itemDone, readSlajdy, text, zdanieFirmy, type Values } from "@/lib/punkty";
+import { pytaniaRady } from "@/lib/walidacja";
+import { Makieta } from "./makieta";
 
-export function Odpowiedzi({ lesson, values }: { lesson: Lesson; values: Values }) {
+const show = (f: Field, v: string) => {
+  if (f.type === "tags") return v.split(",").map((x) => f.options?.find((o) => o.value === x)?.label).filter(Boolean).join(", ");
+  if (f.type === "scale") return `${v.replace(".", ",")} na 5`;
+  return f.options?.find((o) => o.value === v)?.label ?? v;
+};
+
+export function Odpowiedzi({ lesson, entries, karty }: { lesson: Lesson; entries: Record<number, Values>; karty: KartaPitchu[] }) {
+  const values = entries[lesson.n] ?? {};
+  const rada = lesson.n === 4 ? pytaniaRady(entries) : [];
   return (
     <div className="flex flex-col gap-4">
       {(lesson.blocks ?? []).map((b) => {
-        const list = items(b, values).filter((it) => Object.values(it).some((v) => text(v)));
+        if (b.kind === "makieta") return <div key={b.key}><h4 className="mb-2 font-bold">{b.title}</h4>{values[b.key] ? <Makieta raw={values[b.key]} /> : <p className="text-soft">Brak prototypu.</p>}</div>;
+        if (b.kind === "slajdy") {
+          const s = readSlajdy(values[b.key]);
+          return <div key={b.key}><h4 className="font-bold">{b.title}</h4>{s.length === 0 ? <p className="text-soft">Brak slajdów.</p> : <ol className="list-decimal pl-6">{s.map((x) => <li key={x.id} className="break-words"><strong>{karty.find((k) => k.id === x.id)?.tytul ?? "Karta"}:</strong> {x.t || "bez zdania"}</li>)}</ol>}</div>;
+        }
+        const list = items(b, values).map((it, i) => ({ it, i })).filter((x) => Object.values(x.it).some((v) => text(v)));
+        const line = b.key === "rozwiazanie" && zdanieFirmy(values);
+        if (b.key === "trening") return <p key={b.key}><span className="font-bold">{b.title}:</span> {list.length ? (itemDone(b, list[0].it) ? "ukończony" : "w trakcie") : "nie zaczęty"}</p>;
         return (
           <div key={b.key}>
             <h4 className="font-bold">{b.title}</h4>
             {list.length === 0 && <p className="text-soft">Brak odpowiedzi.</p>}
-            <ul className="flex flex-col gap-2">{list.map((it, i) => (
+            {line && <p className="border-l-4 border-line pl-3">{text(list[0].it.nazwa)}: {line}</p>}
+            {!line && <ul className="flex flex-col gap-2">{list.map(({ it, i }) => (
               <li key={i} className="border-l-4 border-line pl-3">
-                {b.fields.filter((f) => text(it[f.key])).map((f) => <p key={f.key} className="break-words"><span className="text-soft">{f.label}</span> {f.options?.find((o) => o.value === it[f.key])?.label ?? it[f.key]}</p>)}
+                {b.kind === "repeat" && <p className="font-bold">{b.item} {i + 1}</p>}
+                {b.fields.map((f, k) => text(it[f.key]) && <p key={f.key} className="break-words"><span className="text-soft">{b.key === "rada" ? `${f.label}: „${rada[k]}”` : f.label}</span> {show(f, it[f.key])}</p>)}
                 {!itemDone(b, it) && <p className="font-bold">Niepełny wpis, jeszcze się nie liczy.</p>}
               </li>
-            ))}</ul>
+            ))}</ul>}
           </div>
         );
       })}

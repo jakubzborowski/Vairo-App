@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Glosy } from "@/components/glosy";
 import { Miesiac, Wykres } from "@/components/miesiac";
-import { Odpowiedzi } from "@/components/odpowiedzi";
 import { Praca } from "@/components/praca";
 import { Puls } from "@/components/puls";
 import { Rynek } from "@/components/rynek";
@@ -11,6 +10,7 @@ import { Pionek } from "@/components/tor";
 import { canEdit, firmName, getTeam, viewClass, votesNeeded, votesOf } from "@/lib/gra";
 import { LEKCJE, isMarket, lekcja } from "@/lib/lekcje";
 import { START, eventFor, type Decision } from "@/lib/market";
+import { kartyPitchu } from "@/lib/opis";
 import { lessonPoints } from "@/lib/punkty";
 
 export const metadata = { title: "Gra" };
@@ -67,11 +67,11 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
           {l.blocks && (() => {
             const review = t.reviews[view];
             const editable = canEdit(c, view, !!review);
-            const form = <Praca key={`${view}-${editable}`} teamKey={key} lesson={l} initial={t.entries[view] ?? {}} editable={editable} note={review?.note} fixed={!!review?.fixed} />;
+            const form = <Praca key={`${view}-${editable}`} teamKey={key} lesson={l} initial={t.entries[view] ?? {}} editable={editable} extra={{ entries: t.entries, karty: view === 11 ? kartyPitchu(t) : [], months: t.months, bizId: t.bizId }} note={review?.note} fixed={!!review?.fixed} />;
             return (
               <>
                 {!live && view === c.round && <p className="mb-6 rounded-[14px] bg-ink p-5 text-xl text-white">Za tę rundę macie <strong className="num">{review ? 0 : lessonPoints(l, t.entries[view] ?? {})} pkt</strong>.{view <= 4 && " Brakujące wpisy możecie uzupełnić do wejścia na rynek w rundzie 5."}</p>}
-                {view === 11 ? <div className="grid items-start gap-8 lg:grid-cols-[1fr_20rem]">{form}<aside className="sheet p-5"><h2 className="text-xl">Wasze notatki</h2><div className="mt-3 flex flex-col gap-5">{LEKCJE.slice(0, 4).map((x) => <details key={x.n}><summary className="cursor-pointer font-bold">{x.title}</summary><div className="mt-2"><Odpowiedzi lesson={x} values={t.entries[x.n] ?? {}} /></div></details>)}</div></aside></div> : form}
+                {form}
               </>
             );
           })()}

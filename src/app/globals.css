@@ -10,6 +10,7 @@
   --color-good: var(--good);
   --color-bad: var(--bad);
   --color-tint: var(--tint);
+  --color-field: var(--field);
   --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
   --font-head: "Bricolage Grotesque Variable", "Atkinson Hyperlegible", sans-serif;
 }

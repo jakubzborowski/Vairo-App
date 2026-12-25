@@ -4,6 +4,7 @@ process.env.VAIRO_DB = ":memory:";
 const g = await import("../src/lib/gra.ts");
 const m = await import("../src/lib/market.ts");
 const { createDemo } = await import("../src/lib/pokaz.ts");
+const w = await import("../src/lib/walidacja.ts");
 const { LEKCJE } = await import("../src/lib/lekcje.ts");
 
 test("każda lekcja ma 45 minut", () => {
@@ -56,12 +57,45 @@ test("nauczyciel nie dosięgnie zespołu z innej klasy", () => {
   assert.throws(() => g.removeTeam(one, two.teams[0].id), g.GameError);
 });
 
-test("kopiowane wpisy liczą się raz", () => {
+test("kopiowane rozmowy liczą się raz", () => {
   const { code } = createDemo(2);
   const t = g.viewClass(g.getClass(code)!).teams[0];
-  const same = { kto: "uczeń klasy 2", fakt: "Opowiedział długo o tym, co się stało wczoraj.", wynik: "tak" };
+  const same = { kto: "ktoś z klasy", fakt: "Opowiedział długo o wczoraj.", wynik: "tak", znaki: "czas" };
   g.saveWork(t.key, 2, { rozmowy: [same, same, same, same, same] });
   assert.equal(g.viewClass(g.getClass(code)!).teams[0].evidence, 10 + 2);
+});
+
+test("komplet dowodów daje dokładnie 40 punktów", () => {
+  const { code } = createDemo(5);
+  assert.equal(g.viewClass(g.getClass(code)!).teams[0].evidence, 40);
+});
+
+test("serwer pilnuje 10 żetonów i jednego testu danego rodzaju", () => {
+  const { code } = createDemo(4);
+  const t = g.viewClass(g.getClass(code)!).teams[0];
+  const x = (test: string) => ({ test, reakcja: "Coś konkretnego się stało.", strona: "za" });
+  g.saveWork(t.key, 4, { testy: [x("lista"), x("lista"), x("zadanie"), x("cisza"), x("wydatek")] });
+  const saved = g.viewClass(g.getClass(code)!).teams[0].entries[4].testy as { test: string }[];
+  assert.deepEqual(saved.map((s) => s.test), ["lista", "zadanie", "cisza"]);
+});
+
+test("pytania: pułapki są wyłapane, pytanie o fakty przechodzi", () => {
+  assert.equal(w.sprawdzPytanie("Kiedy ostatnio szukałaś notatek?")!.ok, true);
+  assert.equal(w.sprawdzPytanie("Co wtedy zrobiliście?")!.ok, true);
+  for (const q of ["Czy kupiłbyś naszą aplikację?", "To denerwujące, prawda?", "Co sądzisz o tym pomyśle?", "Czy często tak masz?"]) assert.equal(w.sprawdzPytanie(q)!.ok, false, q);
+});
+
+test("nauczyciel dostaje najwyżej dwa pytania, a trudne pytania nigdy nie są puste", () => {
+  const { code } = createDemo(5);
+  for (const t of g.viewClass(g.getClass(code)!).teams) { assert.ok(w.sygnaly(t.entries, 5).length <= 2); assert.equal(w.pytaniaRady(t.entries).filter(Boolean).length, 3); }
+  assert.equal(w.pytaniaRady({}).length, 3);
+  assert.deepEqual(w.sygnaly({}, 12), []);
+});
+
+test("śmieci z przeglądarki nie wywracają zapisu", () => {
+  const { code } = createDemo(4);
+  const t = g.viewClass(g.getClass(code)!).teams[0];
+  for (const bad of [null, 5, "x", { makieta: { typ: "aplikacja", klocki: [null, { k: "__proto__" }, { k: "naglowek", t: 7 }] } }, { testy: [null, 3] }, { problemy: "a" }]) for (const n of [1, 2, 3, 4]) { g.saveWork(t.key, n, bad); g.viewClass(g.getClass(code)!); }
 });
 
 test("decyzje z przeglądarki są przycinane do zakresów i budżetu", () => {

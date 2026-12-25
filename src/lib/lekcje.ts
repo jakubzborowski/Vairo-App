@@ -2,19 +2,28 @@
  * Program: 12 lekcji po 45 minut. Treść jest danymi — ekrany, karty do druku
  * i raport czytają z tego samego miejsca.
  */
+import { ODPOWIEDZI_RADY, TESTY, TRENING } from "./walidacja.ts";
+
 export type Field = {
   key: string;
   label: string;
   hint?: string;
   example?: string;
-  type: "short" | "long" | "choice" | "number";
+  type: "short" | "long" | "choice" | "number" | "scale" | "tags";
   options?: { value: string; label: string }[];
+  good?: string; // trening: zalicza się dopiero właściwy wybór
+  suggest?: string[]; // podpowiedzi do kliknięcia
+  ends?: [string, string]; // opis krańców skali 1–5
   min?: number; // ile znaków, żeby odpowiedź się liczyła
   max?: number; // limit długości, domyślnie 120 albo 600
 };
+export type FieldBlock =
+  | { kind: "single"; key: string; title: string; points: number; fields: Field[]; noPrint?: boolean }
+  | { kind: "repeat"; key: string; title: string; item: string; count: number; required: number; points: number; maxPoints: number; fields: Field[] };
 export type Block =
-  | { kind: "single"; key: string; title?: string; points: number; fields: Field[] }
-  | { kind: "repeat"; key: string; title: string; item: string; count: number; required: number; points: number; fields: Field[] };
+  | FieldBlock
+  | { kind: "makieta"; key: string; title: string; points: number }
+  | { kind: "slajdy"; key: string; title: string; required: number; points: number };
 
 export type Step = { min: number; title: string; say?: string; todo: string };
 export type Lesson = {
@@ -36,120 +45,140 @@ const S = (min: number, title: string, todo: string, say?: string): Step => ({ m
 export const LEKCJE: Lesson[] = [
   {
     n: 1, part: "Odkrywanie", title: "Znajdźcie problem",
-    mission: "Spiszcie trzy problemy, które naprawdę widzicie wokół siebie, i wybierzcie jeden.",
+    mission: "Zapolujcie na problemy w szkole, w domu i w mieście. Znajdźcie co najmniej trzy i wybierzcie ten, który boli najbardziej.",
     why: "Firmy rzadko upadają przez zły produkt. Częściej nikt nie miał problemu, który ten produkt rozwiązuje.",
     prepare: "Rzutnik, jeden komputer na zespół, wydrukowana karta 1 dla każdego zespołu.",
     steps: [
       S(8, "Start i zespoły", "Wyświetl tablicę z kodem. Uczniowie dzielą się na zespoły po 3–5 osób i dołączają. Zamiast nazwisk wpisują nazwę zespołu.", "Przez 12 lekcji zbudujecie własną firmę. Najpierw jednak nie wolno Wam mówić o pomysłach. Dziś szukamy tylko problemów."),
-      S(7, "Przykład na tablicy", "Zapisz dwa zdania: „Zrobimy aplikację dla uczniów” i „Pierwszaki przez dwa tygodnie nie wiedzą, gdzie są sale”. Zapytaj klasę, które z nich jest problemem.", "Problem ma kogoś, komu przeszkadza, i sytuację, w której się pojawia. Jeśli tego nie ma, to jest pomysł, a nie problem."),
-      S(20, "Praca zespołów", "Każdy najpierw sam zapisuje dwa problemy, potem zespół wybiera trzy najlepsze i wpisuje je w grze.", "Pomyślcie o wczorajszym dniu. Co Was zdenerwowało? Na co ktoś przy Was narzekał?"),
-      S(10, "Wybór i podsumowanie", "Każdy zespół czyta jeden wybrany problem. Klasa podnosi rękę, jeśli też go zna.", "Policzcie ręce. To Wasz pierwszy dowód."),
+      S(6, "Przykład na tablicy", "Zapisz dwa zdania: „Zrobimy aplikację dla uczniów” i „Pierwszaki przez dwa tygodnie nie wiedzą, gdzie są sale”. Zapytaj klasę, które z nich jest problemem.", "Problem ma kogoś, komu przeszkadza, i sytuację, w której się pojawia. Jeśli tego nie ma, to jest pomysł, a nie problem."),
+      S(13, "Polowanie", "Zespoły klikają miejsca na obrazku i dorzucają karteczki z problemami. Każda osoba powinna dodać co najmniej jedną.", "Pomyślcie o wczorajszym dniu. Co Was zdenerwowało? Na co ktoś przy Was narzekał?"),
+      S(8, "Mapa bólu", "Zespoły ustawiają karteczki na mapie: jak często i jak bardzo boli. Zachęcaj do sporu, jeśli ktoś widzi to inaczej."),
+      S(10, "Wybór i podsumowanie", "Każdy zespół czyta wybrany problem. Klasa podnosi rękę, jeśli też go zna.", "Policzcie ręce. To Wasz pierwszy dowód."),
     ],
-    stuck: "Poproście, żeby opisali ostatni raz, kiedy ktoś z nich stracił czas, pieniądze albo nerwy. Kto, gdzie i co wtedy zrobił?",
+    stuck: "Wybierzcie na obrazku miejsce, w którym ktoś z Was był wczoraj. Kto tam stracił czas, pieniądze albo nerwy?",
     summary: "Czym różni się problem od pomysłu na produkt?",
     podstawa: ["P VI.3", "P II.3", "R I.3", "R V.2"],
     blocks: [
       {
-        kind: "repeat", key: "problemy", title: "Problemy, które widzicie", item: "Problem", count: 3, required: 3, points: 2,
+        kind: "repeat", key: "problemy", title: "Karteczki z problemami", item: "Problem", count: 6, required: 3, points: 2, maxPoints: 6,
         fields: [
-          { key: "co", label: "Co komuś przeszkadza?", type: "long", min: 20, example: "Pierwszaki gubią się w szkole i spóźniają się na lekcje przez pierwsze dwa tygodnie." },
-          { key: "kto", label: "Komu dokładnie?", type: "short", min: 5, example: "uczniowie klas pierwszych" },
-          { key: "ile", label: "Jak często się to zdarza?", type: "choice", options: [{ value: "codziennie", label: "Codziennie" }, { value: "tydzien", label: "Co tydzień" }, { value: "rzadziej", label: "Rzadziej" }] },
+          { key: "miejsce", label: "Gdzie?", type: "short", min: 2, max: 40 },
+          { key: "co", label: "Co tam komuś przeszkadza?", type: "short", min: 15, max: 140, example: "Pierwszaki nie wiedzą, gdzie są sale, i spóźniają się." },
+          { key: "kto", label: "Komu dokładnie?", type: "short", min: 4, max: 60, suggest: ["pierwszaki", "maturzyści", "osoby dojeżdżające", "nauczyciele", "rodzice", "rodzeństwo", "seniorzy"] },
+          { key: "czesto", label: "Jak często?", type: "scale", ends: ["rzadko", "codziennie"] },
+          { key: "boli", label: "Jak bardzo boli?", type: "scale", ends: ["trochę irytuje", "bardzo boli"] },
         ],
       },
       {
         kind: "single", key: "wybor", title: "Wasz wybór", points: 4,
         fields: [
-          { key: "numer", label: "Który problem bierzecie?", type: "choice", options: [{ value: "1", label: "Problem 1" }, { value: "2", label: "Problem 2" }, { value: "3", label: "Problem 3" }] },
-          { key: "dlaczego", label: "Dlaczego właśnie ten?", hint: "Dobry powód: zdarza się często, znacie ludzi, którzy go mają, i możecie z nimi porozmawiać.", type: "long", min: 30 },
+          { key: "numer", label: "Który problem bierzecie?", type: "choice", options: ["1", "2", "3", "4", "5", "6"].map((v) => ({ value: v, label: `Problem ${v}` })) },
+          { key: "dlaczego", label: "Dlaczego właśnie ten?", hint: "Jedno zdanie. Dobry powód: znacie ludzi, którzy go mają.", type: "short", min: 20, max: 160 },
         ],
       },
     ],
   },
   {
     n: 2, part: "Odkrywanie", title: "Zapytajcie ludzi",
-    mission: "Porozmawiajcie z co najmniej trzema osobami i sprawdźcie, czy ten problem jest prawdziwy.",
+    mission: "Przećwiczcie dobre pytania, a potem porozmawiajcie naprawdę z co najmniej trzema osobami.",
     why: "Każda rozmowa zwiększa dokładność Waszych prognoz, gdy wejdziecie na rynek w rundzie 5.",
     prepare: "Karta 2 dla każdego zespołu. Rozmowy odbywają się w klasie, więc nikt nie musi wychodzić.",
     steps: [
-      S(7, "Jak pytać", "Zapisz na tablicy złe pytanie „Czy kupiłbyś naszą aplikację?” i dobre „Kiedy ostatnio Ci się to zdarzyło? Co wtedy zrobiłeś?”.", "Ludzie są mili i powiedzą, że pomysł jest świetny. Dlatego pytamy o to, co już zrobili, a nie o to, co by zrobili."),
-      S(5, "Przygotowanie", "Zespoły wybierają trzy pytania i dzielą się rolami: jedna osoba pyta, druga notuje."),
-      S(23, "Rozmowy", "Zespoły mieszają się i rozmawiają z osobami z innych zespołów. Co 7 minut daj znak do zmiany rozmówcy.", "Nie zdradzajcie swojego pomysłu. Słuchajcie więcej, niż mówicie."),
+      S(5, "Jak pytać", "Zapisz na tablicy złe pytanie „Czy kupiłbyś naszą aplikację?” i dobre „Kiedy ostatnio Ci się to zdarzyło? Jak sobie wtedy radzisz?”.", "Ludzie są mili i powiedzą, że pomysł jest świetny. Dlatego pytamy o to, co już zrobili, a nie o to, co by zrobili."),
+      S(7, "Trening", "Zespoły rozmawiają w grze z wymyśloną Olą i wybierają lepsze pytanie z pary. Potem sprawdzają własne pytanie."),
+      S(23, "Prawdziwe rozmowy", "Zespoły mieszają się i rozmawiają z osobami z innych zespołów. Jedna osoba pyta, druga zaznacza w grze, co usłyszała. Co 7 minut daj znak do zmiany rozmówcy.", "Nie zdradzajcie swojego pomysłu. Słuchajcie więcej, niż mówicie."),
       S(10, "Wnioski", "Każdy zespół mówi, co go zaskoczyło.", "Jeśli rozmowy pokazały, że problemu nie ma, to świetnie. Dowiedzieliście się tego za darmo."),
     ],
-    stuck: "Zapytajcie: „Kiedy ostatnio Ci się to zdarzyło?”. Jeśli rozmówca nie pamięta, to też jest odpowiedź. Zapiszcie ją.",
+    stuck: "Zapytajcie: „Kiedy ostatnio Ci się to zdarzyło?”. Jeśli rozmówca nie pamięta, to też jest odpowiedź. Zaznaczcie ją.",
     summary: "Jaka odpowiedź najbardziej Was zaskoczyła?",
     podstawa: ["R V.6", "R V.7", "P VI.6"],
     blocks: [
       {
-        kind: "repeat", key: "rozmowy", title: "Wasze rozmowy", item: "Rozmowa", count: 5, required: 3, points: 2,
+        kind: "single", key: "trening", title: "Trening z Olą", points: 2, noPrint: true,
+        fields: TRENING.map((t, i) => ({ key: `t${i + 1}`, label: `Pytanie ${i + 1}`, type: "choice" as const, good: t.good, options: [{ value: "a", label: t.a.q }, { value: "b", label: t.b.q }] })),
+      },
+      {
+        kind: "repeat", key: "rozmowy", title: "Prawdziwe rozmowy", item: "Rozmowa", count: 5, required: 3, points: 2, maxPoints: 8,
         fields: [
-          { key: "kto", label: "Kto to był?", hint: "Bez imienia i nazwiska. Wystarczy opis.", type: "short", min: 5, example: "uczennica klasy 2, dojeżdża autobusem" },
-          { key: "fakt", label: "Co opowiedziała ta osoba?", hint: "Zapiszcie, co się zdarzyło i co wtedy zrobiła.", type: "long", min: 30, example: "W zeszłym tygodniu szukała sali 15 minut, w końcu napisała do koleżanki." },
-          { key: "wynik", label: "Czy naprawdę ma ten problem?", type: "choice", options: [{ value: "tak", label: "Tak" }, { value: "troche", label: "Trochę" }, { value: "nie", label: "Nie" }] },
+          { key: "kto", label: "Z kim rozmawiacie?", hint: "Bez imienia i nazwiska.", type: "short", min: 4, max: 60, suggest: ["ktoś z naszej klasy", "ktoś z młodszej klasy", "ktoś ze starszej klasy", "nauczyciel", "ktoś z rodziny"] },
+          { key: "znaki", label: "Co usłyszeliście?", hint: "Zaznaczcie wszystko, co pasuje.", type: "tags", options: [{ value: "czas", label: "Traci czas" }, { value: "pieniadze", label: "Traci pieniądze" }, { value: "nerwy", label: "Denerwuje się" }, { value: "placi", label: "Już za to płaci" }, { value: "sam", label: "Radzi sobie po swojemu" }, { value: "obojetne", label: "To dla niej nieważne" }] },
+          { key: "fakt", label: "Najważniejsze zdanie z tej rozmowy", type: "short", min: 15, max: 160, example: "W zeszłym tygodniu szukała sali 15 minut." },
+          { key: "wynik", label: "Czy ta osoba naprawdę ma ten problem?", type: "choice", options: [{ value: "tak", label: "Tak" }, { value: "troche", label: "Trochę" }, { value: "nie", label: "Nie" }] },
         ],
       },
     ],
   },
   {
     n: 3, part: "Odkrywanie", title: "Zbudujcie prototyp",
-    mission: "Zróbcie z papieru najprostszą wersję, którą ktoś może wziąć do ręki.",
+    mission: "Ułóżcie z klocków albo z papieru najprostszą wersję, którą można komuś pokazać.",
     why: "Prototyp nie ma być ładny. Ma sprawdzić jedną rzecz, której jeszcze nie wiecie.",
-    prepare: "Kartki, flamastry, nożyczki, taśma. Karta 3 dla każdego zespołu.",
+    prepare: "Komputer dla każdego zespołu. Dla chętnych kartki, flamastry i taśma. Karta 3.",
     steps: [
-      S(6, "Co chcemy sprawdzić", "Poproś zespoły o dokończenie zdania: „Nasz pomysł zadziała tylko wtedy, gdy…”.", "To jest Wasze założenie. Prototyp ma sprawdzić właśnie je."),
-      S(24, "Budowanie", "Zespoły robią prototyp z papieru: ekran aplikacji, menu, opakowanie, ulotkę usługi albo plan lokalu.", "Jeśli jest Wam trochę wstyd to pokazać, to znaczy, że robicie to w dobrym momencie."),
-      S(7, "Opis w grze", "Zespoły zapisują rozwiązanie i założenie."),
-      S(8, "Spacer po klasie", "Prototypy leżą na ławkach. Klasa ogląda je w ciszy i zostawia pytania na karteczkach."),
+      S(8, "Jedno zdanie", "Zespoły układają zdanie: pomagamy komu, w czym, dzięki czemu. Poproś dwa zespoły o przeczytanie.", "Jeśli Wasza babcia nie zrozumie tego zdania, skróćcie je."),
+      S(6, "Co może nas zatopić", "Zespoły wybierają najbardziej ryzykowne założenie, czyli to, bez którego cały pomysł się sypie.", "Nie pytam, co jest łatwe do sprawdzenia. Pytam, co Was przewróci, jeśli się mylicie."),
+      S(21, "Budowanie", "Zespoły składają w grze ekran aplikacji, ulotkę, menu albo opakowanie. Mogą też zrobić prototyp z papieru.", "Jeśli jest Wam trochę wstyd to pokazać, to znaczy, że robicie to w dobrym momencie."),
+      S(10, "Spacer po klasie", "Prototypy zostają na ekranach i ławkach. Klasa ogląda je w ciszy i zostawia pytania na karteczkach."),
     ],
-    stuck: "Niech narysują tylko jedną sytuację: klient ma problem, bierze do ręki Wasz produkt i co się dzieje dalej?",
+    stuck: "Niech pokażą tylko jedną sytuację: klient ma problem, bierze do ręki Wasz produkt i co się dzieje dalej?",
     summary: "Co Wasz prototyp ma sprawdzić?",
     podstawa: ["R V.8", "R I.16", "P VI.4"],
     blocks: [
       {
-        kind: "single", key: "rozwiazanie", title: "Wasze rozwiązanie", points: 5,
+        kind: "single", key: "rozwiazanie", title: "Pomysł w jednym zdaniu", points: 4,
         fields: [
           { key: "nazwa", label: "Nazwa robocza", type: "short", min: 2, max: 28 },
-          { key: "zdanie", label: "Dokończcie: pomagamy… (komu) … (w czym) … (jak)", type: "long", min: 40, example: "Pomagamy pierwszakom trafić do sali na czas dzięki naklejkom z trasą na podłodze." },
+          { key: "komu", label: "Pomagamy (komu?)", type: "short", min: 3, max: 50, example: "pierwszakom" },
+          { key: "czym", label: "w czym?", type: "short", min: 5, max: 70, example: "trafić do sali na czas" },
+          { key: "jak", label: "dzięki (czemu?)", type: "short", min: 4, max: 70, example: "naklejkom z trasą na podłodze" },
         ],
       },
       {
-        kind: "single", key: "prototyp", title: "Prototyp", points: 5,
+        kind: "single", key: "ryzyko", title: "Co może Was zatopić", points: 3,
         fields: [
-          { key: "zalozenie", label: "Nasz pomysł zadziała tylko wtedy, gdy…", type: "long", min: 25, example: "…pierwszaki będą patrzeć na podłogę, a nie w telefon." },
-          { key: "co", label: "Co zbudowaliście i co można z tym zrobić?", type: "long", min: 25 },
+          { key: "zalozenie", label: "Pomysł zadziała tylko wtedy, gdy ludzie…", type: "choice", options: [{ value: "potrzeba", label: "naprawdę mają ten problem" }, { value: "zrozumieja", label: "zrozumieją go bez tłumaczenia" }, { value: "nawyk", label: "zmienią swoje przyzwyczajenie" }, { value: "zaufanie", label: "nam zaufają" }, { value: "cena", label: "zechcą za to zapłacić" }] },
+          { key: "znak", label: "Po czym poznacie, że się mylicie?", type: "short", min: 15, max: 140, example: "Nikt nie spojrzy na podłogę." },
         ],
       },
+      { kind: "makieta", key: "makieta", title: "Prototyp", points: 3 },
     ],
   },
   {
     n: 4, part: "Odkrywanie", title: "Sprawdźcie i zdecydujcie",
-    mission: "Dajcie prototyp trzem osobom, zapiszcie ich reakcje i zdecydujcie: idziecie dalej, zmieniacie czy porzucacie.",
-    why: "To ostatnia runda zbierania dowodów. Za tydzień Wasza firma wchodzi na rynek.",
+    mission: "Macie 10 żetonów na testy. Zbierzcie dowody, połóżcie je na wadze i zdecydujcie: dalej, zmiana czy porzucenie.",
+    why: "To ostatnia runda zbierania dowodów. Na następnej lekcji Wasza firma wchodzi na rynek.",
     prepare: "Prototypy z poprzedniej lekcji. Karta 4 dla każdego zespołu.",
     steps: [
-      S(5, "Zasady testu", "Jedna osoba pokazuje prototyp, druga patrzy i notuje. Nie wolno tłumaczyć, jak to działa.", "Jeśli musicie coś wyjaśniać, to właśnie znaleźliście rzecz do poprawy."),
-      S(20, "Testy", "Zespoły wymieniają się osobami testującymi. Każdy zespół zbiera co najmniej trzy reakcje i pyta o cenę.", "Pytajcie: ile dziś wydajesz na rozwiązanie tego problemu?"),
-      S(10, "Decyzja", "Zespoły wybierają: dalej, zmiana albo porzucenie. Zapisują powód."),
+      S(7, "Próg i żetony", "Zespoły najpierw ustalają, jaki wynik ich przekona, a dopiero potem wybierają testy za żetony.", "Próg ustalamy przed testem. Po teście każdy wynik da się wytłumaczyć na swoją korzyść."),
+      S(18, "Testy", "Zespoły wymieniają się osobami testującymi i robią wybrane testy. Nie wolno tłumaczyć, jak działa prototyp.", "Jeśli musicie coś wyjaśniać, to właśnie znaleźliście rzecz do poprawy."),
+      S(10, "Waga i trudne pytania", "Zespoły patrzą na wagę i odpowiadają na trzy trudne pytania. „Jeszcze nie wiemy” to dobra odpowiedź."),
       S(10, "Runda decyzji", "Każdy zespół w 30 sekund mówi, co zdecydował i jaki dowód go przekonał.", "Porzucenie pomysłu po testach to dobra decyzja, nie porażka. Dostajecie za nią tyle samo punktów."),
     ],
     stuck: "Niech dadzą prototyp jednej osobie i nic nie mówią przez minutę. Potem niech zapiszą, co ta osoba zrobiła najpierw.",
     summary: "Jaki dowód przekonał Was do tej decyzji?",
-    podstawa: ["R V.3", "R V.6", "P II.5", "P VI.10"],
+    podstawa: ["R V.3", "R V.6", "P II.5", "P II.6"],
     blocks: [
       {
-        kind: "repeat", key: "testy", title: "Reakcje na prototyp", item: "Test", count: 3, required: 3, points: 2,
+        kind: "single", key: "plan", title: "Próg ustalony przed testami", points: 0,
+        fields: [{ key: "prog", label: "Idziemy dalej, jeśli za pomysłem będzie:", type: "choice", options: [{ value: "50", label: "co najmniej połowa testów" }, { value: "66", label: "dwa testy na trzy" }, { value: "100", label: "każdy test" }] }],
+      },
+      {
+        kind: "repeat", key: "testy", title: "Testy", item: "Test", count: 5, required: 3, points: 2, maxPoints: 6,
         fields: [
-          { key: "reakcja", label: "Co zrobiła albo powiedziała ta osoba?", type: "long", min: 20, example: "Od razu zapytała, co się stanie, gdy naklejka się odklei." },
-          { key: "cena", label: "Ile by zapłaciła? (zł)", hint: "Jeśli nic, wpiszcie 0.", type: "number" },
+          { key: "test", label: "Rodzaj testu", type: "choice", options: TESTY.map((t) => ({ value: t.id, label: t.name })) },
+          { key: "reakcja", label: "Co się wydarzyło?", type: "short", min: 12, max: 160, example: "Od razu zapytał, co będzie, gdy naklejka się odklei." },
+          { key: "strona", label: "Na którą szalę to kładziecie?", type: "choice", options: [{ value: "za", label: "Za pomysłem" }, { value: "przeciw", label: "Przeciw" }] },
         ],
       },
       {
-        kind: "single", key: "decyzja", title: "Decyzja", points: 4,
+        kind: "single", key: "rada", title: "Trudne pytania", points: 1,
+        fields: ["Klient", "Konkurencja", "Księgowość"].map((label, i) => ({ key: `p${i + 1}`, label, type: "choice" as const, options: ODPOWIEDZI_RADY })),
+      },
+      {
+        kind: "single", key: "decyzja", title: "Decyzja", points: 3,
         fields: [
           { key: "co", label: "Co robicie?", type: "choice", options: [{ value: "dalej", label: "Idziemy dalej" }, { value: "zmiana", label: "Zmieniamy" }, { value: "porzucamy", label: "Porzucamy i bierzemy inny problem" }] },
-          { key: "dowod", label: "Jaki dowód Was przekonał?", type: "long", min: 30 },
-          { key: "nowy", label: "Z czym wchodzicie na rynek?", hint: "Jedno zdanie o tym, co będziecie sprzedawać.", type: "long", min: 20 },
+          { key: "dowod", label: "Jaki dowód Was przekonał?", type: "short", min: 20, max: 160 },
+          { key: "nowy", label: "Co będziecie sprzedawać?", hint: "Jedno zdanie. Z tym wchodzicie na rynek.", type: "short", min: 10, max: 140 },
         ],
       },
     ],
@@ -246,30 +275,21 @@ export const LEKCJE: Lesson[] = [
   },
   {
     n: 11, part: "Finał", title: "Przygotujcie prezentację",
-    mission: "Zbierzcie dowody w trzyminutową prezentację. Slajdy ułożą się same z tego, co wpiszecie.",
+    mission: "Wybierzcie karty z tego, co naprawdę zrobiliście, ułóżcie je w historię i dopiszcie po jednym zdaniu.",
     why: "Najlepsze prezentacje nie obiecują. Pokazują, co zespół sprawdził.",
     prepare: "Karta 11 z planem trzech minut.",
     steps: [
-      S(7, "Dobra prezentacja", "Pokaż kolejność: problem, dowody, rozwiązanie, wynik na rynku, czego się nauczyliśmy.", "Zacznijcie od człowieka i jego kłopotu, nie od nazwy firmy."),
-      S(20, "Pisanie", "Zespoły uzupełniają pola. Obok widzą swoje notatki z wcześniejszych rund."),
+      S(7, "Dobra prezentacja", "Pokaż kolejność: problem, dowody, rozwiązanie, wynik na rynku, co dalej.", "Zacznijcie od człowieka i jego kłopotu, nie od nazwy firmy."),
+      S(20, "Układanie", "Zespoły wybierają karty ze swoich wcześniejszych rund, ustawiają kolejność i dopisują do każdej jedno zdanie.", "Cztery dobre slajdy są lepsze niż siedem przeciętnych."),
       S(13, "Próba", "Dwa zespoły łączą się w parę i pokazują sobie prezentacje. Każdy mówi jedną rzecz, która była niejasna."),
       S(5, "Poprawki", "Zespoły zmieniają jedną rzecz po uwagach."),
     ],
-    stuck: "Niech jedna osoba opowie całą historię na głos w minutę, a druga zapisze najważniejsze zdania.",
+    stuck: "Niech jedna osoba opowie całą historię na głos w minutę, a druga wybiera w tym czasie karty.",
     summary: "Które jedno zdanie słuchacze mają zapamiętać?",
     podstawa: ["R V.24", "R V.25", "P VI.10", "P II.6"],
     blocks: [
-      {
-        kind: "single", key: "pitch", title: "Wasza prezentacja", points: 10,
-        fields: [
-          { key: "nazwa", label: "Nazwa firmy", type: "short", min: 2, max: 28 },
-          { key: "problem", label: "Kto ma problem i jaki?", type: "long", min: 30 },
-          { key: "dowody", label: "Co sprawdziliście i czego się dowiedzieliście?", type: "long", min: 40 },
-          { key: "rozwiazanie", label: "Co proponujecie?", type: "long", min: 30 },
-          { key: "nauka", label: "Czego nauczył Was rynek?", hint: "Jedna dobra i jedna zła decyzja.", type: "long", min: 40 },
-          { key: "dalej", label: "Jaki byłby Wasz następny krok?", type: "long", min: 20 },
-        ],
-      },
+      { kind: "single", key: "pitch", title: "Nazwa", points: 2, fields: [{ key: "nazwa", label: "Nazwa firmy", type: "short", min: 2, max: 28 }] },
+      { kind: "slajdy", key: "slajdy", title: "Slajdy", required: 4, points: 8 },
     ],
   },
   {
