@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { dolacz, klasaPokazowa, nowaKlasa, otworzKlase, ruch, usunKlase, zespolAkcja, type Result } from "@/app/akcje";
+import { dolacz, klasaPokazowa, nowaKlasa, otworzKlase, ruch, ustawienia, usunKlase, zespolAkcja, type Result } from "@/app/akcje";
+import { SZKOLY, ZAWODY, type Szkola } from "@/lib/szkoly";
 
 const Err = ({ r, id }: { r: Result; id?: string }) => (r.error ? <p id={id} role="alert" className="font-bold text-bad">{r.error}</p> : null);
 const L = ({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) => (
@@ -40,6 +41,7 @@ export function NowaKlasa() {
   return (
     <form action={action} className="flex flex-col gap-5">
       <L label="Nazwa klasy"><input name="nazwa" required maxLength={40} placeholder="2B, biznes i zarządzanie" className="field" /></L>
+      <L label="Typ szkoły"><select name="szkola" className="field">{Object.entries(SZKOLY).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</select></L>
       <L label="Hasło do klasy" hint="Co najmniej 6 znaków. Potrzebne na innym komputerze."><input name="haslo" type="password" required minLength={6} maxLength={30} autoComplete="new-password" className="field" /></L>
       <Err r={state} />
       <button className="btn btn-main" disabled={pending}>Utwórz klasę</button>
@@ -118,6 +120,21 @@ export function UsunZespol({ code, teamId, name }: { code: string; teamId: numbe
   const [pending, start] = useTransition();
   if (!ask) return <button className="link" onClick={() => setAsk(true)}>Usuń zespół</button>;
   return <span className="flex flex-wrap gap-3"><button className="link text-bad" disabled={pending} onClick={() => start(async () => { await zespolAkcja(code, teamId, "usun"); })}>Tak, usuń zespół {name} i jego odpowiedzi</button><button className="link" onClick={() => setAsk(false)}>Zostaw</button></span>;
+}
+
+export function Ustawienia({ code, szkola, zawod, proste }: { code: string; szkola: Szkola; zawod: string; proste: boolean }) {
+  const [state, action, pending] = useActionState(ustawienia.bind(null, code), {});
+  const [typ, setTyp] = useState(szkola);
+  const jobs = ZAWODY.filter((z) => z.szkoly.includes(typ));
+  return (
+    <form action={action} className="flex w-full max-w-md flex-col gap-4">
+      <L label="Typ szkoły" hint="Decyduje o tym, które punkty podstawy pokazuje raport."><select name="szkola" value={typ} onChange={(e) => setTyp(e.target.value as Szkola)} className="field">{Object.entries(SZKOLY).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</select></L>
+      {jobs.length > 0 && <L label="Zawód" hint="Raport dopisze efekty kształcenia w zawodzie, które gra wspiera."><select key={typ} name="zawod" defaultValue={zawod} className="field"><option value="">Nie dopisuj</option>{jobs.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></L>}
+      <label className="flex items-start gap-3"><input type="checkbox" name="proste" value="tak" defaultChecked={proste} className="mt-1 size-5 shrink-0 accent-[var(--ink)]" /><span><span className="font-bold">Prostsze polecenia</span><span className="block text-soft">Krótsze zdania i otwarty słowniczek. Zadania i punkty zostają takie same.</span></span></label>
+      <Err r={state} />
+      <div className="flex items-center gap-3"><button className="btn" disabled={pending}>Zapisz ustawienia</button>{state.ok && <span role="status" className="font-bold text-good">Zapisano</span>}</div>
+    </form>
+  );
 }
 
 export function UsunKlase({ code }: { code: string }) {

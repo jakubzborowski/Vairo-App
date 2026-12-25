@@ -1,13 +1,14 @@
 import { randomInt, randomBytes, scryptSync, timingSafeEqual, createHash } from "node:crypto";
 import { db, tx } from "./db.ts";
 import { LEKCJE, LAST_ROUND, isMarket, lekcja } from "./lekcje.ts";
-import { BIZ, MARKET_ROUNDS, START, marketPoints, normalizeDecision, replay, type BizId, type Decision, type MonthResult } from "./market.ts";
+import { BIZ, isBiz, MARKET_ROUNDS, START, marketPoints, normalizeDecision, replay, type BizId, type Decision, type MonthResult } from "./market.ts";
+import { ZAWODY, isSzkola, type Szkola } from "./szkoly.ts";
 import { lessonPoints, lessonProgress, sanitize, text, type Values } from "./punkty.ts";
 
 export type Phase = "lobby" | "praca" | "wynik";
 export type ClassRow = {
   id: number; code: string; name: string; pin: string; token: string; round: number; phase: Phase;
-  show_rank: number; phase_at: number; created_at: number; version: number; flow: number;
+  show_rank: number; phase_at: number; created_at: number; version: number; flow: number; school: string; zawod: string; proste: number;
 };
 export type TeamRow = { id: number; class_id: number; name: string; size: number; color: number; key: string; pin: string; seen_at: number; opinion: string };
 export type Review = { note: string; fixed: number };
@@ -25,7 +26,7 @@ export type TeamView = {
 };
 export type ClassView = {
   id: number; code: string; name: string; round: number; phase: Phase; showRank: boolean; phaseAt: number;
-  version: number; flow: number; teams: TeamView[];
+  version: number; flow: number; szkola: Szkola; zawod: string; proste: boolean; teams: TeamView[];
   log: Record<number, { started: number; closed: number | null }>;
 };
 
@@ -51,18 +52,21 @@ export const getClass = (code: string) =>
 
 /* ---------- nauczyciel ---------- */
 
-export function createClass(nameRaw: unknown, pinRaw: unknown) {
+const zawodFor = (szkola: Szkola, v: unknown) => ZAWODY.find((z) => z.id === v && z.szkoly.includes(szkola))?.id ?? "";
+
+export function createClass(nameRaw: unknown, pinRaw: unknown, schoolRaw: unknown = "lo", proste = false) {
   const name = clean(nameRaw, 40);
   const pin = clean(pinRaw, 30);
   if (name.length < 2) throw new GameError("Wpisz nazwę klasy, na przykład „2B, biznes i zarządzanie”.");
   if (pin.length < 6) throw new GameError("Hasło musi mieć co najmniej 6 znaków.");
+  const school = isSzkola(schoolRaw) ? schoolRaw : "lo";
   const token = randomBytes(24).toString("base64url");
   let code = "";
   do {
     code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
   } while (getClass(code));
-  db().prepare("insert into classes (code, name, pin, token, phase_at, created_at) values (?,?,?,?,?,?)")
-    .run(code, name, pinHash(pin), hash(token), now(), now());
+  db().prepare("insert into classes (code, name, pin, token, phase_at, created_at, school, proste) values (?,?,?,?,?,?,?,?)")
+    .run(code, name, pinHash(pin), hash(token), now(), now(), school, proste ? 1 : 0);
   return { code, token };
 }
 
@@ -124,6 +128,12 @@ export function undo(row: ClassRow) {
 
 export function toggleRank(row: ClassRow) {
   db().prepare("update classes set show_rank = 1 - show_rank where id = ?").run(row.id);
+  bump(row.id, true);
+}
+
+export function saveSettings(row: ClassRow, schoolRaw: unknown, zawodRaw: unknown, proste: boolean) {
+  const school = isSzkola(schoolRaw) ? schoolRaw : "lo";
+  db().prepare("update classes set school = ?, zawod = ?, proste = ? where id = ?").run(school, zawodFor(school, zawodRaw), proste ? 1 : 0, row.id);
   bump(row.id, true);
 }
 
@@ -253,8 +263,8 @@ export function saveDecision(key: string, round: number, raw: unknown) {
   const src = (raw && typeof raw === "object" ? raw : {}) as Decision & { biz?: string };
   const entries = readEntries(team.id);
   const bizId = round === 5 ? src.biz : (entries[5]?.biz as string | undefined) ?? "usluga";
-  if (!bizId || !(bizId in BIZ)) throw new GameError("Wybierzcie najpierw typ firmy.");
-  const biz = BIZ[bizId as BizId];
+  if (!isBiz(bizId)) throw new GameError("Wybierzcie najpierw typ firmy.");
+  const biz = BIZ[bizId];
   const before = replay(biz, row.code, decisions(entries), round - 1).at(-1)?.after ?? START;
   put(team.id, row.id, round, { ...normalizeDecision(biz, src, before.cash), ...(round === 5 ? { biz: bizId } : {}) });
 }
@@ -308,8 +318,8 @@ export function viewClass(row: ClassRow): ClassView {
     for (const r of db().prepare("select round, note, fixed from reviews where team_id = ?").all(t.id) as (Review & { round: number })[]) reviews[r.round] = { note: r.note, fixed: r.fixed };
     const pts = (n: number) => (reviews[n] || !entries[n] ? 0 : lessonPoints(LEKCJE[n - 1], entries[n]));
     const evidence = Math.min(40, [1, 2, 3, 4].reduce((s, n) => s + pts(n), 0));
-    const savedBiz = entries[5]?.biz as BizId | undefined;
-    const bizId = savedBiz && savedBiz in BIZ ? savedBiz : row.round >= 5 && (row.round > 5 || row.phase === "wynik") ? "usluga" : null;
+    const savedBiz = entries[5]?.biz;
+    const bizId = isBiz(savedBiz) ? savedBiz : row.round >= 5 && (row.round > 5 || row.phase === "wynik") ? "usluga" : null;
     const months = bizId ? replay(BIZ[bizId], row.code, decisions(entries), Math.min(10, closed)) : [];
     const market = bizId ? marketPoints(BIZ[bizId], months) : 0;
     const got = voteMap.get(t.id) ?? 0;
@@ -328,7 +338,7 @@ export function viewClass(row: ClassRow): ClassView {
 
   const log: ClassView["log"] = {};
   for (const r of db().prepare("select * from rounds where class_id = ?").all(row.id) as { round: number; started_at: number; closed_at: number | null }[]) log[r.round] = { started: r.started_at, closed: r.closed_at };
-  return { id: row.id, code: row.code, name: row.name, round: row.round, phase: row.phase, showRank: !!row.show_rank, phaseAt: row.phase_at, version: row.version, flow: row.flow, teams: views, log };
+  return { id: row.id, code: row.code, name: row.name, round: row.round, phase: row.phase, showRank: !!row.show_rank, phaseAt: row.phase_at, version: row.version, flow: row.flow, szkola: isSzkola(row.school) ? row.school : "lo", zawod: row.zawod, proste: !!row.proste, teams: views, log };
 }
 
 /** Nazwa firmy: z prezentacji, z prototypu albo nazwa zespołu. */

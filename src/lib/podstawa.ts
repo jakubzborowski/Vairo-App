@@ -1,8 +1,10 @@
 /**
- * Punkty podstawy programowej przedmiotu biznes i zarządzanie, do których
- * odnoszą się lekcje. Streszczenia własne na podstawie zpe.gov.pl (stan:
- * grudzień 2026). P = zakres podstawowy, R = zakres rozszerzony.
- * UWAGA: od września 2027 r. planowana jest nowa podstawa — sprawdzić ponownie.
+ * Punkty podstawy programowej przedmiotu biznes i zarządzanie (liceum,
+ * technikum). Streszczenia własne. Akt: Dz.U. 2024 poz. 1019, zał. nr 1
+ * (przedmiot wprowadzony Dz.U. 2023 poz. 314). P = zakres podstawowy,
+ * R = rozszerzony. Numery sprawdzone 25.12.2026 w streszczeniach aktu i na
+ * ZPE; przed drukiem porównać z PDF. Od września 2027 planowana jest nowa
+ * podstawa (projekt) z inną numeracją — patrz docs/PODSTAWA.md.
  */
 export const PODSTAWA: Record<string, string> = {
   "P II.2": "definiuje cele projektu metodą SMART",
@@ -11,29 +13,30 @@ export const PODSTAWA: Record<string, string> = {
   "P II.6": "sporządza sprawozdania, analizuje problemy i ryzyka",
   "P III.3": "analizuje funkcje i rodzaje rynku",
   "P III.4": "wyjaśnia prawo popytu i podaży",
-  "P III.8": "zna prawa konsumenta, w tym reklamację",
+  "P III.8": "zna organizacje chroniące konsumentów i prawa konsumenta, w tym reklamację",
   "P VI.1": "rozumie proces zarządzania przedsiębiorstwem",
-  "P VI.3": "znajduje i ocenia pomysły na biznes",
+  "P VI.3": "znajduje pomysły na biznes i ocenia ich innowacyjność",
   "P VI.4": "przygotowuje w zespole wstępną koncepcję biznesu",
   "P VI.6": "analizuje otoczenie firmy: mocne i słabe strony, szanse, zagrożenia",
+  "P VI.7": "zna źródła finansowania działalności",
   "P VI.8": "prognozuje wyniki na podstawie przychodów i kosztów",
-  "P VI.9": "rozróżnia zachowania etyczne i nieetyczne w biznesie",
+  "P VI.9": "odróżnia zachowania etyczne od nieetycznych, w tym korupcję, i zna odpowiedzialność społeczną firm",
   "P VI.10": "prezentuje koncepcję biznesu i zmienia ją po uwagach",
-  "R I.3": "definiuje problem technikami kreatywnego myślenia",
+  "R I.3": "definiuje problem technikami kreatywnego myślenia i uzasadnia cele projektu",
   "R I.13": "identyfikuje ryzyka i koryguje plan",
-  "R I.14": "krytycznie analizuje przebieg projektu",
+  "R I.14": "krytycznie analizuje przebieg projektu, przedstawia wyniki i wnioski",
   "R I.16": "stosuje narzędzia design thinking",
   "R V.2": "znajduje pomysł na podstawie danych i sposobów wyróżnienia się",
-  "R V.3": "udoskonala pomysł na podstawie informacji zwrotnych",
+  "R V.3": "udoskonala pomysł na podstawie informacji zwrotnych i opracowuje model biznesowy",
   "R V.6": "prowadzi proste badania potrzeb klientów",
   "R V.7": "opracowuje profil klienta docelowego",
   "R V.8": "formułuje propozycję wartości i wstępną koncepcję produktu (MVP)",
   "R V.9": "określa potrzebne zasoby",
   "R V.10": "przeprowadza analizę SWOT i wyciąga wnioski",
-  "R V.15": "zna zasady zarządzania ludźmi i wynagradzania",
+  "R V.15": "zna zasady wynagradzania, motywowania i oceny pracowników",
   "R V.19": "projektuje działania marketingowe",
   "R V.20": "oblicza rentowność i próg rentowności",
-  "R V.22": "planuje rozwój firmy z zachowaniem etyki",
+  "R V.22": "planuje rozwój firmy z zachowaniem etyki i odpowiedzialności społecznej",
   "R V.23": "charakteryzuje ryzyka: prawdopodobieństwo i siłę wpływu",
   "R V.24": "prezentuje biznesplan, używając argumentów",
   "R V.25": "wykorzystuje informację zwrotną po prezentacji",

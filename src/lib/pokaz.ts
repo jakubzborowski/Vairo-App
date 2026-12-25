@@ -27,6 +27,13 @@ const MOCK: Record<string, (d: Demo) => { typ: string; klocki: { k: string; t: s
   papier: () => ({ typ: "papier", opis: "Grafik dyżurów na dużej kartce i bilet do pustej sali.", klocki: [] }),
 };
 
+const MISJE_DEMO: Record<number, (i: number) => Record<string, string>> = {
+  5: (i) => ({ ceny: "", cel: String(26000 + i * 4000) }),
+  6: (i) => ({ kanal: ["probka", "plakaty", "polecenia", "filmy", "filmy"][i], haslo: ["Trafisz do sali, zanim zadzwoni", "Śniadanie czeka przy szatni", "Rower naprawiony, zanim skończysz lekcje", "Twoja połowa pokoju w dwie minuty", "Cisza do dwudziestej"][i] }),
+  7: (i) => ({ szkolenie: ["tempo", "tempo", "obsluga", "jakosc", "brak"][i] }),
+  8: () => ({}), 9: (i) => ({ tarcze: ["awaria", "awaria,choroba", "", "awaria,choroba,kradziez", ""][i], gotowe: "tak" }), 10: () => ({ najlepszy: "7", najgorszy: "5" }),
+};
+
 export function createDemo(rounds: number) {
   const { code, token } = createClass("Klasa pokazowa", "pokaz-" + Math.random().toString(36).slice(2, 10));
   const row = () => getClass(code)!;
@@ -41,7 +48,7 @@ export function createDemo(rounds: number) {
       if (n === 2) saveWork(key, 2, { trening: { t1: "b", t2: "a", t3: "b", t4: "a" }, rozmowy: FACTS.slice(0, d.talks).map((f, k) => ({ kto: PEOPLE[k], fakt: f, znaki: SIGNS[k], wynik: i === 2 ? "tak" : ANSWERS[k] })) });
       if (n === 3) saveWork(key, 3, { rozwiazanie: { nazwa: d.firm, komu: d.line[0], czym: d.line[1], jak: d.line[2] }, ryzyko: { zalozenie: ["nawyk", "cena", "zaufanie", "zrozumieja", "potrzeba"][i], znak: "Po tygodniu ludzie wracają do starego sposobu." }, makieta: MOCK[d.typ](d) });
       if (n === 4) saveWork(key, 4, { plan: { prog: "66" }, testy: [{ test: "cisza", reakcja: "Od razu padło pytanie, co się stanie, gdy coś się zepsuje.", strona: i === 0 ? "za" : "przeciw" }, { test: "zadanie", reakcja: "Udało się za drugim razem, pierwszy krok był niewidoczny.", strona: "za" }, { test: "lista", reakcja: "Trzy osoby na pięć chcą spróbować jutro.", strona: i === 3 ? "przeciw" : "za" }], rada: { p1: "dowod", p2: "przeczucie", p3: i === 0 ? "dowod" : "niewiemy" }, decyzja: { co: i === 1 ? "zmiana" : "dalej", dowod: "Trzy osoby same zapytały, kiedy będzie można spróbować.", nowy: `${d.firm}: ${d.line[2]}` } });
-      if (n >= 5 && n <= 10) saveDecision(key, n, { ...d.plan, ads: d.plan.ads + (n % 3) * 300, biz: d.biz } as never);
+      if (n >= 5 && n <= 10) saveDecision(key, n, { ...d.plan, ads: d.plan.ads + (n % 3) * 300, biz: d.biz, misja: MISJE_DEMO[n](i) } as never);
       if (n === 11) saveWork(key, 11, { pitch: { nazwa: d.firm }, slajdy: [{ id: "problem", t: "To się dzieje codziennie, a nikt się tym nie zajmuje." }, { id: "cytat-1", t: "Po tym zdaniu wiedzieliśmy, że problem jest prawdziwy." }, { id: "prototyp", t: "Najważniejsza jest pierwsza rzecz, którą widać." }, { id: "rynek", t: "Reklama od początku pomogła, a cenę zmienialiśmy za rzadko." }, { id: "dalej", t: "Pokażemy prototyp dziesięciu kolejnym osobom." }] });
       if (n === 12) {
         const ids = keys.map((k) => getTeam(k)!.team.id);

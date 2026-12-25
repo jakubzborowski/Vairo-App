@@ -26,7 +26,7 @@ export async function dolacz(_: Result, form: FormData): Promise<Result> {
 
 export async function nowaKlasa(_: Result, form: FormData): Promise<Result> {
   let made;
-  try { made = gra.createClass(form.get("nazwa"), form.get("haslo")); } catch (e) { return fail(e); }
+  try { made = gra.createClass(form.get("nazwa"), form.get("haslo"), form.get("szkola"), form.get("proste") === "tak"); } catch (e) { return fail(e); }
   await setTeacher(made.code, made.token);
   redirect(`/nauczyciel/${made.code}`);
 }
@@ -65,6 +65,16 @@ export async function zespolAkcja(code: string, teamId: number, what: "popraw" |
     else if (what === "opinia") gra.saveOpinion(row, teamId, value);
     else if (what === "usun") gra.removeTeam(row, teamId);
     if (what !== "opinia") refresh();
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+export async function ustawienia(code: string, _: Result, form: FormData): Promise<Result> {
+  try {
+    const row = await teacherRow(code);
+    if (!row) return { error: "Sesja wygasła. Otwórz klasę ponownie hasłem." };
+    gra.saveSettings(row, form.get("szkola"), form.get("zawod"), form.get("proste") === "tak");
+    refresh();
     return { ok: true };
   } catch (e) { return fail(e); }
 }

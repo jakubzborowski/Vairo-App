@@ -14,18 +14,24 @@ export function wniosek(r: MonthResult, bizId: BizId): string {
   return "Firma zarabia. Zmieniajcie po jednej rzeczy naraz, wtedy zobaczycie, co naprawdę działa.";
 }
 
-export function Miesiac({ r, bizId }: { r: MonthResult; bizId: BizId }) {
+export function Miesiac({ r, bizId, cel }: { r: MonthResult; bizId: BizId; cel: number }) {
   const rows = [["Klienci bez reklamy, przy typowej cenie", liczba(r.base)], [`Cena ${zl(r.decision.price)}`, `× ${liczba(r.factors.price)}`], [`Reklama ${zl(r.decision.ads)}`, `× ${liczba(r.factors.ads)}`], ["Jakość", `× ${liczba(r.factors.quality)}`], ["Opinia o firmie", `× ${liczba(r.factors.rep)}`], [`Wydarzenia (${r.event.title.toLowerCase()})`, `× ${liczba(r.factors.event)}`]];
-  const costs = [["Koszt sprzedaży", r.costs.variable], ["Pensje", r.costs.people], ["Koszty stałe", r.costs.fixed], ["Reklama", r.costs.ads], [BIZ[bizId].qualityLabel, r.costs.quality], ["Skutki dylematu", r.costs.other], ["Odsetki od długu", r.costs.interest]].filter(([, v]) => v !== 0) as [string, number][];
+  const costs = [["Koszt sprzedaży", r.costs.variable], ["Pensje", r.costs.people], ["Koszty stałe", r.costs.fixed], ["Reklama", r.costs.ads], [BIZ[bizId].qualityLabel, r.costs.quality], ["Skutki dylematu", r.costs.other], [r.round === 7 ? "Szkolenie zespołu" : "Zabezpieczenia", r.costs.mission], ["Straty z wypadków", r.costs.losses], ["Odsetki od długu", r.costs.interest]].filter(([, v]) => v !== 0) as [string, number][];
   return (
     <div className="flex flex-col gap-6">
       <section className="sheet p-5 sm:p-6">
         <p className="text-lg">{r.profit >= 0 ? "W tym miesiącu zarobiliście" : "W tym miesiącu straciliście"}</p>
         <p className={`head num text-5xl font-extrabold ${r.profit >= 0 ? "text-good" : "text-bad"}`}>{zl(Math.abs(r.profit))}</p>
         <p className="num mt-2">Na koncie macie {zl(r.after.cash)}.</p>
+        {cel > 0 && <div className="num mt-3 max-w-md"><p>Wasz cel: {zl(cel)}. {r.after.cash >= cel ? (r.round === 10 ? "Osiągnięty!" : "Jesteście ponad celem.") : r.round === 10 ? `Zabrakło ${zl(cel - r.after.cash)}.` : `Brakuje ${zl(cel - r.after.cash)}, zostało ${odmiana(10 - r.round, "miesiąc", "miesiące", "miesięcy")}.`}</p><div className="mt-1 h-3 overflow-hidden rounded-full border border-ink bg-white" aria-hidden="true"><div className="h-full bg-vairo" style={{ width: `${Math.max(0, Math.min(100, (100 * r.after.cash) / cel))}%` }} /></div></div>}
         <p className="mt-4 border-l-4 border-vairo pl-3 text-lg font-bold">{wniosek(r, bizId)}</p>
         {r.auto && <p className="mt-3 text-soft">Nie zapisaliście decyzji, więc gra powtórzyła poprzednie ustawienia.</p>}
       </section>
+      {r.zdarzenia.length > 0 && (
+        <section className="sheet p-5 sm:p-6"><h2 className="text-xl">Co się wydarzyło</h2>
+          <ul className="num mt-2 flex flex-col gap-1.5">{r.zdarzenia.map((z) => <li key={z.id}><strong>{z.name}:</strong> {z.loss === 0 ? (z.covered ? "nie wydarzyła się. Zapłaciliście za spokój." : "nie wydarzyła się.") : z.covered ? `wydarzyła się, ale byliście przygotowani. Uniknęliście straty ${zl(z.loss)}.` : `kosztowała Was ${zl(z.loss)}.`}</li>)}</ul>
+          <p className="mt-2 text-soft">Dobrą decyzję o ryzyku poznaje się po obliczeniach, a nie po tym, czy wypadek się zdarzył.</p></section>
+      )}
       <div className="grid gap-6 md:grid-cols-2">
         <section className="sheet p-5 sm:p-6">
           <h2 className="text-xl">Skąd ta liczba klientów</h2>
@@ -44,7 +50,7 @@ export function Miesiac({ r, bizId }: { r: MonthResult; bizId: BizId }) {
             {costs.map(([k, v]) => <div key={k} className="contents"><dt>{k}</dt><dd className="text-right">−{zl(v)}</dd></div>)}
             <dt className="border-t border-line pt-1.5 font-bold">{r.profit >= 0 ? "Zysk" : "Strata"}</dt><dd className="border-t border-line pt-1.5 text-right font-bold">{zl(r.profit)}</dd>
           </dl>
-          <p className="num mt-3 text-soft">{r.breakEven === null ? "Cena nie pokrywa kosztu jednej sprzedaży, więc progu rentowności nie ma." : `Próg rentowności: ${liczba(r.breakEven)} sprzedaży.`}</p>
+          <p className="num mt-3 text-soft">{r.breakEven === null ? "Cena nie pokrywa kosztu jednej sprzedaży, więc progu rentowności nie ma." : r.round >= 8 ? `Próg rentowności: ${liczba(r.breakEven)} sprzedaży.` : "Czy sprzedaliście dość, żeby wyjść na zero? Policzycie to w rundzie 8."}</p>
         </section>
       </div>
     </div>

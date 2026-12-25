@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DoPoprawy, Ruch, UsunKlase, UsunZespol } from "@/components/formularze";
+import { DoPoprawy, Ruch, UsunKlase, UsunZespol, Ustawienia } from "@/components/formularze";
 import { Minutnik, Scenariusz } from "@/components/minutnik";
 import { Odpowiedzi } from "@/components/odpowiedzi";
 import { Puls } from "@/components/puls";
@@ -90,7 +90,7 @@ export default async function Lekcja({ params }: { params: Promise<{ code: strin
                         <div className="flex flex-col gap-5 border-t border-line bg-paper px-5 py-5">
                           <p className="num">Numer do powrotu do gry: <strong>{t.pin}</strong>. Punkty: dowody {t.evidence}, rynek {t.market}, finał {t.final}.</p>
                           {ask.length > 0 && <div className="border-l-4 border-vairo pl-3"><p className="font-bold">O co warto zapytać</p>{ask.map((q) => <p key={q}>{q}</p>)}</div>}
-                          {live && isMarket(c.round) && d && <p className="num">Decyzja: cena {zl(d.price)}, reklama {zl(d.ads)}, jakość {zl(d.quality)}, {odmiana(d.people, "osoba", "osoby", "osób")}.</p>}
+                          {live && isMarket(c.round) && d && <p className="num">Decyzja: cena {zl(d.price)}, reklama {zl(d.ads)}, jakość {zl(d.quality)}, {odmiana(d.people, "osoba", "osoby", "osób")}.{d.misja?.haslo && ` Hasło: „${d.misja.haslo}”.`}</p>}
                           {m && t.bizId && <p className="num">{BIZ[t.bizId].name}, miesiąc {m.round - 4}: {m.profit >= 0 ? "zysk" : "strata"} {zl(Math.abs(m.profit))}, na koncie {zl(m.after.cash)}. {wniosek(m, t.bizId)}</p>}
                           {LEKCJE.filter((x) => x.blocks && x.n <= c.round).reverse().map((x) => (
                             <details key={x.n} open={x.n === c.round}>
@@ -127,6 +127,7 @@ export default async function Lekcja({ params }: { params: Promise<{ code: strin
         <summary className="cursor-pointer font-bold">Ustawienia klasy</summary>
         <div className="mt-5 flex flex-col items-start gap-8">
           <div><p className="mb-2">{c.showRank ? "Tablica pokazuje punkty i miejsca zespołów." : "Punkty i miejsca są ukryte na tablicy i u zespołów."}</p><Ruch code={c.code} what="ranking">{c.showRank ? "Ukryj ranking" : "Pokaż ranking"}</Ruch></div>
+          <Ustawienia code={c.code} szkola={c.szkola} zawod={c.zawod} proste={c.proste} />
           <div><h3 className="mb-2 text-xl">Usuwanie danych</h3><UsunKlase code={c.code} /></div>
         </div>
       </details>

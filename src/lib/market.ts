@@ -8,10 +8,12 @@
  *
  * Liczby dobrane skryptem `npm run balans`. To uproszczona gra, nie prognoza.
  */
-export type BizId = "usluga" | "produkt" | "aplikacja" | "lokal";
+type Kind = "usluga" | "produkt" | "aplikacja" | "lokal";
+export type BizId = Kind | "fryzjer" | "warsztat" | "cukiernia" | "bistro" | "sklep" | "transport";
 
 export type Biz = {
   id: BizId;
+  kind: Kind; // rodzaj, od którego zależą zasady rynku i kanały reklamy
   name: string;
   examples: string;
   unit: string;
@@ -28,28 +30,47 @@ export type Biz = {
   qualityLabel: string;
 };
 
-export const BIZ: Record<BizId, Biz> = {
+const PODSTAWOWE: Record<Kind, Biz> = {
   usluga: {
-    id: "usluga", name: "Usługa", examples: "korepetycje, naprawa rowerów, opieka nad psami",
+    id: "usluga", kind: "usluga", name: "Usługa", examples: "korepetycje, naprawa rowerów, opieka nad psami",
     unit: "zlecenie", price: 90, base: 225, elasticity: 1.75, varCost: 14, fixed: 3600, wage: 5200,
-    capacity: 125, adMax: 0.8, adScale: 2600, par: 21000, qualityLabel: "Szkolenia i sprzęt",
+    capacity: 125, adMax: 0.8, adScale: 2600, par: 30000, qualityLabel: "Szkolenia i sprzęt",
   },
   produkt: {
-    id: "produkt", name: "Produkt", examples: "gadżet, kosmetyk, ubranie, gra planszowa",
+    id: "produkt", kind: "produkt", name: "Produkt", examples: "gadżet, kosmetyk, ubranie, gra planszowa",
     unit: "sztuka", price: 70, base: 330, elasticity: 1.9, varCost: 27, fixed: 3200, wage: 5000,
-    capacity: 260, adMax: 1.0, adScale: 3000, par: 26000, qualityLabel: "Lepsze materiały i projekt",
+    capacity: 260, adMax: 1.0, adScale: 3000, par: 38000, qualityLabel: "Lepsze materiały i projekt",
   },
   aplikacja: {
-    id: "aplikacja", name: "Aplikacja", examples: "aplikacja do nauki, planer, platforma dla klubu",
+    id: "aplikacja", kind: "aplikacja", name: "Aplikacja", examples: "aplikacja do nauki, planer, platforma dla klubu",
     unit: "abonament", price: 20, base: 800, elasticity: 2.0, varCost: 2, fixed: 5900, wage: 7000,
-    capacity: 1100, adMax: 1.2, adScale: 3600, par: 28000, qualityLabel: "Rozwój aplikacji",
+    capacity: 1100, adMax: 1.2, adScale: 3600, par: 48000, qualityLabel: "Rozwój aplikacji",
   },
   lokal: {
-    id: "lokal", name: "Lokal", examples: "kawiarnia, food truck, świetlica z grami",
+    id: "lokal", kind: "lokal", name: "Lokal", examples: "kawiarnia, food truck, świetlica z grami",
     unit: "rachunek", price: 28, base: 1000, elasticity: 1.7, varCost: 9, fixed: 6000, wage: 4800,
-    capacity: 520, adMax: 0.6, adScale: 2400, par: 25000, qualityLabel: "Wystrój i jakość menu",
+    capacity: 520, adMax: 0.6, adScale: 2400, par: 36000, qualityLabel: "Wystrój i jakość menu",
   },
 };
+
+/**
+ * Branża to ten sam rynek w innej skali: cena i koszt sprzedaży × k, klienci
+ * i wydajność ÷ k. Obroty zostają podobne, więc żadna branża nie ma łatwiej.
+ */
+function branza(id: BizId, kind: Kind, price: number, name: string, examples: string, unit: string, qualityLabel: string): Biz {
+  const b = PODSTAWOWE[kind], k = price / b.price;
+  return { ...b, id, name, examples, unit, qualityLabel, price, varCost: Math.round(b.varCost * k), base: Math.round(b.base / k), capacity: Math.round(b.capacity / k) };
+}
+export const BIZ: Record<BizId, Biz> = {
+  ...PODSTAWOWE,
+  fryzjer: branza("fryzjer", "usluga", 80, "Salon fryzjerski", "strzyżenie, koloryzacja, barber", "wizyta", "Kursy i kosmetyki"),
+  warsztat: branza("warsztat", "usluga", 320, "Warsztat samochodowy", "naprawy, przeglądy, opony", "naprawa", "Narzędzia i kursy"),
+  transport: branza("transport", "usluga", 240, "Transport i przeprowadzki", "dowóz towaru, przeprowadzki, kurier", "kurs", "Lepszy samochód i zabezpieczenie ładunku"),
+  cukiernia: branza("cukiernia", "lokal", 35, "Cukiernia", "ciasta, torty na zamówienie, lody", "rachunek", "Lepsze składniki i wystrój"),
+  bistro: branza("bistro", "lokal", 40, "Bistro", "obiady, food truck, catering", "rachunek", "Lepsze produkty i wystrój"),
+  sklep: branza("sklep", "produkt", 45, "Sklep", "spożywczy, odzieżowy, internetowy", "zakupy", "Lepszy towar i ekspozycja"),
+};
+export const isBiz = (v: unknown): v is BizId => typeof v === "string" && Object.hasOwn(BIZ, v);
 
 export const START_CASH = 20000;
 export const MARKET_ROUNDS = [5, 6, 7, 8, 9, 10] as const;
@@ -60,7 +81,10 @@ export type Decision = {
   quality: number;
   people: number;
   choice?: "a" | "b" | null;
+  misja?: Misja;
 };
+/** Odpowiedzi z misji rundy: same krótkie teksty, znaczenie zależy od rundy. */
+export type Misja = Record<string, string>;
 
 export type MarketEvent = {
   id: string;
@@ -78,11 +102,11 @@ const CALM: MarketEvent = {
 };
 
 export const EVENTS: MarketEvent[] = [
-  { id: "sezon", title: "Szczyt sezonu", text: "Klientów na rynku jest o 25% więcej. Sprawdźcie, czy zdążycie ich obsłużyć.", demand: 1.25 },
-  { id: "konkurent", title: "Nowy konkurent", text: "Obok otworzyła się tańsza firma. Klienci mocniej porównują ceny.", elasticity: 0.7, demand: 0.95 },
-  { id: "koszty", title: "Drożeją dostawy", text: "Koszt jednej sprzedaży rośnie o 25%. Policzcie, ile teraz zostaje z jednej sprzedaży.", varCost: 1.25 },
-  { id: "moda", title: "Temat jest modny", text: "Ludzie chętniej zauważają takie firmy. Reklama działa w tym miesiącu o 40% mocniej.", ads: 1.4 },
-  { id: "place", title: "Rosną płace", text: "Zatrudnienie jednej osoby kosztuje o 12% więcej.", wage: 1.12 },
+  { id: "sezon", title: "Szczyt sezonu", text: "Klientów na rynku jest o połowę więcej. Sprawdźcie, czy zdążycie ich obsłużyć.", demand: 1.5 },
+  { id: "konkurent", title: "Nowy konkurent", text: "Obok otworzyła się tańsza firma. Klienci mocniej porównują ceny.", elasticity: 1.2, demand: 0.9 },
+  { id: "koszty", title: "Drożeją dostawy", text: "Koszt jednej sprzedaży rośnie o połowę. Policzcie, ile teraz zostaje z jednej sprzedaży.", varCost: 1.5 },
+  { id: "moda", title: "Temat jest modny", text: "Ludzie chętniej zauważają takie firmy. Reklama działa w tym miesiącu prawie dwa razy mocniej.", ads: 1.9 },
+  { id: "place", title: "Rosną płace", text: "Zatrudnienie jednej osoby kosztuje w tym miesiącu o 30% więcej.", wage: 1.3 },
 ];
 
 export type Dilemma = {
@@ -130,8 +154,8 @@ export function eventFor(classCode: string, round: number): MarketEvent {
   return order[(round - 6) % order.length];
 }
 
-export type FirmState = { cash: number; quality: number; rep: number };
-export const START: FirmState = { cash: START_CASH, quality: 20, rep: 1 };
+export type FirmState = { cash: number; quality: number; rep: number; kanal: string; szkolenie: string };
+export const START: FirmState = { cash: START_CASH, quality: 20, rep: 1, kanal: "", szkolenie: "" };
 
 export type MonthResult = {
   round: number;
@@ -141,11 +165,13 @@ export type MonthResult = {
   factors: { price: number; ads: number; quality: number; rep: number; event: number };
   base: number;
   demand: number;
+  unitCost: number;
+  zdarzenia: { id: string; name: string; loss: number; covered: boolean }[];
   capacity: number;
   sold: number;
   lost: number;
   revenue: number;
-  costs: { variable: number; people: number; fixed: number; ads: number; quality: number; other: number; interest: number };
+  costs: { variable: number; people: number; fixed: number; ads: number; quality: number; other: number; mission: number; losses: number; interest: number };
   profit: number;
   before: FirmState;
   after: FirmState;
@@ -166,6 +192,63 @@ export function defaultDecision(biz: Biz): Decision {
   return { price: biz.price, ads: 0, quality: 0, people: Math.max(1, Math.round(biz.base / biz.capacity)), choice: null };
 }
 
+/* ---------- misje rund 5–10 ---------- */
+type Fit = Record<Kind, number>;
+/** Kanał reklamy: ten sam budżet działa różnie, zależnie od tego, gdzie są klienci. */
+export const KANALY: { id: string; name: string; text: string; fit: Fit }[] = [
+  { id: "plakaty", name: "Plakaty w okolicy", text: "Widzą je ludzie, którzy mieszkają albo pracują obok.", fit: { usluga: 1.05, produkt: 0.8, aplikacja: 0.7, lokal: 1.25 } },
+  { id: "filmy", name: "Krótkie filmy w sieci", text: "Docierają daleko. Najlepiej działa to, co widać w kilka sekund i da się kupić przez internet.", fit: { usluga: 0.85, produkt: 1.25, aplikacja: 1.15, lokal: 0.95 } },
+  { id: "polecenia", name: "Zniżka za polecenie", text: "Klient przyprowadza klienta. Ważne tam, gdzie trzeba komuś zaufać.", fit: { usluga: 1.25, produkt: 0.95, aplikacja: 1.05, lokal: 1.0 } },
+  { id: "probka", name: "Darmowa próba", text: "Klient sprawdza sam. Opłaca się, gdy próba prawie nic Was nie kosztuje.", fit: { usluga: 0.8, produkt: 0.85, aplikacja: 1.25, lokal: 0.9 } },
+];
+export const KOSZT_SZKOLENIA = 800;
+export const SZKOLENIA = [
+  { id: "tempo", name: "Praca bez przestojów", text: "Każda osoba obsłuży na stałe o 12% klientów więcej." },
+  { id: "obsluga", name: "Rozmowa z klientem", text: "Opinia o firmie rośnie od razu." },
+  { id: "jakosc", name: "Dokładność", text: "Jakość rośnie o 12 punktów, a potem powoli spada." },
+];
+/** Ryzyka z rundy 9. Opłacalność tarczy: szansa × strata porównana z kosztem. */
+export const RYZYKA = [
+  { id: "awaria", name: "Awaria sprzętu", chance: 50, loss: 3000, shield: 700, shieldName: "przegląd i części zapasowe" },
+  { id: "choroba", name: "Choroba pracownika", chance: 30, loss: 4000, shield: 1000, shieldName: "umówione zastępstwo" },
+  { id: "kradziez", name: "Kradzież towaru", chance: 20, loss: 5000, shield: 1400, shieldName: "ubezpieczenie" },
+];
+/** Co wydarzy się w tej klasie. Zależy od kodu, więc każdy zespół ma te same warunki. */
+export function ryzyka(classCode: string) {
+  let seed = 11;
+  for (const ch of classCode) seed = (seed * 33 + ch.charCodeAt(0)) >>> 0;
+  return RYZYKA.map((x) => { seed = (seed * 1103515245 + 12345) >>> 0; return { ...x, hits: (seed >>> 8) % 100 < x.chance }; });
+}
+function cleanMisja(raw: unknown): Misja {
+  const out: Misja = {};
+  if (raw && typeof raw === "object") for (const [k, v] of Object.entries(raw).slice(0, 8)) if (/^[a-z]{1,12}$/.test(k) && typeof v === "string") out[k] = v.slice(0, 90);
+  return out;
+}
+
+/** Zadanie z rundy 8: koszty niezależne od sprzedaży, zarobek na sztuce, próg. */
+export const KOSZTY_PROGU = ["pensje", "stale", "reklama", "jakosc", "inne"] as const;
+export function sprawdzProg(last: MonthResult, m: Misja) {
+  const independent = Object.values(last.costs).reduce((a, b) => a + b, 0) - last.costs.variable;
+  const margin = last.decision.price - last.unitCost;
+  const num = (v?: string) => (v && v.trim() !== "" ? Number(v.replace(",", ".").replace(/\s/g, "")) : NaN);
+  const picked = (m.koszty ?? "").split(",").filter(Boolean);
+  const costsOk = !picked.includes("sprzedaz") && KOSZTY_PROGU.filter((k) => k !== "inne" || independent !== last.costs.people + last.costs.fixed + last.costs.ads + last.costs.quality).every((k) => picked.includes(k) || (k === "reklama" && !last.costs.ads) || (k === "jakosc" && !last.costs.quality));
+  const target = margin > 0 ? Math.ceil(independent / margin) : 0;
+  return { independent, margin, target, picked, costsOk, marginOk: Math.abs(num(m.zostaje) - margin) <= 0.5, progOk: margin > 0 && Math.abs(num(m.prog) - target) <= Math.max(1, target * 0.02), entered: { margin: !Number.isNaN(num(m.zostaje)), prog: !Number.isNaN(num(m.prog)) } };
+}
+
+/** Czy misja rundy jest zrobiona. Nie daje punktów: daje wiedzę albo przewagę na rynku. */
+export function misjaDone(round: number, m: Misja | undefined, last?: MonthResult): boolean {
+  if (!m) return false;
+  if (round === 5) return (m.ceny ?? "").split(",").filter(Boolean).length >= 3;
+  if (round === 6) return KANALY.some((k) => k.id === m.kanal) && (m.haslo ?? "").trim().length >= 8;
+  if (round === 7) return m.szkolenie === "brak" || SZKOLENIA.some((x) => x.id === m.szkolenie);
+  if (round === 8) { if (!last) return false; const c = sprawdzProg(last, m); return c.costsOk && c.marginOk && c.progOk; }
+  if (round === 9) return m.tarcze !== undefined && m.gotowe === "tak";
+  if (round === 10) return !!m.najlepszy && !!m.najgorszy && m.najlepszy !== m.najgorszy;
+  return false;
+}
+
 /** Przycina decyzję do zakresów gry. Serwer nie ufa temu, co przyszło z przeglądarki. */
 export function normalizeDecision(biz: Biz, d: Decision, cash: number): Decision {
   const n = (v: unknown, fallback: number) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : fallback);
@@ -179,27 +262,37 @@ export function normalizeDecision(biz: Biz, d: Decision, cash: number): Decision
     quality: clamp(n(d.quality, def.quality), 0, Math.min(MAX_SPEND, budget - ads)),
     people: clamp(n(d.people, def.people), 1, MAX_PEOPLE),
     choice: d.choice === "a" || d.choice === "b" ? d.choice : null,
+    misja: cleanMisja(d.misja),
   };
 }
 
 export function simulateMonth(
-  biz: Biz, before: FirmState, raw: Decision, event: MarketEvent, round: number, auto = false
+  biz: Biz, before: FirmState, raw: Decision, event: MarketEvent, round: number, auto = false, classCode = ""
 ): MonthResult {
   const d = normalizeDecision(biz, raw, before.cash);
   const dilemma = dilemmaFor(round);
   // Brak wyboru w dylemacie = ostrożny wariant bez zysku i bez kary.
   const pick = dilemma && d.choice ? dilemma[d.choice] : null;
 
-  const quality = clamp(before.quality * 0.94 + 26 * (1 - Math.exp(-d.quality / 2500)), 0, 100);
+  const m = d.misja ?? {};
+  // Kanał i szkolenie wybrane raz działają także w kolejnych miesiącach.
+  const kanal = (round === 6 && KANALY.some((k) => k.id === m.kanal) ? m.kanal : before.kanal) || "";
+  const nowe = round === 7 && SZKOLENIA.find((x) => x.id === m.szkolenie);
+  const szkolenie = nowe ? nowe.id : before.szkolenie;
+  const fit = KANALY.find((k) => k.id === kanal)?.fit[biz.kind] ?? 1;
+  const zdarzenia = round === 9 ? ryzyka(classCode).map((x) => ({ id: x.id, name: x.name, loss: x.hits ? x.loss : 0, covered: (m.tarcze ?? "").split(",").includes(x.id) })) : [];
+  const mission = (nowe ? KOSZT_SZKOLENIA : 0) + zdarzenia.reduce((s, z) => s + (z.covered ? RYZYKA.find((x) => x.id === z.id)!.shield : 0), 0);
+
+  const quality = clamp(before.quality * 0.94 + 26 * (1 - Math.exp(-d.quality / 2500)) + (nowe && nowe.id === "jakosc" ? 12 : 0), 0, 100);
   const f = {
     price: r2(clamp(Math.pow(biz.price / d.price, biz.elasticity + (event.elasticity ?? 0)), 0.1, 2)),
-    ads: r2(1 + biz.adMax * (1 - Math.exp(-d.ads / biz.adScale)) * (event.ads ?? 1)),
+    ads: r2(1 + biz.adMax * (1 - Math.exp(-d.ads / biz.adScale)) * (event.ads ?? 1) * fit),
     quality: r2(0.85 + quality * 0.005),
     rep: r2(before.rep),
     event: r2((event.demand ?? 1) * (pick?.demand ?? 1)),
   };
   const demand = Math.round(biz.base * f.price * f.ads * f.quality * f.rep * f.event);
-  const capacity = d.people * biz.capacity;
+  const capacity = Math.round(d.people * biz.capacity * (szkolenie === "tempo" ? 1.12 : 1));
   const sold = Math.min(demand, capacity);
   const lost = demand - sold;
   const unitCost = biz.varCost * (event.varCost ?? 1) * (pick?.varCost ?? 1);
@@ -213,6 +306,8 @@ export function simulateMonth(
     ads: d.ads,
     quality: d.quality,
     other: pick?.cost ?? 0,
+    mission,
+    losses: zdarzenia.reduce((s, z) => s + (z.covered ? 0 : z.loss), 0),
     interest: before.cash < 0 ? Math.round(-before.cash * 0.04) : 0,
   };
   const total = Object.values(costs).reduce((a, b) => a + b, 0);
@@ -221,12 +316,12 @@ export function simulateMonth(
   // Opinia: rośnie z jakością i uczciwą ceną, spada, gdy odsyłamy ludzi z kwitkiem.
   const value = 0.6 * (quality / 100) + 0.4 * clamp(1.5 - d.price / biz.price, 0, 1);
   const lostShare = demand > 0 ? lost / demand : 0;
-  const rep = clamp(before.rep + 0.12 * (value - 0.35) - 0.25 * lostShare + (pick?.rep ?? 0), 0.5, 1.4);
+  const rep = clamp(before.rep + 0.12 * (value - 0.35) - 0.25 * lostShare + (pick?.rep ?? 0) + (nowe && nowe.id === "obsluga" ? 0.08 : 0), 0.5, 1.4);
 
   const margin = d.price - unitCost;
   return {
-    round, auto, decision: d, event, factors: f, base: biz.base, demand, capacity, sold, lost, revenue, costs, profit, before,
-    after: { cash: before.cash + profit, quality: Math.round(quality * 10) / 10, rep: Math.round(rep * 1000) / 1000 },
+    round, auto, decision: d, event, factors: f, base: biz.base, demand, unitCost, zdarzenia, capacity, sold, lost, revenue, costs, profit, before,
+    after: { cash: before.cash + profit, quality: Math.round(quality * 10) / 10, rep: Math.round(rep * 1000) / 1000, kanal, szkolenie },
     breakEven: margin > 0 ? Math.ceil((total - costs.variable) / margin) : null,
   };
 }
@@ -241,8 +336,8 @@ export function replay(
   for (const round of MARKET_ROUNDS) {
     if (round > lastRound) break;
     const saved = decisions[round];
-    const decision = saved ?? { ...previous, choice: null };
-    const result = simulateMonth(biz, state, decision, eventFor(classCode, round), round, !saved);
+    const decision = saved ?? { ...previous, choice: null, misja: {} };
+    const result = simulateMonth(biz, state, decision, eventFor(classCode, round), round, !saved, classCode);
     out.push(result);
     state = result.after;
     previous = result.decision;
@@ -250,20 +345,24 @@ export function replay(
   return out;
 }
 
-/** Punkty za rynek (0–40): zero zysku = 15, solidny wynik = 30, świetny = 40. */
+/**
+ * Punkty za rynek (0–40): zero zysku = 15, solidny wynik (par) = 30. Plan
+ * ustawiony raz i nieruszany daje około 27, reagowanie na wydarzenia 35–40.
+ * Strata odejmuje punkty łagodniej, żeby zły miesiąc nie skreślał zespołu.
+ */
 export function marketPoints(biz: Biz, results: MonthResult[]): number {
   if (results.length === 0) return 0;
   const profit = results.reduce((sum, r) => sum + r.profit, 0);
   const share = results.length / MARKET_ROUNDS.length;
-  const full = 15 + 15 * (profit / (biz.par * share));
+  const full = 15 + 15 * (profit / ((profit >= 0 ? biz.par : 45000) * share));
   return Math.round(clamp(full, 0, 40) * share);
 }
 
 /** Dokładność prognozy zależy od dowodów zebranych w rundach 1–4 (0–40 pkt). */
 export const forecastError = (evidence: number) => Math.round(40 - 32 * clamp(evidence / 40, 0, 1));
 
-export function forecast(biz: Biz, state: FirmState, d: Decision, event: MarketEvent, round: number, evidence: number) {
+export function forecast(biz: Biz, state: FirmState, d: Decision, event: MarketEvent, round: number, evidence: number, progPoliczony = false) {
   const exact = simulateMonth(biz, state, d, event, round);
-  const err = forecastError(evidence) / 100;
+  const err = Math.max(4, forecastError(evidence) - (progPoliczony ? 6 : 0)) / 100;
   return { low: Math.round(exact.demand * (1 - err)), high: Math.round(exact.demand * (1 + err)), capacity: exact.capacity, err: Math.round(err * 100) };
 }

@@ -11,6 +11,7 @@ import { canEdit, firmName, getTeam, viewClass, votesNeeded, votesOf } from "@/l
 import { LEKCJE, isMarket, lekcja } from "@/lib/lekcje";
 import { START, eventFor, type Decision } from "@/lib/market";
 import { kartyPitchu } from "@/lib/opis";
+import { PROSTO, SLOWNIK } from "@/lib/szkoly";
 import { lessonPoints } from "@/lib/punkty";
 
 export const metadata = { title: "Gra" };
@@ -24,6 +25,7 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
   const asked = Number((await searchParams).r);
   const view = Number.isInteger(asked) && asked >= 1 && asked <= c.round ? asked : c.round;
   const l = lekcja(view);
+  const slowa = SLOWNIK.filter((x) => x.rundy.includes(view));
   const live = c.phase === "praca" && view === c.round;
   const month = t.months.find((m) => m.round === view);
   const sent = Object.keys(t.reviews).map(Number).filter((n) => !t.reviews[n].fixed && n !== view);
@@ -56,13 +58,14 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
           <div className="py-7">
             <p className="text-soft">{live ? `Runda ${view} z 12` : view < c.round ? `Runda ${view}, zakończona` : `Wyniki rundy ${view}`}</p>
             <h1 className="mt-1 text-[clamp(2.1rem,5.5vw,3.6rem)]">{l.title}</h1>
-            <p className="mt-2 max-w-[60ch] text-xl">{live ? l.mission : l.summary}</p>
-            {live && <p className="mt-2 max-w-[65ch] text-soft">{l.why}</p>}
+            <p className="mt-2 max-w-[60ch] text-xl">{live ? (c.proste ? PROSTO[view] : l.mission) : l.summary}</p>
+            {live && !c.proste && <p className="mt-2 max-w-[65ch] text-soft">{l.why}</p>}
+            {slowa.length > 0 && <details open={c.proste} className="mt-3 max-w-[65ch]"><summary className="link w-fit">Słowniczek</summary><dl className="mt-2 flex flex-col gap-1.5">{slowa.map((x) => <div key={x.slowo}><dt className="inline font-bold">{x.slowo}: </dt><dd className="inline">{x.opis}</dd></div>)}</dl></details>}
           </div>
 
           {isMarket(view) && (live ? (
-            <Rynek key={view} teamKey={key} round={view} bizId={t.bizId} saved={(t.entries[view] as unknown as Decision | undefined) ?? null} previous={before?.decision ?? null} state={before?.after ?? START} event={eventFor(c.code, view)} evidence={t.evidence} />
-          ) : month && t.bizId ? <div className="flex flex-col gap-6 pb-12"><Miesiac r={month} bizId={t.bizId} /><Wykres months={t.months.filter((m) => m.round <= view)} /></div> : null)}
+            <Rynek key={view} teamKey={key} round={view} bizId={t.bizId} saved={(t.entries[view] as unknown as Decision | undefined) ?? null} previous={before?.decision ?? null} state={before?.after ?? START} event={eventFor(c.code, view)} evidence={t.evidence} months={t.months.filter((m) => m.round < view)} />
+          ) : month && t.bizId ? <div className="flex flex-col gap-6 pb-12"><Miesiac r={month} bizId={t.bizId} cel={Number(t.months[0]?.decision.misja?.cel) || 0} /><Wykres months={t.months.filter((m) => m.round <= view)} /></div> : null)}
 
           {l.blocks && (() => {
             const review = t.reviews[view];

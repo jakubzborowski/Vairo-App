@@ -18,7 +18,7 @@ export default function Program() {
                 <div>
                   <h3 className="text-xl">{l.title}</h3>
                   <p className="mt-1">{l.mission}</p>
-                  <p className="mt-1 text-soft">{l.podstawa.join(", ")}</p>
+                  <p className="mt-1 text-soft">{l.podstawa.join(", ")}{l.czesciowo.length > 0 && `${l.podstawa.length ? "; c" : "C"}zęściowo ${l.czesciowo.join(", ")}`}</p>
                   <p className="mt-2 flex gap-5"><Link className="link" href={`/druk/scenariusz/${l.n}`}>Scenariusz<span className="sr-only"> lekcji {l.n}</span></Link><Link className="link" href={`/druk/karta/${l.n}`}>Karta pracy<span className="sr-only"> do lekcji {l.n}</span></Link></p>
                 </div>
               </li>

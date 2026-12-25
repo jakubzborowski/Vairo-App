@@ -21,7 +21,7 @@ export default async function ScenariuszDruk({ params }: { params: Promise<{ n: 
       <ol className="mt-2">{l.steps.map((s) => <li key={s.title} className="razem grid grid-cols-[18mm_1fr] gap-3 border-t border-neutral-500 py-3"><strong>{s.min} min</strong><div><h3 className="text-[14pt]">{s.title}</h3><p>{s.todo}</p>{s.say && <p className="mt-1 border-l-4 border-black pl-3 font-bold">„{s.say}”</p>}</div></li>)}</ol>
       <section className="razem mt-4"><h2 className="text-2xl">Gdy zespół utknie</h2><p>{l.stuck}</p></section>
       <section className="razem mt-4"><h2 className="text-2xl">Pytanie na koniec</h2><p>{l.summary}</p></section>
-      <section className="razem mt-4"><h2 className="text-2xl">Podstawa programowa</h2><ul>{l.podstawa.map((k) => <li key={k}><strong>{k}</strong> {PODSTAWA[k]}</li>)}</ul></section>
+      <section className="razem mt-4"><h2 className="text-2xl">Podstawa programowa</h2><ul>{l.podstawa.map((k) => <li key={k}><strong>{k}</strong> {PODSTAWA[k]}</li>)}{l.czesciowo.map((k) => <li key={k}><strong>{k}</strong> (częściowo) {PODSTAWA[k]}</li>)}</ul></section>
     </main>
   );
 }
