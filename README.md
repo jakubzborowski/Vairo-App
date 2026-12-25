@@ -1,8 +1,16 @@
 # Vairo dla szkół
 
-Gra na 12 lekcji dla szkół średnich (biznes i zarządzanie). Zespoły znajdują
-prawdziwy problem, rozmawiają z ludźmi, budują prototyp, a potem przez sześć
-miesięcy w grze prowadzą tę firmę na rynku.
+Trzy gry na lekcje biznesu i zarządzania w szkołach średnich. Nauczyciel wybiera grę
+przy zakładaniu klasy. Panel, kod, tablica i wydruki działają w każdej tak samo.
+
+| Gra | Lekcje | O czym |
+|---|---|---|
+| Nasza firma | 12 | problem, rozmowy z ludźmi, prototyp i sześć miesięcy firmy na rynku |
+| Moje pieniądze | 6 | budżet, bank i oszuści, pożyczka, podatki, oszczędzanie, ubezpieczenia |
+| Moja praca | 4 | cel i kompetencje, ogłoszenia i CV, rozmowa, umowa i prawa |
+
+Do każdej z 22 lekcji jest scenariusz, karta pracy, bilet wyjścia i strona
+„Co warto zapamiętać” z pytaniami do powtórki.
 
 To osobny produkt. Nie dzieli kodu, bazy ani kont z główną aplikacją Vairo.
 Gałęzi `szkoly` **nie scalamy** z `main` — ma własną historię.
@@ -33,11 +41,16 @@ Dane leżą w pliku `dane/vairo-szkoly.db`. Skasowanie katalogu `dane`
 
 ## Jak liczone są punkty (0–100)
 
+Gra „Nasza firma”:
+
 | Część | Maks. | Za co |
 |---|---|---|
 | Dowody, rundy 1–4 | 40 | kompletne wpisy: problemy, rozmowy, prototyp, testy |
 | Rynek, rundy 5–10 | 40 | zysk, opinia i jakość firmy względem punktu odniesienia dla jej typu; miesiąc bez decyzji nie punktuje |
 | Finał, rundy 11–12 | 20 | prezentacja i głosy klasy |
+
+Gry „Moje pieniądze” i „Moja praca”: do 70 punktów za zadania i do 30 za decyzje. Karta trafiona
+za drugim razem daje pół punktu. Los (np. wynik akcji) zmienia konto Mai, ale nie punkty.
 
 Program sprawdza tylko, czy wpis jest pełny. O jakości decyduje nauczyciel:
 może odesłać rundę do poprawy, wtedy jej punkty znikają do czasu przyjęcia.
@@ -52,7 +65,7 @@ klasie. Skąd wiemy, co gdzie obowiązuje: [docs/](docs/README.md).
 ## Ocenianie
 
 Punkty z gry nie są stopniem. Do oceny służą bilety wyjścia (dwa pytania po każdej
-lekcji) i kryteria: „Program 12 lekcji” → „Jak ocenić projekt”.
+lekcji) i kryteria: „Program lekcji” → „Jak ocenić projekt”.
 
 ## Zanim wejdą prawdziwi uczniowie
 

@@ -1,6 +1,6 @@
 import { MATERIALY } from "./bilety.ts";
 /** Karty pracy do lekcji bez formularza (rynek i Demo Day). Reszta powstaje z pól lekcji. */
-export type Karta = { intro: string; rows?: { label: string; lines: number }[]; table?: { head: string[]; rows: string[] } };
+export type Karta = { intro: string; rows?: { label: string; lines: number }[]; table?: { head: string[]; rows: string[] }; tekst?: { title: string; linie: string[] }; osobista?: boolean; moje?: { label: string; lines: number }[] }; // osobista: karta dla jednej osoby; moje: odcinek do odcięcia
 export const KARTY: Record<string, Karta> = {
   5: { intro: "Zapiszcie decyzję, zanim zobaczycie wynik. Potem porównajcie.", table: { head: ["", "Nasz plan", "Wynik"], rows: ["Cena", "Liczba klientów", "Przychód", "Koszty razem", "Zysk albo strata"] }, rows: [{ label: "Nasz cel: chcemy… (co i ile) do… (kiedy), bo… (po co)", lines: 2 }, { label: "Co poza ceną zmienia popyt, a co podaż? Po jednym przykładzie.", lines: 2 }, { label: "Co nas zaskoczyło w wyniku?", lines: 3 }] },
   6: { intro: "Jedno zdanie, które przeczyta przechodzień. Bez słów „najlepszy” i „innowacyjny”.", table: { head: ["Plan kampanii", "1–5", "6–10", "11–15", "16–20", "21–25", "26–30", "Koszt"], rows: ["Cel", "Projekt", "Druk", "Kampania", "Wyniki"] }, rows: [{ label: "Dla kogo to jest?", lines: 1 }, { label: "Nasze hasło", lines: 2 }, { label: "Ile kosztuje nas jeden dodatkowy klient? (dodatkowa kwota reklamy ÷ dodatkowi klienci)", lines: 3 }] },

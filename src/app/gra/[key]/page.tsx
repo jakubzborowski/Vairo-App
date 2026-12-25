@@ -7,7 +7,7 @@ import { Praca } from "@/components/praca";
 import { Puls } from "@/components/puls";
 import { Rynek } from "@/components/rynek";
 import { Pionek } from "@/components/tor";
-import { canEdit, firmName, getTeam, viewClass, votesNeeded, votesOf } from "@/lib/gra";
+import { zamknieteDecyzje, canEdit, firmName, getTeam, viewClass, votesNeeded, votesOf } from "@/lib/gra";
 import { GRY, demoDay, lekcjaGry, rynek, slug } from "@/lib/gry";
 import { Konto, Skutki } from "@/components/skutki";
 import { START, eventFor, type Decision } from "@/lib/market";
@@ -62,7 +62,7 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
             <p className="text-soft">{live ? `Runda ${view} z ${c.ostatnia}` : view < c.round ? `Runda ${view}, zakończona` : `Wyniki rundy ${view}`}</p>
             <h1 className="mt-1 text-[clamp(2.1rem,5.5vw,3.6rem)]">{l.title}</h1>
             <p className="mt-2 max-w-[60ch] text-xl">{live ? (c.proste ? prosto(l) : l.mission) : l.summary}</p>
-            {live && !c.proste && <p className="mt-2 max-w-[65ch] text-soft">{l.why}</p>}
+            {live && !c.proste && <p className="mt-2 hidden max-w-[65ch] text-soft sm:block">{l.why}</p>}
             {!live && <p className="mt-3"><Link className="link" href={`/druk/nauka/${slug(l)}`}>Co warto zapamiętać z tej lekcji</Link></p>}
             {slowa.length > 0 && <details open={c.proste} className="mt-3 max-w-[65ch]"><summary className="link w-fit">Słowniczek</summary><dl className="mt-2 flex flex-col gap-1.5">{slowa.map((x) => <div key={x.slowo}><dt className="inline font-bold">{x.slowo}: </dt><dd className="inline">{x.opis}</dd></div>)}</dl></details>}
           </div>
@@ -74,7 +74,7 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
           {l.blocks && (() => {
             const review = t.reviews[view];
             const editable = canEdit(c, view, !!review);
-            const form = <Praca key={`${view}-${editable}`} teamKey={key} lesson={l} initial={t.entries[view] ?? {}} editable={editable} extra={{ entries: t.entries, karty: c.gra === "firma" && view === 11 ? kartyPitchu(t) : [], months: t.months, bizId: t.bizId, branzowa: c.szkola === "branzowa" }} note={review?.note} fixed={!!review?.fixed} />;
+            const form = <Praca key={`${view}-${editable}`} teamKey={key} lesson={{ ...l, steps: [], stuck: "", prepare: "", why: "" }} initial={t.entries[view] ?? {}} editable={editable} extra={{ entries: t.entries, karty: c.gra === "firma" && view === 11 ? kartyPitchu(t) : [], months: t.months, bizId: t.bizId, branzowa: c.szkola === "branzowa", zamkniete: zamknieteDecyzje(found.row, view, t.entries[view]) }} note={review?.note} fixed={!!review?.fixed} />;
             return (
               <>
                 {!live && view === c.round && <p className="mb-6 rounded-[14px] bg-ink p-5 text-xl text-white">Za tę rundę macie <strong className="num">{review ? 0 : lessonPoints(l, t.entries[view] ?? {})} pkt</strong>{c.gra !== "firma" && ` za zadania${wynik ? ` i ${wynik.pkt} pkt za decyzje` : ""}`}.{c.gra === "firma" && view <= 4 && " Brakujące wpisy możecie uzupełnić do wejścia na rynek w rundzie 5."}</p>}

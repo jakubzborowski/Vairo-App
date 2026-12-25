@@ -13,6 +13,14 @@
 9. **Spór między raportami:** jeden dokładał misje, drugi ostrzegał przed przeładowaniem. Misje weszły, inne kroki są krótsze. Najbardziej napięte są lekcje 7, 9 i 10. To trzeba zmierzyć w klasie.
 10. **Test cen liczy zysk po wszystkich kosztach.** Wcześniej chwalił cenę, przy której firma traciła.
 
+11. **Dwie krótsze gry zamiast dłuższej gry o firmie.** Klasa ma jedną grę. Kto chce kolejną, zakłada nową klasę.
+12. **Decyzji nie zmienia się po obejrzeniu skutku**, także po ponownym otwarciu rundy i po odesłaniu do poprawy. Brakującą można dopisać tylko w otwartej rundzie.
+13. **Punkty nie zależą od losu.** Klasa losuje jeden z wariantów (akcje, szkoda), ale punktowany jest powód znany wcześniej.
+14. **Praca pod stołem daje w grze więcej pieniędzy i zero punktów.** Mówimy o tym wprost, zamiast udawać, że nigdy się nie opłaca.
+15. **Tablica nie pokazuje konta Mai**, żeby minus nikogo nie zawstydzał.
+
+Sprawdzone przez czterech agentów (analityk, tester, uczeń, nauczycielka). To odegrane role, a nie badanie z ludźmi.
+
 ## Do decyzji właściciela
 - **Czy ranking ma być domyślnie ukryty?** Metodyk to zaleca. Dziś jest widoczny, a nauczyciel może go ukryć.
 - **Czy zespoły mają walczyć o tych samych klientów?** Ciekawsze, ale wynik zależy wtedy od innych i trudniej go policzyć na kartce.
@@ -23,6 +31,8 @@
 - opłaty za znak towarowy: uprp.gov.pl.
 
 ## Jeszcze nie zrobione
+- gdy dwa urządzenia zespołu wybiorą różne decyzje, liczy się ostatni zapis, a pierwsze urządzenie zobaczy to dopiero po odświeżeniu,
+- decyzja o PPK i porównanie OC pojazdu lub ubezpieczenia mieszkania (pełny P IV.13),
 - wersja dla szkoły podstawowej,
 - test z prawdziwą klasą i opinia nauczyciela,
 - limit długu firmy,

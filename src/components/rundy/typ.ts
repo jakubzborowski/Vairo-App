@@ -3,7 +3,7 @@ import type { KartaPitchu } from "@/lib/opis";
 import type { BizId, MonthResult } from "@/lib/market";
 import { isFields, items, type Item, type Values } from "@/lib/punkty";
 
-export type Extra = { entries: Record<number, Values>; karty: KartaPitchu[]; months: MonthResult[]; bizId: BizId | null; branzowa: boolean };
+export type Extra = { entries: Record<number, Values>; karty: KartaPitchu[]; months: MonthResult[]; bizId: BizId | null; branzowa: boolean; zamkniete?: string[] };
 export type RundaProps = { lesson: Lesson; values: Values; patch: (p: Values) => void; disabled: boolean; extra: Extra };
 
 export function blok(lesson: Lesson, key: string): FieldBlock {

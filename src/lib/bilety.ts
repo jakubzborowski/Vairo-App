@@ -99,6 +99,12 @@ export const KRYTERIA: { co: string; kogo: string; poziomy: string[] }[] = [
   { co: "Praca w zespole", kogo: "uczeń, cały projekt", poziomy: ["Nie podejmuje zadania.", "Wykonuje zadanie po przypomnieniu.", "Wykonuje swoje zadanie i słucha innych.", "Pomaga innym zabrać głos albo rozwiązać spór."] },
   { co: "Prezentacja i obrona", kogo: "uczeń, lekcje 11–12", poziomy: ["Mówi bez związku z projektem.", "Przedstawia swój slajd.", "Podaje dowód i odpowiada na pytanie.", "Przyznaje, czego nie sprawdzono, i mówi, jak to sprawdzić."] },
 ];
+/** Kryteria dla gier „Moje pieniądze” i „Moja praca”. */
+export const KRYTERIA2: { co: string; kogo: string; poziomy: string[] }[] = [
+  { co: "Obliczenia", kogo: "uczeń, bilety i karty", poziomy: ["Myli kwoty, na przykład brutto z netto.", "Liczy, mając przed sobą wzór.", "Liczy samodzielnie i mówi, co wynik oznacza.", "Sprawdza, co się zmieni, gdy zmieni się jedna liczba."] },
+  { co: "Uzasadnienie decyzji", kogo: "zespół, po każdej rundzie", poziomy: ["Podaje wybór bez powodu.", "Podaje jeden powód.", "Podaje powód i to, co można stracić.", "Mówi też, dla kogo inna decyzja byłaby lepsza."] },
+  { co: "Minuta o sobie (Moja praca 3)", kogo: "uczeń, dowolnie jako Kuba", poziomy: ["Mówi bez przykładu.", "Podaje przykład.", "Podaje przykład i poprawia się po uwadze.", "Wyjaśnia, co jest inne w drugiej próbie i dlaczego."] },
+];
 export const SAMOOCENA = [
   "Zadaję pytania o fakty, a nie o opinie.",
   "Umiem wyjaśnić, czym przychód różni się od zysku.",

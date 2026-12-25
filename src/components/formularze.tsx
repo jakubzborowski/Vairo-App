@@ -43,7 +43,7 @@ export function NowaKlasa({ gry }: { gry: { id: string; name: string; ile: strin
     <form action={action} className="flex flex-col gap-5">
       <fieldset><legend className="font-bold">Gra</legend><div className="mt-1.5 flex flex-col gap-2">{gry.map((g) => (
         <label key={g.id} className={`flex cursor-pointer items-start gap-3 rounded-[10px] border-2 px-3 py-2 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ink ${gra === g.id ? "border-ink bg-tint" : "border-line hover:border-ink"}`}>
-          <input type="radio" name="gra" value={g.id} checked={gra === g.id} onChange={() => setGra(g.id)} className="mt-1 size-5 shrink-0 accent-[var(--ink)]" /><span><span className="font-bold">{g.name}</span>, {g.ile}{gra === g.id && <span className="block text-soft">{g.opis}</span>}</span></label>))}</div></fieldset>
+          <input type="radio" name="gra" value={g.id} checked={gra === g.id} onChange={() => setGra(g.id)} className="mt-1 size-5 shrink-0 accent-[var(--ink)]" /><span><span className="font-bold">{g.name}</span>, {g.ile}<span className="block text-soft">{g.opis}</span></span></label>))}</div></fieldset>
       <L label="Nazwa klasy"><input name="nazwa" required maxLength={40} placeholder="2B, biznes i zarządzanie" className="field" /></L>
       <L label="Typ szkoły"><select name="szkola" className="field">{Object.entries(SZKOLY).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</select></L>
       <L label="Hasło do klasy" hint="Co najmniej 6 znaków. Potrzebne na innym komputerze."><input name="haslo" type="password" required minLength={6} maxLength={30} autoComplete="new-password" className="field" /></L>

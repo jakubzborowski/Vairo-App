@@ -22,7 +22,7 @@ test("każda lekcja każdej gry ma 45 minut, komplet materiałów i własny adre
     assert.ok(BILETY[k]?.length === 2 && CELE[k] && prosto(l) && slowa(l), k);
     assert.ok(NAUKA[k].pojecia.length >= 3 && NAUKA[k].pytania.length === 3, k);
     for (const c of [...l.podstawa, ...l.czesciowo]) assert.ok(PODSTAWA[c], c);
-    if (l.gra) assert.ok(SZYBCY[k] && KARTY[k] && l.podstawa.length > 0, k);
+    if (l.gra) assert.ok(SZYBCY[k] && KARTY[k] && l.podstawa.length + l.czesciowo.length > 0, k);
     // Strona do nauki jest publiczna, więc nie może zdradzać pytań z biletu.
     for (const b of BILETY[k]) assert.ok(!NAUKA[k].pytania.some((x) => x.q === b.q), k);
   }
@@ -101,4 +101,36 @@ test("los wypada różnie w różnych klasach, ale nie zmienia punktów", () => 
   assert.equal(new Set(w.map((x) => x.pkt)).size, 1);
   assert.equal(new Set(w.map((x) => x.zdarzenia[1].zl)).size, 3);
   for (const r of [0, 1, 2]) assert.ok(Array.from({ length: 300 }, (_, i) => s.los(`K${i}Q`, 5, 3)).filter((x) => x === r).length > 60);
+});
+
+test("po ponownym otwarciu rundy decyzji nie da się zmienić, ale brakującą można dopisać", () => {
+  const { code } = pokazowa("p1");
+  const [a, , , , e] = g.viewClass(g.getClass(code)!).teams;
+  g.closeRound(g.getClass(code)!); g.undo(g.getClass(code)!);
+  const b = { pokoj: "1700", jedzenie: "800", dojazd: "190", fun: "200", odklada: "1000" };
+  const za = g.saveWork(a.key, 1, { ...a.entries[1], budzet: b }) as Record<string, Record<string, string>>;
+  assert.equal(za.budzet.odklada, "500");
+  g.saveWork(e.key, 1, { budzet: { ...b, fun: "" } });
+  const ze = g.saveWork(e.key, 1, { budzet: b }) as Record<string, Record<string, string>>;
+  assert.equal(ze.budzet.odklada, "1000");
+  assert.equal((g.saveWork(a.key, 1, { ...a.entries[1], budzet: b }) as typeof za).budzet.odklada, "500");
+});
+
+test("pomyłki z dwóch urządzeń się sumują, a przy dwóch odpowiedziach druga próba nic nie daje", () => {
+  const { code } = pokazowa("p2");
+  const t = g.viewClass(g.getClass(code)!).teams[0];
+  const baza = structuredClone(t.entries[2]) as Record<string, Record<string, string>>;
+  const x = structuredClone(baza), y = structuredClone(baza);
+  x.pulapki.bledy = "k1"; y.pulapki.bledy = "k2";
+  g.saveWork(t.key, 2, x, baza);
+  assert.equal((g.saveWork(t.key, 2, y, baza) as typeof x).pulapki.bledy.split(",").sort().join(), "k1,k2");
+  const l = GRY.pieniadze.lekcje[1], pelne = lessonPoints(l, baza);
+  assert.equal(pelne - lessonPoints(l, { ...baza, pulapki: { ...baza.pulapki, bledy: "k1,k2,k3" } }), 2);
+});
+
+test("raty schodzą z konta co miesiąc, a oszust nie zabierze więcej, niż jest", () => {
+  const b = { budzet: { pokoj: "1700", jedzenie: "800", dojazd: "190", fun: "1200", odklada: "0" } };
+  const w = s.pieniadze({ 1: b, 2: { wkonto: { w: "premia" }, wtelefon: { w: "kod" } }, 3: { wlaptop: { w: "raty" } } } as never, "ABCDEF", 6);
+  assert.equal(w[1].konto, 0);
+  assert.deepEqual(w.slice(2).map((x) => x.dlug), [2145, 1950, 1755, 1560]);
 });

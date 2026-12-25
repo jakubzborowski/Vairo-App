@@ -9,9 +9,9 @@ import { PRACA } from "./gry/praca.ts";
 export type GraId = "firma" | "pieniadze" | "praca";
 export type Gra = { id: GraId; name: string; ile: string; opis: string; dla: string; prefix: string; lekcje: Lesson[]; punkty: [string, number][] };
 export const GRY: Record<GraId, Gra> = {
-  firma: { id: "firma", name: "Nasza firma", ile: "12 lekcji", opis: "Zespoły szukają problemu, rozmawiają z ludźmi i przez sześć miesięcy prowadzą firmę.", dla: "przedsiębiorstwo, projekt, rynek", prefix: "", lekcje: LEKCJE, punkty: [["Dowody", 40], ["Rynek", 40], ["Finał", 20]] },
-  pieniadze: { id: "pieniadze", name: "Moje pieniądze", ile: "6 lekcji", opis: "Maja dostaje pierwszą pensję. Zespoły decydują o budżecie, koncie, pożyczce, podatkach i oszczędnościach.", dla: "finanse osobiste", prefix: "p", lekcje: PIENIADZE, punkty: [["Zadania", 70], ["Decyzje", 30]] },
-  praca: { id: "praca", name: "Moja praca", ile: "4 lekcje", opis: "Kuba kończy szkołę. Zespoły pomagają mu wybrać drogę, napisać CV, przejść rozmowę i podpisać umowę.", dla: "rynek pracy", prefix: "r", lekcje: PRACA, punkty: [["Zadania", 70], ["Decyzje", 30]] },
+  firma: { id: "firma", name: "Nasza firma", ile: "12 lekcji", opis: "Zespoły szukają problemu, rozmawiają z ludźmi i przez sześć miesięcy prowadzą firmę.", dla: "Własna firma od pomysłu do prezentacji. Głównie dział VI podstawy.", prefix: "", lekcje: LEKCJE, punkty: [["Dowody", 40], ["Rynek", 40], ["Finał", 20]] },
+  pieniadze: { id: "pieniadze", name: "Moje pieniądze", ile: "6 lekcji", opis: "Maja dostaje pierwszą pensję. Zespoły decydują o budżecie, koncie, pożyczce, podatkach i oszczędnościach.", dla: "Pierwsza pensja, pożyczka, podatki, oszczędności. Dział IV podstawy.", prefix: "p", lekcje: PIENIADZE, punkty: [["Zadania", 70], ["Decyzje", 30]] },
+  praca: { id: "praca", name: "Moja praca", ile: "4 lekcje", opis: "Kuba kończy szkołę. Zespoły pomagają mu wybrać drogę, napisać CV, przejść rozmowę i podpisać umowę.", dla: "Cel, CV, rozmowa i umowa. Dział V podstawy.", prefix: "r", lekcje: PRACA, punkty: [["Zadania", 70], ["Decyzje", 30]] },
 };
 export const isGra = (v: unknown): v is GraId => typeof v === "string" && Object.hasOwn(GRY, v);
 export const WSZYSTKIE: Lesson[] = Object.values(GRY).flatMap((g) => g.lekcje);

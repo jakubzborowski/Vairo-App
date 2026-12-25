@@ -56,7 +56,7 @@ export default async function Tablica({ params, searchParams }: { params: Promis
           )}
           {c.gra !== "firma" && c.phase === "wynik" && c.showRank && c.teams.length > 0 && (
             <section className="sheet p-6"><h2 className="text-3xl">Decyzje w tej rundzie</h2>
-              <ul className="num mt-3 grid gap-x-12 gap-y-1 text-xl md:grid-cols-2">{c.teams.map((t) => { const w = t.skutki.at(-1); return w && <li key={t.id} className="flex justify-between gap-4 border-b border-line py-1.5"><span className="min-w-0 break-words font-bold">{t.name}</span><span className="shrink-0">{w.pkt} z {w.max} pkt{c.gra === "pieniadze" && <>, konto <span className={`font-bold ${w.konto < 0 ? "text-bad" : ""}`}>{zl(w.konto)}</span></>}</span></li>; })}</ul></section>
+              <ul className="num mt-3 grid gap-x-12 gap-y-1 text-xl md:grid-cols-2">{c.teams.map((t) => { const w = t.skutki.at(-1); return w && <li key={t.id} className="flex justify-between gap-4 border-b border-line py-1.5"><span className="min-w-0 break-words font-bold">{t.name}</span><span className="shrink-0">{w.pkt} z {w.max} pkt</span></li>; })}</ul></section>
           )}
           {month.length > 0 && c.showRank && (
             <section className="sheet p-6"><h2 className="text-3xl">Miesiąc {c.round - 4}</h2>

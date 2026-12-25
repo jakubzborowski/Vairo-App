@@ -6,7 +6,7 @@ import type { Result } from "@/app/akcje";
 export type Status = { kind: "idle" | "dirty" | "saving" | "saved" | "error"; message?: string };
 
 /** Zapis sam z siebie: sekundę po ostatniej zmianie, zawsze w kolejności. */
-export function useAutosave<T>(send: (value: T, base: unknown) => Promise<Result>, start: unknown, onMerged: (data: Record<string, unknown>) => void) {
+export function useAutosave<T>(send: (value: T, base: unknown) => Promise<Result>, start: unknown, onMerged: (data: Record<string, unknown>) => void, opoznienie = 1000) {
   // Ostatni stan, który znały i to urządzenie, i serwer. Serwer łączy zmiany względem niego.
   const base = useRef(start);
   const merged = useRef(onMerged);
@@ -50,13 +50,15 @@ export function useAutosave<T>(send: (value: T, base: unknown) => Promise<Result
     pending.current = { value };
     setStatus({ kind: "dirty" });
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void flush(), 1000);
-  }, [flush]);
+    timer.current = setTimeout(() => void flush(), opoznienie);
+  }, [flush, opoznienie]);
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { if (pending.current || busy.current) e.preventDefault(); };
+    const schowana = () => { if (document.visibilityState === "hidden" && pending.current) void flushRef.current(); };
+    document.addEventListener("visibilitychange", schowana);
     window.addEventListener("beforeunload", warn);
-    return () => { window.removeEventListener("beforeunload", warn); if (pending.current) void flushRef.current(); };
+    return () => { window.removeEventListener("beforeunload", warn); document.removeEventListener("visibilitychange", schowana); if (pending.current) void flushRef.current(); };
   }, []);
   return { status, save, flush };
 }

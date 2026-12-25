@@ -3,10 +3,11 @@ import { db, tx } from "./db.ts";
 import { demoDay, isGra, lekcjaGry, ostatnia, rynek, type GraId } from "./gry.ts";
 import { pieniadze, praca, type Wynik } from "./gry/skutki.ts";
 import { decyzja } from "./gry/typy.ts";
+import type { FieldBlock } from "./lekcje.ts";
 import { BIZ, isBiz, MARKET_ROUNDS, START, marketPoints, normalizeDecision, replay, type BizId, type Decision, type MonthResult } from "./market.ts";
 import { scal } from "./scal.ts";
 import { ZAWODY, isSzkola, type Szkola } from "./szkoly.ts";
-import { lessonPoints, lessonProgress, sanitize, text, type Values } from "./punkty.ts";
+import { BLEDY, bledy, itemDone, lessonPoints, lessonProgress, sanitize, text, type Item, type Values } from "./punkty.ts";
 
 export type Phase = "lobby" | "praca" | "wynik";
 export type ClassRow = {
@@ -137,7 +138,16 @@ export function undo(row: ClassRow) {
   if (row.phase === "lobby") throw new GameError("Nie ma czego cofnąć.");
   tx(() => {
     if (row.phase === "wynik") {
-      db().prepare("update classes set phase = 'praca', phase_at = ? where id = ?").run(now(), row.id);
+      // Minutnik wraca do miejsca, w którym runda się skończyła, a nie do początku lekcji.
+      const r = db().prepare("select started_at, closed_at from rounds where class_id = ? and round = ?").get(row.id, row.round) as { started_at: number; closed_at: number | null } | undefined;
+      const trwala = r?.closed_at ? Math.max(0, r.closed_at - r.started_at) : 0;
+      db().prepare("update classes set phase = 'praca', phase_at = ? where id = ?").run(now() - trwala, row.id);
+      const lekcja = lekcjaGry(graOf(row), row.round);
+      if (lekcja?.kroki) for (const e of db().prepare("select e.team_id as id, e.data from entries e join teams t on t.id = e.team_id where t.class_id = ? and e.round = ?").all(row.id, row.round) as { id: number; data: string }[]) {
+        const dane = JSON.parse(e.data) as Values;
+        const gotowe = lekcja.blocks!.filter((b) => b.kind === "single" && decyzja(b.rodzaj) && itemDone(b, (dane[b.key] ?? {}) as Item)).map((b) => b.key);
+        db().prepare("update entries set data = ? where team_id = ? and round = ?").run(JSON.stringify({ ...dane, [ZAMEK]: gotowe.join(",") }), e.id, row.round);
+      }
       db().prepare("update rounds set closed_at = null where class_id = ? and round = ?").run(row.id, row.round);
     } else {
       const prev = row.round - 1;
@@ -272,6 +282,18 @@ export function canEdit(row: { round: number; phase: Phase; gra?: string }, roun
   return row.round === round && row.phase === "praca";
 }
 
+/**
+ * Których decyzji nie da się już zmienić. Po zamknięciu rundy wszystkich, bo skutek
+ * widać. Gdy nauczyciel otworzy rundę ponownie, tylko tych, które były wtedy gotowe.
+ */
+const ZAMEK = "_zamek";
+export function zamknieteDecyzje(row: ClassRow, round: number, stored?: Values): string[] {
+  const kroki = (lekcjaGry(graOf(row), round)?.blocks ?? []).filter((b): b is FieldBlock => b.kind === "single" && decyzja(b.rodzaj));
+  if (row.round === round && row.phase === "praca") return text(stored?.[ZAMEK]).split(",").filter(Boolean);
+  const gotowe = wOstatniejChwili(row, round) ? kroki.filter((b) => itemDone(b, (stored?.[b.key] ?? {}) as Item)) : kroki;
+  return gotowe.map((b) => b.key);
+}
+
 export function saveWork(key: string, round: number, raw: unknown, base?: unknown): Values {
   const found = getTeam(key);
   if (!found) throw new GameError("Nie ma takiego zespołu.");
@@ -282,10 +304,16 @@ export function saveWork(key: string, round: number, raw: unknown, base?: unknow
   let next = sanitize(lesson, raw);
   const stored = readEntries(team.id)[round];
   if (base !== undefined && stored) next = sanitize(lesson, scal(sanitize(lesson, base), next, stored));
-  // Skutki decyzji są już na ekranie, więc przy poprawce zmieniają się tylko zadania.
-  if (lesson.kroki && !(row.round === round && (row.phase === "praca" || wOstatniejChwili(row, round))))
-    for (const b of lesson.blocks) if (b.kind === "single" && decyzja(b.rodzaj)) next[b.key] = stored?.[b.key] ?? {};
-  put(team.id, row.id, round, next);
+  if (lesson.kroki) {
+    const zamkniete = zamknieteDecyzje(row, round, stored);
+    for (const b of lesson.blocks) if (b.kind === "single") {
+      const dawne = stored?.[b.key] as Item | undefined;
+      if (decyzja(b.rodzaj)) {
+        if (zamkniete.includes(b.key)) next[b.key] = dawne ?? {};
+      } else if (b.rodzaj === "karty" && dawne) next[b.key] = { ...(next[b.key] as Item), [BLEDY]: [...new Set([...bledy(next[b.key] as Item), ...bledy(dawne)])].join(",") };
+    }
+  }
+  put(team.id, row.id, round, stored?.[ZAMEK] ? { ...next, [ZAMEK]: stored[ZAMEK] } : next);
   if (row.phase === "wynik") bump(row.id, true);
   return next;
 }

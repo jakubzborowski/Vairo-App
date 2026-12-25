@@ -13,7 +13,11 @@ export function KrokiGry(p: RundaProps) {
   return <Kroki steps={(p.lesson.kroki ?? []).map((k) => { const { b, it, put } = jeden(p, k.key); return { title: k.tab, done: itemDone(b, it), el: <KrokGry key={k.key} k={k} p={p} it={it} put={put} /> }; })} />;
 }
 
-function KrokGry({ k, p, it, put }: { k: Krok; p: RundaProps; it: Item; put: (c: Item) => void }) {
+/** Kto widział skutki, nie zmienia już decyzji. Zadania można poprawiać. */
+const ZAMKNIETA = "Skutek tej decyzji już widać, więc nie da się jej zmienić. Możecie poprawić zadania.";
+function KrokGry({ k, p: rodzic, it, put }: { k: Krok; p: RundaProps; it: Item; put: (c: Item) => void }) {
+  const zamknieta = !rodzic.disabled && (rodzic.extra.zamkniete ?? []).includes(k.key);
+  const p = zamknieta ? { ...rodzic, disabled: true } : rodzic;
   if (k.kind === "karty") {
     const zle = bledy(it);
     return (
@@ -23,7 +27,7 @@ function KrokGry({ k, p, it, put }: { k: Krok; p: RundaProps; it: Item; put: (c:
           v.split(",").forEach((x, i) => { const key = `k${i + 1}`; if (x !== text(it[key])) { next[key] = x; if (x && x !== k.z.karty[i].good && text(it[key]) !== k.z.karty[i].good) all.add(key); } });
           put({ ...next, [BLEDY]: [...all].join(",") });
         }} />
-        {!p.disabled && <p className="max-w-3xl text-soft">Najpierw ustalcie odpowiedź razem, potem kliknijcie. Trafienie za pierwszym razem daje cały punkt, później pół.</p>}
+        {!p.disabled && <p className="max-w-3xl text-soft">Najpierw ustalcie odpowiedź razem, potem kliknijcie. {k.z.karty.every((c) => (c.opcje ?? k.z.opcje).length <= 2) ? "Tu są tylko dwie odpowiedzi, więc liczy się pierwsza." : "Trafienie za pierwszym razem daje cały punkt, później pół."}</p>}
       </div>
     );
   }
@@ -34,7 +38,7 @@ function KrokGry({ k, p, it, put }: { k: Krok; p: RundaProps; it: Item; put: (c:
       <ol className="flex flex-col gap-5">{k.pola.map((f) => <li key={f.key}><Dzialanie f={f} value={text(it[f.key])} disabled={p.disabled} onChange={(v) => put({ [f.key]: v })} /></li>)}</ol>
     </section>
   );
-  if (k.kind === "podzial") return <Podzial k={k} p={p} it={it} put={put} />;
+  if (k.kind === "podzial") return <>{zamknieta && <p className="mb-4 max-w-3xl font-bold">{ZAMKNIETA}</p>}<Podzial k={k} p={p} it={it} put={put} /></>;
   const v = text(it.w).split(",").filter(Boolean);
   const klik = (id: string) => {
     if (!k.wiele) return put({ w: id });
@@ -45,6 +49,7 @@ function KrokGry({ k, p, it, put }: { k: Krok; p: RundaProps; it: Item; put: (c:
     <fieldset disabled={p.disabled} className="flex max-w-3xl flex-col gap-4">
       <legend className="head text-2xl font-bold">{k.title}</legend>
       <p className="mt-2 max-w-[64ch] text-lg">{k.sytuacja}</p>
+      {zamknieta && <p className="font-bold">{ZAMKNIETA}</p>}
       {k.opcje.map((o) => { const on = v.includes(o.id); return (
         <label key={o.id} className={`flex cursor-pointer items-start gap-3 rounded-[10px] border-2 p-4 ${FOCUS} ${on ? "border-ink bg-tint" : "border-line bg-white hover:border-ink"}`}>
           <input type={k.wiele ? "checkbox" : "radio"} name={k.key} checked={on} onChange={() => klik(o.id)} className="mt-1 size-5 shrink-0 accent-[var(--ink)]" />
@@ -55,6 +60,8 @@ function KrokGry({ k, p, it, put }: { k: Krok; p: RundaProps; it: Item; put: (c:
   );
 }
 
+/** „3 887,50”, „3887.5” i „3.887” (kropka tysięcy) to zwykłe zapisy. Minus zostaje, bo zmienia wynik. */
+const naLiczbe = (v: string) => { const s = v.replace(/[^0-9.,-]/g, ""); return /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, "") : s.replace(",", "."); };
 type LiczPole = Extract<Krok, { kind: "licz" }>["pola"][number];
 function Dzialanie({ f, value, onChange, disabled }: { f: LiczPole; value: string; onChange: (v: string) => void; disabled: boolean }) {
   const id = useId();
@@ -65,7 +72,7 @@ function Dzialanie({ f, value, onChange, disabled }: { f: LiczPole; value: strin
   return (
     <div className="sheet p-5">
       <label htmlFor={id} className="font-bold">{f.q}</label>
-      <div className="mt-2 flex flex-wrap items-center gap-3"><input id={id} value={value.replace(".", ",")} disabled={disabled} inputMode="decimal" autoComplete="off" maxLength={12} aria-describedby={`${id}s`} onFocus={() => setWyszli(false)} onBlur={() => setWyszli(true)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} onChange={(e) => onChange(e.target.value.replace(/\s/g, "").replace(",", ".").replace(/[^0-9.]/g, ""))} className="field num !w-40 text-xl font-bold" /><span>{f.jedn}</span>
+      <div className="mt-2 flex flex-wrap items-center gap-3"><input id={id} value={value.replace(".", ",")} disabled={disabled} inputMode="decimal" autoComplete="off" maxLength={12} aria-describedby={`${id}s`} onFocus={() => setWyszli(false)} onBlur={() => setWyszli(true)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} onChange={(e) => onChange(naLiczbe(e.target.value))} className="field num !w-40 text-xl font-bold" /><span>{f.jedn}</span>
         {!ok && !disabled && <button type="button" className="link" aria-expanded={pytanie} onClick={() => setPytanie(!pytanie)}>{pytanie ? "Schowaj podpowiedź" : "Podpowiedź"}</button>}</div>
       {pytanie && !ok && <p className="num mt-3 border-l-4 border-vairo pl-3">{f.pomoc}</p>}
       <p id={`${id}s`} role="status" className="mt-3">{ok ? <span className="block border-l-4 border-good pl-3"><strong>Zgadza się. </strong>{f.ok}</span> : zle && <strong>Jeszcze nie. Sprawdźcie działanie jeszcze raz.</strong>}</p>
@@ -86,7 +93,7 @@ function Podzial({ k, p, it, put }: { k: Extract<Krok, { kind: "podzial" }>; p: 
           <div><label htmlFor={`${id}${f.key}`} className="font-bold">{f.label}</label><p id={`${id}${f.key}h`} className="text-soft">{f.opis}</p></div>
           <div className="flex items-center gap-2">
             <button type="button" className="btn size-11 !p-0 text-xl" aria-label={`${f.label}: mniej o ${k.skok} zł`} disabled={p.disabled || v === 0} onClick={() => set(f.key, v - k.skok)}>−</button>
-            <input id={`${id}${f.key}`} aria-describedby={`${id}${f.key}h`} inputMode="numeric" autoComplete="off" maxLength={6} placeholder="0" disabled={p.disabled} value={text(it[f.key])} onChange={(e) => { const x = e.target.value.replace(/\D/g, ""); put({ [f.key]: x === "" ? "" : String(Math.min(k.suma, Number(x))) }); }} className="field num !w-28 text-right text-lg font-bold" />
+            <input id={`${id}${f.key}`} aria-describedby={`${id}${f.key}h`} inputMode="numeric" autoComplete="off" maxLength={6} placeholder="0" disabled={p.disabled} value={text(it[f.key])} onChange={(e) => { const x = e.target.value.replace(/[.,]\d{0,2}$/, "").replace(/\D/g, ""); put({ [f.key]: x === "" ? "" : String(Math.min(k.suma, Number(x))) }); }} className="field num !w-28 text-right text-lg font-bold" />
             <button type="button" className="btn size-11 !p-0 text-xl" aria-label={`${f.label}: więcej o ${k.skok} zł`} disabled={p.disabled} onClick={() => set(f.key, v + k.skok)}>+</button>
           </div>
           <div className="h-2 rounded bg-paper sm:col-span-2" aria-hidden="true"><div className="h-2 rounded bg-ink" style={{ width: `${Math.min(100, (100 * v) / k.suma)}%` }} /></div>

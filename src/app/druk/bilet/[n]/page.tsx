@@ -13,7 +13,7 @@ export default async function BiletDruk({ params }: { params: Promise<{ n: strin
   if (!l) notFound();
   const ile = !l.gra && l.n === 12 ? 2 : 3;
   return (
-    <main id="tresc" className="wydruk">
+    <main id="tresc" className="wydruk"><h1 className="sr-only">Bilet wyjścia: {l.title}</h1>
       <nav className="no-print mb-8 flex flex-wrap items-center justify-between gap-4"><Link href={`/program?gra=${l.gra ?? "firma"}`} className="link">Wszystkie lekcje</Link><Drukuj /></nav>
       <p className="no-print mb-6">{!l.gra && l.n === 12 ? "Samoocena na koniec projektu. Nie zamieniaj jej na stopień." : `Na stronie są ${ile} kartki. Rozetnij je wzdłuż linii. Każda osoba odpowiada sama, przez 5 minut.`}</p>
       {Array.from({ length: ile }, (_, i) => (

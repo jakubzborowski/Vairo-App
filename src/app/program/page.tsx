@@ -14,7 +14,7 @@ export default async function Program({ searchParams }: { searchParams: Promise<
       <p className="mt-6 max-w-[62ch] text-lg">{gra.opis} Każda lekcja trwa 45 minut i ma gotowy scenariusz, kartę pracy i stronę do powtórki. Odnosimy ją do punktów podstawy programowej przedmiotu biznes i zarządzanie.</p>
       {gra.id === "firma" ? <><p className="mt-3">Podstawa programowa wymienia wśród zalecanych metod m.in. pracę zespołową, symulacje biznesowe i elementy grywalizacji (Dz.U. 2024 poz. 1019, s. 235; dla szkoły branżowej I stopnia Dz.U. 2026 poz. 1012, s. 87).</p>
       <p className="mt-3"><Link className="link" href="/druk/ocenianie">Jak ocenić projekt: kryteria, zdania dla uczniów, kartka dla rodziców</Link></p></>
-        : <p className="mt-3 max-w-[62ch]">Bohater jest zmyślony. Uczniowie nie wpisują do gry niczego o swoich pieniądzach, rodzinie ani planach: to zostaje na ich kartkach. Kwoty i przepisy są z grudnia 2026 i dotyczą roku 2027.</p>}
+        : <><p className="mt-3"><Link className="link" href="/druk/ocenianie">Jak ocenić pracę uczniów</Link></p><p className="mt-3 max-w-[62ch]">Bohater jest zmyślony. Uczniowie nie wpisują do gry niczego o swoich pieniądzach, rodzinie ani planach: to zostaje na ich kartkach. Kwoty i przepisy są z grudnia 2026 i dotyczą roku 2027.</p></>}
       {parts.map((part) => (
         <section key={part} className="mt-10">
           <h2 className="text-3xl">{parts.length > 1 ? part : "Lekcje"}</h2>

@@ -13,7 +13,7 @@ export function Skutki({ gra, w }: { gra: GraId; w: Wynik }) {
       <ul className="sheet divide-y divide-line">{w.zdarzenia.map((z, i) => (
         <li key={i} className="flex items-start justify-between gap-5 p-4 sm:px-5"><span className="min-w-0"><span className="block text-lg font-bold">{z.t}</span><span className="block max-w-[64ch]">{z.text}</span></span><Kwota v={z.zl} /></li>
       ))}</ul>
-      <p className="flex flex-wrap gap-x-8 gap-y-1 text-lg">{gra === "pieniadze" && <span>Na koncie Mai: <strong className={`num ${w.konto < 0 ? "text-bad" : ""}`}>{zl(w.konto)}</strong>{w.konto < 0 && " (pożyczone od rodziny)"}</span>}{w.max > 0 && <span>Punkty za decyzje: <strong className="num">{w.pkt} z {w.max}</strong></span>}</p>
+      <p className="flex flex-wrap gap-x-8 gap-y-1 text-lg">{gra === "pieniadze" && <span>Na koncie Mai: <strong className={`num ${w.konto < 0 ? "text-bad" : ""}`}>{zl(w.konto)}</strong>{w.konto < 0 && " (do spłacenia)"}</span>}{!!w.dlug && <span>Do spłaty za laptop: <strong className="num">{zl(w.dlug)}</strong></span>}{w.max > 0 && <span>Punkty za decyzje: <strong className="num">{w.pkt} z {w.max}</strong></span>}</p>
       {w.inne.length > 0 && <details className="sheet p-5"><summary className="cursor-pointer font-bold">A gdyby stało się inaczej?</summary><ul className="mt-3 flex flex-col gap-3">{w.inne.map((z, i) => <li key={i} className="flex items-start justify-between gap-5 border-t border-line pt-3"><span className="min-w-0"><strong>{z.t}.</strong> {z.text}</span><Kwota v={z.zl} /></li>)}</ul></details>}
     </section>
   );

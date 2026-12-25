@@ -18,7 +18,7 @@ Branżowa II stopnia nie ma tego przedmiotu.
 - `podstawa` w lekcji = punkt naprawdę ćwiczony; `czesciowo` = tylko poruszony. Nie mieszać.
 - Branżowa nie widzi kodów R (`kody()` w `src/lib/szkoly.ts`).
 - Przy zawodzie piszemy „może wspierać”. Wspólnego bloku PDG już nie ma, więc nie piszemy „zgodne z PDG”.
-- Nie piszemy „realizuje całą podstawę”: poza grą jest większość działów I, IV i V.
+- Nie piszemy „realizuje całą podstawę”: poza grami jest większość działów I i III, a część punktów jest tylko poruszona.
 
 ## Mapa lekcji
 „Ćwiczy” oznacza, że uczeń naprawdę robi to, co mówi czasownik w wymaganiu. To ocena
@@ -38,6 +38,19 @@ dydaktyczna, nie wykładnia prawa. Część wymagań zalicza się tylko z kartą
 | 10. Ostatni miesiąc | P VI.9 | P VI.1, P VI.8, R V.22 |
 | 11. Przygotujcie prezentację | P VI.10 | P II.6, R V.24, P I.4 |
 | 12. Demo Day | P VI.10 | R V.25, R V.24, R I.14 |
+| Moje pieniądze 1. Pierwsza wypłata | P IV.6 | P IV.1, P IV.2, P IV.4 |
+| Moje pieniądze 2. Bank i oszuści | P IV.11 | P IV.3, P IV.10, P IV.17 |
+| Moje pieniądze 3. Pożyczka | P IV.15 | P IV.4, P IV.10, P IV.17 |
+| Moje pieniądze 4. Podatki | P IV.5 | P IV.7, P IV.13 |
+| Moje pieniądze 5. Oszczędzać czy inwestować? | P IV.8, P IV.9, P IV.12 | P IV.10, P IV.14, P IV.16 |
+| Moje pieniądze 6. Na wszelki wypadek | – | P IV.4, P IV.13, P IV.15 |
+| Moja praca 1. Dokąd idę? | P V.2 | P V.1, P V.3, P V.4, P V.5 |
+| Moja praca 2. Ogłoszenie i CV | – | P V.5, P V.6 |
+| Moja praca 3. Rozmowa o pracę | P V.7, P V.8 | P V.9 |
+| Moja praca 4. Umowa i prawa | P V.9, P V.10, P V.11 | – |
+
+Działy IV i V: dotknięte wszystkie 28 punktów, ćwiczone wprost 13. Teksty w obu aktach są identyczne.
+P IV.4, P IV.13, P V.4 i P V.6 obniżono do „częściowo” po przeglądzie: pełne są dopiero z kartą, CV napisanym w domu albo dodatkową lekcją.
 
 ## Gdzie to jest w Dzienniku Ustaw
 | Punkt | LO i technikum, strona | Branżowa, strona |
@@ -54,6 +67,33 @@ dydaktyczna, nie wykładnia prawa. Część wymagań zalicza się tylko z kartą
 | P III.4 | 217 | 82 |
 | P III.8 | 218 | 82 |
 | P IV.6 | 218 | 83 |
+| P IV.1 | 218 | 82 |
+| P IV.2 | 218 | 82 |
+| P IV.3 | 218 | 82 |
+| P IV.4 | 218 | 82 |
+| P IV.5 | 218 | 82 |
+| P IV.7 | 218 | 83 |
+| P IV.8 | 218 | 83 |
+| P IV.9 | 219 | 83 |
+| P IV.10 | 219 | 83 |
+| P IV.11 | 219 | 83 |
+| P IV.12 | 219 | 83 |
+| P IV.13 | 219 | 83 |
+| P IV.14 | 219 | 83 |
+| P IV.15 | 219 | 83 |
+| P IV.16 | 219 | 83 |
+| P IV.17 | 219 | 83 |
+| P V.1 | 219 | 84 |
+| P V.2 | 220 | 84 |
+| P V.3 | 220 | 84 |
+| P V.4 | 220 | 84 |
+| P V.5 | 220 | 84 |
+| P V.6 | 220 | 84 |
+| P V.7 | 220 | 84 |
+| P V.8 | 220 | 84 |
+| P V.9 | 220 | 84 |
+| P V.10 | 220 | 84 |
+| P V.11 | 220 | 84 |
 | P VI.1 | 220 | 84 |
 | P VI.3 | 220 | 84 |
 | P VI.4 | 220 | 84 |

@@ -7,7 +7,7 @@ import { text, type Item, type Values } from "../punkty.ts";
  * widać przed decyzją, a nie za szczęście w losowaniu.
  */
 export type Zdarzenie = { t: string; text: string; zl?: number };
-export type Wynik = { round: number; pkt: number; max: number; zdarzenia: Zdarzenie[]; inne: Zdarzenie[]; konto: number };
+export type Wynik = { round: number; pkt: number; max: number; zdarzenia: Zdarzenie[]; inne: Zdarzenie[]; konto: number; dlug?: number };
 type Opcja = { t: string; text: string; zl?: number; pkt: number };
 
 /** Ta sama klasa ma zawsze ten sam los, więc można porównywać decyzje. */
@@ -22,6 +22,7 @@ const kwota = (e: Values | undefined, k: string, f: string) => { const n = Numbe
 const suma = (e: Values | undefined, k: string, pola: string[]) => pola.reduce((s, f) => s + kwota(e, k, f), 0);
 
 export const START_MAI = 1000;
+const PROSTY = 200, RATA = 195;
 const BUDZET = ["pokoj", "jedzenie", "dojazd", "fun", "odklada"], PORTFEL = ["konto", "lokata", "obligacje", "akcje"];
 const POTRZEBY: [string, number, string][] = [["pokoj", 1700, "pokój"], ["jedzenie", 800, "jedzenie"], ["dojazd", 190, "dojazdy i telefon"]];
 export const ROK_AKCJI = [{ z: -30, t: "Akcje spadły o 30%" }, { z: 5, t: "Akcje wzrosły o 5%" }, { z: 40, t: "Akcje wzrosły o 40%" }];
@@ -41,17 +42,17 @@ const KONTA: Record<string, Opcja> = {
   gotowka: { t: "Bez konta", pkt: 0, zl: -60, text: "Każdy przelew za pokój i telefon robi w okienku i płaci za to. Gotówki w pokoju nie chroni BFG." },
 };
 const TELEFON: Record<string, Opcja> = {
-  kod: { t: "Zatwierdza okno", pkt: 0, zl: -800, text: "W oknie było napisane: „Przelew 800 zł”. Maja nie przeczytała. Bank może odmówić zwrotu, bo sama to zatwierdziła." },
-  pyta: { t: "Prosi o numer pracownika", pkt: 1, zl: -800, text: "Oszust podał numer bez wahania. Maja uwierzyła i zatwierdziła przelew 800 zł. Dobry odruch, ale tej odpowiedzi nie dało się sprawdzić." },
+  kod: { t: "Zatwierdza okno", pkt: 0, zl: -800, text: "To był przelew do oszusta. Bank może odmówić zwrotu, bo Maja sama go zatwierdziła." },
+  pyta: { t: "Prosi o numer pracownika", pkt: 1, zl: -800, text: "Oszust podał numer bez wahania. Maja uwierzyła i zatwierdziła przelew. Dobry odruch, ale tej odpowiedzi nie dało się sprawdzić." },
   rozlacza: { t: "Rozłącza się i sama dzwoni do banku", pkt: 3, zl: 0, text: "Bank potwierdza: nikt nie dzwonił. Nazwę na ekranie można podrobić. Maja niczego nie straciła." },
 };
 const LAPTOP: Record<string, Opcja> = {
-  raty: { t: "Nowy laptop na raty", pkt: 4, zl: -2340, text: "Rata 195 zł mieści się w budżecie, choć całość jest droga. Gra odejmuje od razu wszystkie 12 rat." },
-  chwilowka: { t: "Pożyczka na 30 dni", pkt: 0, zl: -2470, text: "Po miesiącu brakuje 1030 zł. Maja bierze drugą pożyczkę na spłatę pierwszej i płaci za nią 240 zł. Tak zaczyna się spirala." },
+  raty: { t: "Nowy laptop na raty", pkt: 4, zl: -2340, text: "Rata 195 zł schodzi z konta co miesiąc przez rok. Razem 2340 zł za laptop wart 2000 zł." },
+  chwilowka: { t: "Pożyczka na 30 dni", pkt: 1, zl: -2340, text: "Po miesiącu brakuje 1030 zł. Maja bierze drugą pożyczkę na spłatę pierwszej, za kolejne 110 zł. Kosztuje to tyle co raty, tylko trzeba oddać w dwa miesiące, a nie w rok. Tak zaczyna się spirala." },
   uzywany: { t: "Używany laptop", pkt: 5, zl: -1000, text: "Jest wolniejszy, ale do kursu wystarcza. Nie ma rat ani umowy z bankiem." },
 };
 const STOL: Record<string, Opcja> = {
-  bierze: { t: "Bierze 400 zł do ręki", pkt: 0, zl: 1200, text: "Trzy miesiące po 400 zł. Dziś same plusy. Ta część pensji nie istnieje jednak w żadnym dokumencie. Zobaczycie w lekcji 6, co to zmienia." },
+  bierze: { t: "Bierze 400 zł do ręki", pkt: 0, zl: 800, text: "Dwa razy przyszło 400 zł. Za trzecim razem szef mówi, że niczego nie obiecywał, a Maja nie ma tego na piśmie. Punkty odejmujemy za ryzyko i łamanie prawa, a nie za kwotę." },
   podwyzka: { t: "Prosi o podwyżkę w umowie", pkt: 5, zl: 471, text: "200 zł brutto to około 157 zł na rękę. Przez trzy miesiące: 471 zł. Mniej niż pod stołem, za to na papierze." },
   nie: { t: "Odmawia", pkt: 3, zl: 0, text: "Nic nie traci i nic nie zyskuje. Szef nie proponuje drugi raz." },
 };
@@ -60,10 +61,10 @@ export function pieniadze(entries: Record<number, Values>, code: string, doRundy
   const lista: Wynik[] = [];
   let konto = START_MAI;
   const b = entries[1], dobryBudzet = suma(b, "budzet", BUDZET) === 3890;
-  const co = dobryBudzet ? kwota(b, "budzet", "odklada") : 0;
+  const co = dobryBudzet ? kwota(b, "budzet", "odklada") : PROSTY;
   for (let n = 1; n <= Math.min(6, doRundy); n++) {
     const e = entries[n], w: Wynik = { round: n, pkt: 0, max: 0, zdarzenia: [], inne: [], konto: 0 };
-    w.zdarzenia.push(co > 0 ? { t: "Maja odkłada", text: "Tyle ustaliliście w budżecie.", zl: co } : { t: "Maja nic nie odkłada", text: dobryBudzet ? "Tak ustaliliście w budżecie. Czasem nie ma z czego, ale wtedy każda niespodzianka schodzi z konta." : "Budżet z lekcji 1 nie był gotowy, więc pieniądze rozeszły się same.", zl: 0 });
+    w.zdarzenia.push(co > 0 ? { t: "Maja odkłada", text: dobryBudzet ? "Tyle ustaliliście w budżecie." : "Nie ułożyliście budżetu, więc Maja działa według prostego planu siostry.", zl: co } : { t: "Maja nic nie odkłada", text: "Tak ustaliliście w budżecie. Czasem nie ma z czego, ale wtedy każda niespodzianka schodzi z konta.", zl: 0 });
     if (n === 1) {
       w.max = 5;
       let braki = 0;
@@ -81,9 +82,20 @@ export function pieniadze(entries: Record<number, Values>, code: string, doRundy
     }
     if (n === 2) {
       wybor(w, 2, wart(e, "wkonto"), KONTA, "Maja nie wybrała konta. Szef czeka na numer.");
-      wybor(w, 3, wart(e, "wtelefon"), TELEFON, "Maja nie odebrała telefonu.");
+      // Oszust nie zabierze więcej, niż jest na koncie.
+      const jest = Math.max(0, konto + w.zdarzenia.reduce((s, z) => s + (z.zl ?? 0), 0)), strata = -Math.min(800, jest);
+      wybor(w, 3, wart(e, "wtelefon"), Object.fromEntries(Object.entries(TELEFON).map(([k, o]) => [k, o.zl ? { ...o, zl: strata } : o])), "Maja nie odebrała telefonu.");
     }
-    if (n === 3) wybor(w, 5, wart(e, "wlaptop"), LAPTOP, "Maja zaczyna kurs bez laptopa i pożycza go po godzinach.");
+    if (n === 3) {
+      // Kto ma oszczędności, odda pożyczkę w terminie. To szczęśliwszy, ale nadal ryzykowny wariant.
+      const starczy = konto + co >= 1030;
+      const opcje = starczy ? { ...LAPTOP, chwilowka: { ...LAPTOP.chwilowka, zl: -2230, text: "Z pensji zostało 1200 zł, a brakujące 1030 zł Maja wzięła z oszczędności. Zdążyła, ale jedna niespodzianka więcej i potrzebna byłaby druga pożyczka." } } : LAPTOP;
+      wybor(w, 5, wart(e, "wlaptop"), opcje, "");
+      const v = wart(e, "wlaptop");
+      if (v === "raty") w.zdarzenia[1].zl = undefined;
+      if (!LAPTOP[v]) w.zdarzenia[1] = { t: "Bez decyzji", text: "Kurs się zaczyna, więc Maja wypożycza laptop. Do końca gry zapłaci za to 600 zł.", zl: -600 };
+    }
+    if (n >= 3 && wart(entries[3], "wlaptop") === "raty") { w.zdarzenia.push({ t: "Rata za laptop", text: `Rata ${n - 2} z 12.`, zl: -RATA }); w.dlug = RATA * (12 - (n - 2)); }
     if (n === 4) wybor(w, 5, wart(e, "wstol"), STOL, "Maja nie odpowiedziała szefowi. Zostaje po staremu.");
     if (n === 5) {
       w.max = 5;
@@ -95,9 +107,9 @@ export function pieniadze(entries: Record<number, Values>, code: string, doRundy
         if (bezpieczne >= 3000) w.pkt += 3;
         if ([k, l, o, a].filter((x) => x > 0).length >= 2) w.pkt += 1;
         if (k <= 4000) w.pkt += 1;
-        w.zdarzenia.push({ t: ROK_AKCJI[rok].t, text: `Lokata dała 3%, obligacje 4%. Razem ${zysk(ROK_AKCJI[rok].z) >= 0 ? "zysk" : "strata"} po roku, bez podatku.`, zl: zysk(ROK_AKCJI[rok].z) });
+        w.zdarzenia.push({ t: a ? ROK_AKCJI[rok].t : "Wasz podział po roku", text: `10 000 zł liczymy osobno, a na konto dopisujemy tylko zysk albo stratę. Lokata dała 3%, obligacje 4%. Razem ${zysk(ROK_AKCJI[rok].z) >= 0 ? "zysk" : "strata"} po roku, bez podatku.`, zl: zysk(ROK_AKCJI[rok].z) });
         w.zdarzenia.push({ t: "Potrzebne 3000 zł", text: bezpieczne >= 3000 ? "Pieniądze były w bezpiecznym miejscu, więc Maja wyjęła je bez względu na to, co stało się z akcjami." : `Poza akcjami było tylko ${zl(bezpieczne)}. Resztę trzeba wziąć ze sprzedaży akcji, po takiej cenie, jaka akurat jest.` });
-        ROK_AKCJI.forEach((r, i) => { if (i !== rok) w.inne.push({ t: r.t, text: "Ten sam podział w innym roku.", zl: zysk(r.z) }); });
+        if (a) ROK_AKCJI.forEach((r, i) => { if (i !== rok) w.inne.push({ t: r.t, text: "Ten sam podział w innym roku.", zl: zysk(r.z) }); });
       }
     }
     if (n === 6) {
@@ -113,8 +125,8 @@ export function pieniadze(entries: Record<number, Values>, code: string, doRundy
       w.zdarzenia.push(szkoda ? { t: "Maja zalewa sąsiadów", text: oc ? "Szkoda: 3000 zł. Zapłacił ubezpieczyciel." : "Szkoda: 3000 zł. Maja płaci sama.", zl: oc ? 0 : -3000 } : { t: "Spokojny miesiąc", text: oc ? "Nikt nie ucierpiał. Czy OC było niepotrzebne? Nie: tego nie dało się wiedzieć wcześniej." : "Nikt nie ucierpiał. Tym razem się udało, ale to szczęście, a nie plan." });
       w.inne.push(szkoda ? { t: "Bez szkody", text: "Skończyłoby się na cenie polis." } : { t: "Gdyby Maja zalała sąsiadów", text: oc ? "3000 zł zapłaciłby ubezpieczyciel." : "Zapłaciłaby sama.", zl: oc ? 0 : -3000 });
       const czarno = wart(entries[4], "wstol") === "bierze";
-      w.zdarzenia.push(czarno ? { t: "Dwa tygodnie choroby", text: "80% pensji liczy się tylko od kwoty z umowy. Za czas choroby szef nie dał też nic do ręki, a Maja nie ma jak tego udowodnić. Niższa będzie też jej emerytura.", zl: -590 } : { t: "Dwa tygodnie choroby", text: "Za ten czas Maja dostaje 80% pensji. 3890 ÷ 2 × 20% to 389 zł mniej.", zl: -389 });
-      if (tel) w.zdarzenia.push({ t: "Telefon działa", text: "Polisa na telefon kosztowała prawie połowę jego wartości i nie obejmowała kradzieży z kieszeni." });
+      w.zdarzenia.push(czarno ? { t: "Dwa tygodnie choroby", text: "80% pensji liczy się tylko od kwoty z umowy. Gdyby całe 400 zł było w umowie, Maja dostałaby więcej teraz i kiedyś w emeryturze.", zl: -389 } : { t: "Dwa tygodnie choroby", text: "Za ten czas Maja dostaje 80% pensji. 3890 ÷ 2 × 20% to 389 zł mniej.", zl: -389 });
+      if (tel) w.zdarzenia.push({ t: "Telefon działa", text: "Naprawa ekranu w lekcji 1 kosztowała 450 zł, a polisa 360 zł na rok. Opłaca się tylko wtedy, gdy telefon psuje się prawie co roku." });
     }
     konto += w.zdarzenia.reduce((s, z) => s + (z.zl ?? 0), 0);
     w.konto = konto;
@@ -124,9 +136,9 @@ export function pieniadze(entries: Record<number, Values>, code: string, doRundy
 }
 
 const DROGA: Record<string, Opcja> = {
-  praca: { t: "Od razu pełny etat", pkt: 3, text: "Kuba szybko ma pieniądze, ale nosi worki, a nie łączy przewody. Po pół roku o kursie mówi: „może w przyszłym roku”. Dla kogoś, kto musi od razu zarabiać, to rozsądna droga." },
+  praca: { t: "Po szkole od razu pełny etat", pkt: 5, text: "Kuba zarabia od pierwszego miesiąca i pomaga w domu. Na kurs brakuje mu na razie czasu, więc zostaje pomocnikiem. Może wrócić do niego za rok, gdy odłoży pieniądze." },
   laczy: { t: "Kurs i praca na kilka godzin", pkt: 7, text: "Pół roku bez nowych butów. W czerwcu Kuba ma kurs, praktykę i dwie osoby, które mogą go polecić. Ta droga najlepiej pasuje do jego celu." },
-  studia: { t: "Studia razem z kolegami", pkt: 1, text: "Po semestrze Kuba nie chodzi na zajęcia. Studia mogą być świetną drogą, ale wybrał je ze względu na kolegów, a nie na swój cel." },
+  studia: { t: "Studia razem z kolegami", pkt: 2, text: "Po semestrze Kuba nie chodzi na zajęcia. Studia mogą być świetną drogą, ale wybrał je ze względu na kolegów, a nie na swój cel." },
 };
 const SZUKA: Record<string, Opcja> = {
   duzo: { t: "40 takich samych zgłoszeń", pkt: 3, text: "W grze: 40 wysłanych i jedna odpowiedź. Większość firm szukała kogoś innego, a CV tego nie zauważyło." },
@@ -154,7 +166,8 @@ export function praca(entries: Record<number, Values>, doRundy: number): Wynik[]
     if (n === 4) {
       wybor(w, 8, wart(e, "wumowa"), UMOWA, "Kuba prosi o tydzień do namysłu. Firma czeka.");
       const s = STAWKA[wart(entries[3], "wstawka")]?.stawka ?? 35;
-      w.zdarzenia.push({ t: "Rozmowa o pieniądzach nadal działa", text: `Stawka z lekcji 3 to ${zl(s)} za godzinę. Przy 160 godzinach daje ${liczba(s * 160)} zł brutto miesięcznie.${s < 37 ? ` Z 37 zł byłoby to o ${liczba((37 - s) * 160)} zł więcej.` : ""}` });
+      if (wart(e, "wumowa") === "b2b") w.zdarzenia.push({ t: "Pieniądze w zwykłym miesiącu", text: "45 × 160 = 7200 zł na fakturze. Po kosztach i podatku zostaje około 4880 zł, a na etacie za 37 zł byłoby około 4650 zł na rękę. Tylko że nie każdy miesiąc jest zwykły." });
+      else      w.zdarzenia.push({ t: "Rozmowa o pieniądzach nadal działa", text: `Stawka z lekcji 3 to ${zl(s)} za godzinę. Przy 160 godzinach daje ${liczba(s * 160)} zł brutto miesięcznie.${s < 37 ? ` Z 37 zł byłoby to o ${liczba((37 - s) * 160)} zł więcej.` : ""}` });
     }
     lista.push(w);
   }

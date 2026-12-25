@@ -13,6 +13,14 @@ Osobny produkt na gałęzi `szkoly`. Nigdy nie scalać z `main` głównego Vairo
 - Stan firmy nie jest zapisywany: odtwarza go `replay()` z decyzji. Dzięki temu
   „Otwórz rundę ponownie” zawsze daje spójny wynik.
 - Treść lekcji jest w `src/lib/lekcje.ts`, karty rynku w `src/lib/karty.ts`.
+- **Trzy gry, jeden mechanizm** (`src/lib/gry.ts`). Kod gry: `classes.gra`. Adres lekcji: `5`, `p2`, `r3` (`slug()`).
+  Rynek i Demo Day istnieją tylko w `firma`: pytaj `rynek(gra, n)` i `demoDay(gra, n)`, nigdy samego numeru rundy.
+- Lekcje krótkich gier są danymi: `src/lib/gry/pieniadze.ts`, `praca.ts`. Nowa lekcja składa się z kroków
+  `karty | licz | podzial | wybor` (`typy.ts`); ekran `rundy/kroki-gry.tsx` jest jeden dla wszystkich.
+- **Skutki decyzji (`gry/skutki.ts`), bilety i `slowa.ts` tylko na serwerze.** Zespół widzi skutek dopiero po
+  zamknięciu rundy i nie może już zmienić decyzji (`zamknieteDecyzje()` w `gra.ts`). Do przeglądarki nie idą też kroki scenariusza. Punkty są za powód znany przed decyzją, a nie za szczęście.
+- Bohaterowie są zmyśleni. Własne pieniądze, plany i CV ucznia zostają na papierze.
+- Płaca minimalna i kwoty: raz w roku, lista plików w `docs/badania/2026-12-25-pieniadze-i-praca.md`.
 - Ekran nauczyciela i każda jego akcja przechodzi przez `teacherRow()`.
 - Ekran zespołu jest pod tajnym adresem `/gra/<klucz>` (bez logowania).
 - Do uczniów „Wy”, do nauczyciela na „Ty”. Formy bezosobowe zamiast męskich.

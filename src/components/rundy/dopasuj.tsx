@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { czytajD, type Zestaw } from "@/lib/dopasuj";
-import { FOCUS } from "../pola";
 
 /** Jedna karta naraz. Pomyłka pokazuje podpowiedź i można wybrać jeszcze raz. */
 export function Dopasuj({ z, value, onChange, disabled, branzowa }: { z: Zestaw; value?: string; onChange: (v: string) => void; disabled?: boolean; branzowa: boolean }) {
   const a = czytajD(z, value);
   const [i, setI] = useState(() => Math.max(0, a.findIndex((x, k) => x !== z.karty[k].good)));
   const k = z.karty[i], opcje = k.opcje ?? z.opcje, picked = opcje.find((o) => o.id === a[i]), good = a[i] === k.good;
+  const tresc = useRef<HTMLParagraphElement>(null);
+  // Przycisk „Następna karta” znika po kliknięciu, więc klawiatura idzie za nową treścią.
+  const dalej = () => { setI(i + 1); tresc.current?.focus(); };
   const all = a.every((x, n) => x === z.karty[n].good);
   const bad = (picked && "bad" in picked && typeof picked.bad === "string" ? picked.bad : "") || k.bad || z.bad;
   return (
@@ -18,13 +20,13 @@ export function Dopasuj({ z, value, onChange, disabled, branzowa }: { z: Zestaw;
       <fieldset disabled={disabled} className="sheet p-5 sm:p-6">
         <legend className="sr-only">Karta {i + 1} z {z.karty.length}</legend>
         <p className="num text-soft">{i + 1} z {z.karty.length}</p>
-        <p className="head text-xl font-bold">{(branzowa && k.qb) || k.q}</p>
+        <p ref={tresc} tabIndex={-1} className="head text-xl font-bold outline-none">{(branzowa && k.qb) || k.q}</p>
         <div className="mt-4 flex flex-col gap-2">{opcje.map((o) => (
-          <label key={o.id} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-[10px] border-2 px-4 py-2 ${FOCUS} ${a[i] === o.id ? "border-ink bg-tint" : "border-line bg-white hover:border-ink"}`}>
-            <input type="radio" name={`d-${z.title}-${i}`} className="size-5 shrink-0 accent-[var(--ink)]" checked={a[i] === o.id} onChange={() => onChange(a.map((x, n) => (n === i ? o.id : x)).join(","))} />{o.label}</label>
+          <button key={o.id} type="button" data-opcja aria-pressed={a[i] === o.id} onClick={() => onChange(a.map((x, n) => (n === i ? o.id : x)).join(","))} className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-[10px] border-2 px-4 py-2 text-left ${a[i] === o.id ? "border-ink bg-tint" : "border-line bg-white hover:border-ink"}`}>
+            <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full border-2 border-ink ${a[i] === o.id ? "bg-ink shadow-[inset_0_0_0_3px_white]" : "bg-white"}`} />{o.label}</button>
         ))}</div>
         <p role="status" className={`mt-4 min-h-12 border-l-4 pl-3 ${!a[i] ? "border-transparent" : good ? "border-good" : "border-bad"}`}>{a[i] && <><strong>{good ? "Tak. " : "Jeszcze nie. "}</strong>{good ? k.ok : bad}</>}</p>
-        {good && !disabled && i < z.karty.length - 1 && <button type="button" className="btn btn-main mt-2" onClick={() => setI(i + 1)}>Następna karta</button>}
+        {good && !disabled && i < z.karty.length - 1 && <button type="button" className="btn btn-main mt-2" onClick={dalej}>Następna karta</button>}
       </fieldset>
       {all && <p role="status" className="rounded-[14px] bg-ink p-5 text-lg text-white">{z.koniec}</p>}
     </section>

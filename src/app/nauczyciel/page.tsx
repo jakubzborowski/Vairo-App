@@ -18,7 +18,7 @@ export default async function Nauczyciel({ searchParams }: { searchParams: Promi
           ))}</ul></section>
       )}
       <div className="mt-8 grid items-start gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <section className="sheet p-6"><h2 className="mb-4 text-2xl">Nowa klasa</h2><NowaKlasa gry={Object.values(GRY).map((g) => ({ id: g.id, name: g.name, ile: g.ile, opis: g.opis }))} /></section>
+        <section className="sheet p-6"><h2 className="mb-4 text-2xl">Nowa klasa</h2><NowaKlasa gry={Object.values(GRY).map((g) => ({ id: g.id, name: g.name, ile: g.ile, opis: g.dla }))} /></section>
         <section className="sheet p-6"><h2 className="mb-4 text-2xl">Otwórz na tym komputerze</h2><OtworzKlase kod={kod} /></section>
         <section className="sheet p-6"><h2 className="text-2xl">Zobacz na przykładzie</h2><p className="mb-4 mt-1 text-soft">Klasa z pięcioma wymyślonymi zespołami. Możesz w niej wszystko klikać.</p><Pokazowa /></section>
       </div>

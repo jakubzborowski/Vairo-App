@@ -34,6 +34,9 @@ export default async function Lekcja({ params }: { params: Promise<{ code: strin
   const next = lekcjaGry(c.gra, c.round + 1);
   const shown = c.phase === "praca" ? l : next ?? l;
   const live = c.phase === "praca";
+  // Po zakończeniu rundy lekcja jeszcze trwa: omówienie i bilet zostają na wierzchu, plan następnej jest zwinięty.
+  const wyniki = l && c.phase === "wynik" ? l.steps.findIndex((s) => s.todo.includes("Zakończ rundę")) : -1;
+  const reszta = l && c.phase === "wynik" ? l.steps.slice(wyniki >= 0 ? wyniki : -1) : [];
   const ready = c.teams.filter((t) => (isMarket(c.round) || demoDay(c.gra, c.round) ? t.savedNow : t.progress === 100)).length;
   const teams = live ? [...c.teams].sort((a, b) => a.progress - b.progress || a.id - b.id) : [...c.teams].sort((a, b) => a.rank - b.rank || a.id - b.id);
   const done = c.round === c.ostatnia && c.phase === "wynik";
@@ -101,7 +104,7 @@ export default async function Lekcja({ params }: { params: Promise<{ code: strin
                             <details key={x.n} open={x.n === c.round}>
                               <summary className="cursor-pointer font-bold">Lekcja {x.n}: {x.title} ({t.reviews[x.n] ? 0 : lessonPoints(x, t.entries[x.n] ?? {})} pkt)</summary>
                               <div className="mt-3 flex flex-col gap-4 pl-4"><Odpowiedzi lesson={x} entries={t.entries} karty={c.gra === "firma" && x.n === 11 ? kartyPitchu(t) : []} />
-                                {!t.entries[x.n] && <p className="text-soft">Zespół nic tu nie wpisał. Możesz otworzyć mu tę rundę, wysyłając krótką wiadomość.</p>}
+                                {!t.entries[x.n] && <p className="text-soft">Zespół nic tu nie wpisał. Możesz otworzyć mu tę rundę, wysyłając krótką wiadomość.{x.kroki && " Uzupełni zadania, ale nie decyzje, bo ich skutki już widać."}</p>}
                                 {<DoPoprawy code={c.code} teamId={t.id} round={x.n} state={t.reviews[x.n] ? (t.reviews[x.n].fixed ? "poprawione" : "odeslane") : "ok"} />}
                               </div>
                             </details>
@@ -117,14 +120,20 @@ export default async function Lekcja({ params }: { params: Promise<{ code: strin
           </section>
         </div>
 
-        {shown && !done && (
+        {(reszta.length > 0 || (shown && !done)) && (
           <aside className="flex flex-col gap-6">
+            {reszta.length > 0 && <section className="sheet overflow-hidden" aria-labelledby="reszta">
+              <div className="px-5 pb-4 pt-5"><h2 id="reszta" className="text-2xl">Dokończ lekcję {l!.n}</h2></div>
+              <Scenariusz steps={reszta} startedAt={0} live={false} />
+              <p className="flex flex-wrap gap-x-5 gap-y-2 border-t border-line px-5 py-4"><Link className="link" href={`/druk/bilet/${slug(l!)}`}>{demoDay(c.gra, l!.n) ? "Samoocena" : `Bilet wyjścia ${l!.n}`}</Link><Link className="link" href={`/druk/nauka/${slug(l!)}`}>Co warto zapamiętać {l!.n}</Link></p>
+            </section>}
+            {shown && !done && <>
             <section className="sheet overflow-hidden" aria-labelledby="scen">
               <div className="px-5 pb-4 pt-5"><h2 id="scen" className="text-2xl">{live ? "Co teraz" : `Plan lekcji ${shown.n}`}</h2><p className="mt-1 text-soft">{live ? "Pogrubione zdania możesz przeczytać na głos." : `Przygotuj: ${shown.prepare}`}</p></div>
-              <Scenariusz steps={shown.steps} startedAt={c.phaseAt} live={live} paused={c.paused} />
+              {live || reszta.length === 0 ? <Scenariusz steps={shown.steps} startedAt={c.phaseAt} live={live} paused={c.paused} /> : <details className="border-t border-line"><summary className="cursor-pointer px-5 py-4 font-bold">Pokaż przebieg</summary><Scenariusz steps={shown.steps} startedAt={0} live={false} /></details>}
             </section>
-            {live && <section className="rounded-[14px] border-2 border-vairo bg-white p-5"><h2 className="text-xl">Gdy zespół utknie</h2><p className="mt-1">{shown.stuck}</p>{SZYBCY[slug(shown)] && <><h2 className="mt-4 text-xl">Gdy zespół skończył</h2><p className="mt-1">{SZYBCY[slug(shown)]}</p></>}</section>}
-            <p className="flex flex-wrap gap-x-5 gap-y-2"><Link className="link" href={`/druk/karta/${slug(shown)}`}>Karta pracy {shown.n}</Link><Link className="link" href={`/druk/bilet/${slug(shown)}`}>{demoDay(c.gra, shown.n) ? "Samoocena" : "Bilet wyjścia"}</Link><Link className="link" href={`/druk/scenariusz/${slug(shown)}`}>Scenariusz do druku</Link><Link className="link" href={`/druk/nauka/${slug(shown)}`}>Co warto zapamiętać</Link>{c.gra === "firma" && <Link className="link" href="/druk/ocenianie">Ocenianie</Link>}</p>
+            {live && <section className="rounded-[14px] border-2 border-vairo bg-white p-5"><h2 className="text-xl">Gdy zespół utknie</h2><p className="mt-1">{shown.stuck}</p>{SZYBCY[slug(shown)] && <><h2 className="mt-4 text-xl">Gdy zespół skończył</h2><p className="mt-1">{SZYBCY[slug(shown)]}</p></>}{c.gra !== "firma" && <><h2 className="mt-4 text-xl">Gdy ktoś był nieobecny</h2><p className="mt-1">Zespół w dwie minuty opowiada, co zdecydował. Potem ta osoba czyta w domu stronę „Co warto zapamiętać”.</p></>}</section>}
+            <p className="flex flex-wrap gap-x-5 gap-y-2"><Link className="link" href={`/druk/karta/${slug(shown)}`}>Karta pracy {shown.n}</Link><Link className="link" href={`/druk/bilet/${slug(shown)}`}>{demoDay(c.gra, shown.n) ? "Samoocena" : "Bilet wyjścia"}</Link><Link className="link" href={`/druk/scenariusz/${slug(shown)}`}>Scenariusz do druku</Link><Link className="link" href={`/druk/nauka/${slug(shown)}`}>Co warto zapamiętać</Link><Link className="link" href="/druk/ocenianie">Ocenianie</Link></p></>}
           </aside>
         )}
       </div>

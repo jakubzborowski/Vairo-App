@@ -31,7 +31,7 @@ export const sumaBloku = (block: FieldBlock, item: Item) => block.fields.reduce(
 const sumaOk = (block: FieldBlock, item: Item) => block.kind !== "single" || block.suma === undefined || Math.abs(sumaBloku(block, item) - block.suma) < 0.5;
 const zrobione = (block: FieldBlock, item: Item) => (sumaOk(block, item) ? block.fields.filter((f) => fieldDone(f, item[f.key])).length : 0);
 export const itemDone = (block: FieldBlock, item: Item) => zrobione(block, item) === block.fields.length;
-/** Karty trafione dopiero za drugim razem dają pół punktu, żeby nie opłacało się klikać do skutku. */
+/** Karta trafiona dopiero za drugim razem daje pół punktu, a przy dwóch odpowiedziach nic: druga próba jest wtedy pewna. */
 export const BLEDY = "bledy";
 export const bledy = (item: Item) => new Set(text(item[BLEDY]).split(",").filter((x) => /^k\d+$/.test(x)));
 
@@ -68,7 +68,7 @@ export function lessonPoints(lesson: Lesson, values: Values): number {
       return sum + Math.min(b.maxPoints, ok.length * b.points);
     }
     const zle = b.rodzaj === "karty" ? bledy(list[0]) : null;
-    const done = zrobione(b, list[0]) - (zle ? b.fields.filter((f) => zle.has(f.key) && fieldDone(f, list[0][f.key])).length / 2 : 0);
+    const done = zrobione(b, list[0]) - (zle ? b.fields.filter((f) => zle.has(f.key) && fieldDone(f, list[0][f.key])).reduce((s, f) => s + ((f.options?.length ?? 0) <= 2 ? 1 : 0.5), 0) : 0);
     return sum + Math.round((b.points * done) / b.fields.length);
   }, 0);
 }

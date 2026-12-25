@@ -18,13 +18,13 @@ const RUNDY: Record<number, React.ComponentType<RundaProps>> = { 1: Polowanie, 2
 export function Praca({ teamKey, lesson, initial, editable, note, fixed, extra }: { teamKey: string; lesson: Lesson; initial: Values; editable: boolean; note?: string; fixed?: boolean; extra: Extra }) {
   const [values, setValues] = useState<Values>(initial);
   const send = useCallback((v: Values, base: unknown) => zapisz(teamKey, lesson.n, v, base), [teamKey, lesson.n]);
-  const { status, save, flush } = useAutosave<Values>(send, initial, setValues);
+  const { status, save, flush } = useAutosave<Values>(send, initial, setValues, lesson.kroki ? 300 : 1000);
   const [pending, start] = useTransition();
   const patch = (p: Values) => { const next = { ...values, ...p }; setValues(next); save(next); };
   const progress = lessonProgress(lesson, values);
   const Runda = lesson.kroki ? KrokiGry : RUNDY[lesson.n];
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-7" onBlur={() => void flush()}>
       {note && (
         <div className="rounded-[14px] border-2 border-bad bg-white p-5">
           <h2 className="text-xl">Nauczyciel prosi o poprawkę</h2>
