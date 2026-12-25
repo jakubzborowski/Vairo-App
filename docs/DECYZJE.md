@@ -8,10 +8,20 @@
 5. **Klasa może być otwarta na 8 komputerach**, a tablica ma własny adres tylko do oglądania.
    30 złych haseł blokuje na 10 minut wyłącznie nowe urządzenia. Uczeń nadal może w ten sposób opóźnić logowanie na nowym komputerze.
 6. **Równowaga:** jeden plan powtarzany 6 razy daje 26–33 z 40 punktów, reagowanie na wydarzenia do 40 (`npm run balans`).
+7. **Pięć nowych misji** (ochrona pomysłu, cel SMART, plan kampanii, źródła pieniędzy, etyka) bez punktów. Tylko finansowanie zmienia wynik: +800 zł, +400 zł albo udział inwestora.
+8. **Każda lekcja kończy się biletem wyjścia** (5 minut, papier). Imiona zostają na kartkach. Klucz widać tylko na komputerze z otwartą klasą.
+9. **Spór między raportami:** jeden dokładał misje, drugi ostrzegał przed przeładowaniem. Misje weszły, inne kroki są krótsze. Najbardziej napięte są lekcje 7, 9 i 10. To trzeba zmierzyć w klasie.
+10. **Test cen liczy zysk po wszystkich kosztach.** Wcześniej chwalił cenę, przy której firma traciła.
 
 ## Do decyzji właściciela
+- **Czy ranking ma być domyślnie ukryty?** Metodyk to zaleca. Dziś jest widoczny, a nauczyciel może go ukryć.
 - **Czy zespoły mają walczyć o tych samych klientów?** Ciekawsze, ale wynik zależy wtedy od innych i trudniej go policzyć na kartce.
 - **Krótszy wariant 6–8 lekcji** na turnusy i praktyki. Wymaga ponownego wyważenia punktów.
+
+## Dla człowieka przed drukiem
+- numery punktów podstawy z PDF-em aktu,
+- reklamacja usług i art. 296a k.k. (łapówka w firmie): prawnik,
+- opłaty za znak towarowy: uprp.gov.pl.
 
 ## Jeszcze nie zrobione
 - wersja dla szkoły podstawowej,
@@ -19,4 +29,6 @@
 - limit długu firmy,
 - 10 punktów za głosowanie to nadal częściowo konkurs popularności,
 - więcej branż, słownictwo dylematów pod branżę,
+- „Prostsze teksty” nie obejmują jeszcze misji i kart,
+- słowniczek ukraiński (projekt w badaniach, musi go sprawdzić osoba znająca język),
 - luki podstawy z [PODSTAWA.md](PODSTAWA.md).

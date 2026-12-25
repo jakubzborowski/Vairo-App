@@ -19,10 +19,28 @@ Branżowa II stopnia nie ma tego przedmiotu.
 - Przy zawodzie piszemy „może wspierać”. Wspólnego bloku PDG już nie ma, więc nie piszemy „zgodne z PDG”.
 - Nie piszemy „realizuje całą podstawę”: poza grą jest większość działów I, IV i V.
 
-## Czego gra jeszcze nie obejmuje
-Harmonogram i budżet projektu (P II.4), etapy projektu (P II.1), źródła finansowania
-(P VI.7), własność intelektualna (P VI.5), korupcja i CSR (P VI.9, częściowo),
-biznesplan i Canvas (R V.4, R V.12), finanse osobiste (P IV).
+## Mapa lekcji
+„Ćwiczy” oznacza, że uczeń naprawdę robi to, co mówi czasownik w wymaganiu. To ocena
+dydaktyczna, nie wykładnia prawa. Część wymagań zalicza się tylko z kartą pracy (5, 8, 9, 10).
+
+| Lekcja | Ćwiczy | Częściowo |
+|---|---|---|
+| 1. Znajdźcie problem | – | R I.3, P II.3, P I.8 |
+| 2. Zapytajcie ludzi | R V.6 | R V.7, P I.4 |
+| 3. Zbudujcie prototyp | P VI.4, P VI.5, R V.8, R I.16 | P VI.3 |
+| 4. Sprawdźcie i zdecydujcie | P II.5, R V.6 | P II.6, R V.3, P I.7 |
+| 5. Ustalcie cenę | P II.2, P III.4, P VI.8 | R V.9 |
+| 6. Powiedzcie o sobie | P II.4 | P II.1, R V.19, P VI.1 |
+| 7. Kto to wszystko zrobi? | P VI.7 | P VI.1, P III.8, P VI.9, P IV.6, R V.15, R IV.15 |
+| 8. Policzcie próg rentowności | P VI.8, R V.20 | – |
+| 9. Co może pójść źle? | P VI.6, R V.10, R V.23 | P VI.9 |
+| 10. Ostatni miesiąc | P VI.9 | P VI.1, P VI.8, R V.22 |
+| 11. Przygotujcie prezentację | P VI.10 | P II.6, R V.24, P I.4 |
+| 12. Demo Day | P VI.10 | R V.25, R V.24, R I.14 |
+
+## Czego gra nie obejmuje
+Większość działów I (osoba przedsiębiorcza), IV (finanse osobiste) i V (rynek pracy),
+P III.3 (rodzaje rynków), biznesplan i Canvas (R V.4, R V.12). Zostają na zwykłe lekcje.
 
 ## Zmiana od września 2027
 To projekt, nie prawo. Konsultacje trwają do 8.01.2027. Obejmie klasy I; starsze kończą
@@ -47,3 +65,8 @@ Nie znaleźliśmy takiego przepisu (ustawa o systemie oświaty, Dz.U. 2025 poz. 
 Minister dopuszcza podręczniki (art. 22an), dyrektor dopuszcza program nauczania
 (art. 22a ust. 6), a nauczyciel może użyć oprogramowania (art. 22aa ust. 2).
 Kwalifikację gry powinien potwierdzić prawnik. Pełna analiza: badania/2026-12-25-m1-podstawa.md.
+
+## Ocenianie
+Obowiązuje rozporządzenie Dz.U. 2019 poz. 373 (t.j. 2023 poz. 2572), ostatnia zmiana
+Dz.U. 2026 poz. 1122 od 1.09.2026. Ocenia się ucznia, a nie zespół, dlatego punkty z gry
+nie są stopniem. Do oceny służą bilety wyjścia i kryteria (`/druk/ocenianie`).

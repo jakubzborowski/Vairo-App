@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CELE } from "@/lib/bilety";
 import { LEKCJE } from "@/lib/lekcje";
 
 export const metadata = { title: "Program 12 lekcji" };
@@ -8,6 +9,7 @@ export default function Program() {
       <Link href="/" className="link">Strona główna</Link>
       <h1 className="mt-6 text-5xl">Program 12 lekcji</h1>
       <p className="mt-3 max-w-[62ch] text-lg">Każda lekcja trwa 45 minut i ma gotowy scenariusz oraz kartę pracy. Odnosimy ją do punktów podstawy programowej przedmiotu biznes i zarządzanie.</p>
+      <p className="mt-3"><Link className="link" href="/druk/ocenianie">Jak ocenić projekt: kryteria, zdania dla uczniów, kartka dla rodziców</Link></p>
       {(["Odkrywanie", "Rynek", "Finał"] as const).map((part) => (
         <section key={part} className="mt-10">
           <h2 className="text-3xl">{part}</h2>
@@ -18,8 +20,9 @@ export default function Program() {
                 <div>
                   <h3 className="text-xl">{l.title}</h3>
                   <p className="mt-1">{l.mission}</p>
+                  <p className="mt-1 text-soft">Cel: {CELE[l.n].cel}.</p>
                   <p className="mt-1 text-soft">{l.podstawa.join(", ")}{l.czesciowo.length > 0 && `${l.podstawa.length ? "; c" : "C"}zęściowo ${l.czesciowo.join(", ")}`}</p>
-                  <p className="mt-2 flex gap-5"><Link className="link" href={`/druk/scenariusz/${l.n}`}>Scenariusz<span className="sr-only"> lekcji {l.n}</span></Link><Link className="link" href={`/druk/karta/${l.n}`}>Karta pracy<span className="sr-only"> do lekcji {l.n}</span></Link></p>
+                  <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1"><Link className="link" href={`/druk/scenariusz/${l.n}`}>Scenariusz<span className="sr-only"> lekcji {l.n}</span></Link><Link className="link" href={`/druk/karta/${l.n}`}>Karta pracy<span className="sr-only"> do lekcji {l.n}</span></Link><Link className="link" href={`/druk/bilet/${l.n}`}>{l.n === 12 ? "Samoocena" : "Bilet wyjścia"}<span className="sr-only"> do lekcji {l.n}</span></Link></p>
                 </div>
               </li>
             ))}

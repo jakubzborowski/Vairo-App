@@ -17,7 +17,7 @@ export function wniosek(r: MonthResult, bizId: BizId): string {
 export function Miesiac({ r, bizId, cel }: { r: MonthResult; bizId: BizId; cel: number }) {
   const dylemat = dilemmaFor(r.round);
   const rows = [["Klienci bez reklamy, przy typowej cenie", liczba(r.base)], [`Cena ${zl(r.decision.price)}`, `× ${liczba(r.factors.price)}`], [`Reklama ${zl(r.decision.ads)}`, `× ${liczba(r.factors.ads)}`], ["Jakość", `× ${liczba(r.factors.quality)}`], ["Opinia o firmie", `× ${liczba(r.factors.rep)}`], [`Wydarzenia (${r.event.title.toLowerCase()})`, `× ${liczba(r.factors.event)}`]];
-  const costs = [["Koszt sprzedaży", r.costs.variable], ["Pensje", r.costs.people], ["Czynsz i rachunki", r.costs.fixed], ["Reklama", r.costs.ads], [BIZ[bizId].qualityLabel, r.costs.quality], ["Skutki dylematu", r.costs.other], [r.round === 7 ? "Szkolenie zespołu" : "Zabezpieczenia", r.costs.mission], ["Straty z wypadków", r.costs.losses], ["Odsetki od długu", r.costs.interest]].filter(([, v]) => v !== 0) as [string, number][];
+  const costs = [["Koszt sprzedaży", r.costs.variable], ["Pensje", r.costs.people], ["Czynsz i rachunki", r.costs.fixed], ["Reklama", r.costs.ads], [BIZ[bizId].qualityLabel, r.costs.quality], ["Skutki dylematu", r.costs.other], [r.round === 7 ? "Szkolenie zespołu" : "Zabezpieczenia", r.costs.mission], ["Straty z wypadków", r.costs.losses], ["Odsetki od długu", r.costs.interest], [r.after.finanse === "raty" ? "Rata za sprzęt" : "Sprzęt", r.costs.finance], ["Udział inwestora (25% zysku)", r.costs.investor]].filter(([, v]) => v !== 0) as [string, number][];
   return (
     <div className="flex flex-col gap-6">
       <section className="sheet p-5 sm:p-6">

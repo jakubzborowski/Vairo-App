@@ -2,12 +2,15 @@
 
 import { useId, useState } from "react";
 import { liczba, odmiana, zl } from "@/lib/format";
-import { KANALY, KOSZT_SZKOLENIA, PRICE_RANGE, RYZYKA, SZKOLENIA, forecast, sprawdzProg, type Biz, type Decision, type FirmState, type MarketEvent, type Misja, type MonthResult } from "@/lib/market";
+import { ETAPY, GRANICA, OKRESY, PLAN_BUDZET, SMART, ZADANIA, ZRODLA, czytajPlan, gotoweD, graniceCelu, ocenPlan, smartDone, zapiszPlan } from "@/lib/dopasuj";
+import { FINANSE, KANALY, KOSZT_SZKOLENIA, PRICE_RANGE, RYZYKA, SPRZET, SZKOLENIA, forecast, sprawdzFinanse, sprawdzProg, type Biz, type Decision, type FirmState, type MarketEvent, type Misja, type MonthResult } from "@/lib/market";
 import { FOCUS } from "../pola";
 import { Wykres } from "../miesiac";
+import { Dopasuj } from "./dopasuj";
 
-export type MisjaProps = { round: number; biz: Biz; d: Decision; state: FirmState; event: MarketEvent; evidence: number; months: MonthResult[]; put: (m: Misja, more?: Partial<Decision>) => void };
+export type MisjaProps = { round: number; biz: Biz; d: Decision; state: FirmState; event: MarketEvent; evidence: number; months: MonthResult[]; branzowa: boolean; put: (m: Misja, more?: Partial<Decision>) => void };
 export const MISJE: Record<number, string> = { 5: "Test cen", 6: "Kanał i hasło", 7: "Zespół", 8: "Próg", 9: "Ryzyko", 10: "Przegląd" };
+export const MISJE2: Record<number, string> = { 5: "Cel", 6: "Plan kampanii", 7: "Pieniądze", 10: "Granica" };
 
 const Karta = ({ on, name, type = "radio", onChange, children }: { on: boolean; name: string; type?: "radio" | "checkbox"; onChange: () => void; children: React.ReactNode }) => (
   <label className={`flex cursor-pointer items-start gap-3 rounded-[10px] border-2 p-4 ${FOCUS} ${on ? "border-ink bg-tint" : "border-line bg-white hover:border-ink"}`}><input type={type} name={name} checked={on} onChange={onChange} className="mt-1 size-5 shrink-0 accent-[var(--ink)]" /><span className="min-w-0">{children}</span></label>
@@ -37,18 +40,81 @@ function TestCen({ biz, d, state, event, evidence, put }: MisjaProps) {
   );
 }
 
-export function Cel({ d, put }: { d: Decision; put: MisjaProps["put"] }) {
-  const id = useId();
-  const v = Number(d.misja?.cel || 30000);
+const Kafelki = ({ legend, name, opcje, value, onChange }: { legend: string; name: string; opcje: { id: string; label: string; good?: boolean; uwaga: string }[]; value: string; onChange: (v: string) => void }) => {
+  const cur = opcje.find((o) => o.id === value);
   return (
-    <div className="flex max-w-2xl flex-col gap-5">
-      <Pytanie title="Ile chcecie mieć na koncie po szóstym miesiącu?">Zaczynacie z 20 000 zł. Dobry cel ma liczbę i termin, jest ambitny, ale da się go osiągnąć. Będziecie go widzieć przy każdym wyniku.</Pytanie>
-      <div><label htmlFor={id} className="font-bold">Nasz cel: <span className="head num text-3xl">{d.misja?.cel ? zl(v) : "nieustalony"}</span></label><input id={id} type="range" min={15000} max={90000} step={1000} value={v} onChange={(e) => put({ cel: e.target.value })} /></div>
-      {!d.misja?.cel && <button type="button" className="btn self-start" onClick={() => put({ cel: "30000" })}>Ustawiamy 30 000 zł</button>}
-      {d.misja?.cel && <p role="status">To <strong className="num">{zl(Math.round((v - 20000) / 6))}</strong> {v >= 20000 ? "zysku" : "straty"} średnio co miesiąc.</p>}
+    <fieldset><legend className="font-bold">{legend}</legend>
+      <div className="mt-2 flex flex-wrap gap-2">{opcje.map((o) => <label key={o.id} className={`btn ${FOCUS} ${value === o.id ? "bg-ink text-white hover:bg-ink" : ""}`}><input type="radio" name={name} className="sr-only" checked={value === o.id} onChange={() => onChange(o.id)} />{o.label}</label>)}</div>
+      <p role="status" className={`mt-1.5 min-h-6 ${cur ? (cur.good ? "font-bold text-good" : "font-bold") : ""}`}>{cur?.uwaga}</p></fieldset>
+  );
+};
+
+/** Cel firmy sprawdzany pięcioma pytaniami SMART. */
+function Cel({ biz, d, put }: MisjaProps) {
+  const id = useId();
+  const g = graniceCelu(biz.par), start = Math.round((20000 + biz.par * 0.7) / 1000) * 1000;
+  const kwota = Number(d.misja?.cel) || 0, v = kwota || start;
+  const a = (d.misja?.smart ?? "").split(","), set = (i: number, x: string) => put({ smart: [0, 1, 2].map((k) => (k === i ? x : a[k] ?? "")).join(",") });
+  const done = smartDone(d.misja?.smart, d.misja?.cel);
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <Pytanie title="Cel, który da się sprawdzić">Złóżcie cel firmy na sześć miesięcy. Dobry cel przechodzi pięć prób. Ich pierwsze litery tworzą słowo SMART.</Pytanie>
+      <Kafelki legend="S. Co dokładnie chcecie?" name="co" opcje={SMART.co} value={a[0] ?? ""} onChange={(x) => set(0, x)} />
+      <div><label htmlFor={id} className="font-bold">M. Ile ma być na koncie? <span className="head num text-2xl">{kwota ? zl(v) : "nieustalone"}</span></label><p className="text-soft">Zaczynacie z 20 000 zł.</p>
+        <input id={id} type="range" min={15000} max={90000} step={1000} value={v} onChange={(e) => put({ cel: e.target.value })} />
+        {!kwota && <button type="button" className="btn mt-2" onClick={() => put({ cel: String(start) })}>Ustawiamy {zl(start)}</button>}
+        {kwota > 0 && <p role="status"><span className="num font-bold">{zl(Math.round((v - 20000) / 6))}</span> {v >= 20000 ? "zysku" : "straty"} średnio co miesiąc.</p>}</div>
+      {kwota > 0 && <p className="border-l-4 border-vairo pl-3" role="status"><strong>A. Czy to możliwe?</strong> {v < g.nisko ? "Tyle uda się prawie bez wysiłku. Podnieście poprzeczkę." : v > g.wysoko ? "Mało który plan tyle dał. Na pewno?" : "Ambitnie, ale to możliwe."}</p>}
+      <Kafelki legend="R. Po co Wam to?" name="poco" opcje={SMART.poco} value={a[2] ?? ""} onChange={(x) => set(2, x)} />
+      <Kafelki legend="T. Do kiedy?" name="kiedy" opcje={SMART.kiedy} value={a[1] ?? ""} onChange={(x) => set(1, x)} />
+      {done && <p role="status" className="rounded-[14px] bg-ink p-5 text-lg text-white">Chcemy mieć na koncie <strong className="num">{zl(v)}</strong> po szóstym miesiącu, {SMART.poco.find((x) => x.id === a[2])?.label}.</p>}
     </div>
   );
 }
+
+/** Harmonogram i budżet: dotknij okresu, w którym zadanie ma się zacząć. */
+function PlanKampanii({ d, put, branzowa }: MisjaProps) {
+  const plan = czytajPlan(d.misja?.plan), w = ocenPlan(plan);
+  const set = (id: string, x: Partial<{ oferta: string; start: number }>) => put({ plan: zapiszPlan({ ...plan, [id]: { ...(plan[id] ?? { oferta: "a", start: 0 }), ...x } }) });
+  return (
+    <div className="flex flex-col gap-7">
+      <Pytanie title="Plan kampanii">Reklama ma ruszyć w tym miesiącu. Macie 30 dni i najwyżej {zl(PLAN_BUDZET)}. Wybierzcie oferty i dotknijcie dni, w których każde zadanie ma się zacząć. Te pieniądze to część budżetu reklamy, gra nie pobierze ich drugi raz.</Pytanie>
+      <ol className="flex flex-col gap-3">{ZADANIA.map((z) => {
+        const x = plan[z.id], o = z.oferty.find((q) => q.id === (x?.oferta ?? (z.oferty.length === 1 ? "a" : "")));
+        return (
+          <li key={z.id} className="sheet p-4"><fieldset><legend className="float-left font-bold">{z.name}{z.oferty.length === 1 && <span className="font-normal text-soft">, {z.oferty[0].czas * 5} dni, {zl(z.oferty[0].koszt)}</span>}</legend>
+            {z.oferty.length > 1 && <div className="clear-both flex flex-wrap gap-2 pt-2">{z.oferty.map((q) => <label key={q.id} className={`btn num ${FOCUS} ${x?.oferta === q.id ? "bg-ink text-white hover:bg-ink" : ""}`}><input type="radio" name={`o-${z.id}`} className="sr-only" checked={x?.oferta === q.id} onChange={() => set(z.id, { oferta: q.id })} />{q.name}: {q.czas * 5} dni, {zl(q.koszt)}</label>)}</div>}
+            <div className="clear-both grid grid-cols-6 gap-1 pt-3" role="group" aria-label={`${z.name}: początek`}>{OKRESY.map((dni, i) => { const on = !!x?.start && !!o && i + 1 >= x.start && i + 1 < x.start + o.czas; return <button key={dni} type="button" disabled={!o} aria-pressed={x?.start === i + 1} aria-label={`Start: dni ${dni}`} onClick={() => set(z.id, { oferta: o!.id, start: i + 1 })} className={`num min-h-11 cursor-pointer rounded-md border-2 text-[13px] disabled:cursor-not-allowed disabled:opacity-60 ${on ? "border-ink bg-vairo font-bold text-white" : "border-line bg-white hover:border-ink"}`}>{dni}</button>; })}</div></fieldset></li>
+        );
+      })}</ol>
+      <div className="num rounded-[14px] border-2 border-ink bg-white p-4" role="status"><p className="font-bold">Koszt: {zl(w.koszt)} z {zl(PLAN_BUDZET)}.{w.koniec > 0 && ` Koniec: ${Math.min(30, w.koniec * 5)}. dzień${w.koniec > 6 ? " to za mało" : ""}.`}</p>
+        <p className={w.ok ? "font-bold text-good" : ""}>{w.ok ? "Plan się zgadza. Zapłaciliście za szybkość tylko tam, gdzie było trzeba." : w.uwaga || "Ustawcie wszystkie pięć zadań."}</p></div>
+      {w.ok && <Dopasuj z={ETAPY} value={d.misja?.etapy} onChange={(etapy) => put({ etapy })} branzowa={branzowa} />}
+    </div>
+  );
+}
+
+function Pieniadze({ d, state, months, put, branzowa }: MisjaProps) {
+  const last = months.at(-1), m = d.misja ?? {}, c = sprawdzFinanse(m, last), n = (v?: string) => !!v && v.trim() !== "";
+  const zrodla = gotoweD(ZRODLA, m.zrodla), cur = FINANSE.find((x) => x.id === m.finanse);
+  return (
+    <div className="flex flex-col gap-8">
+      <Dopasuj z={ZRODLA} value={m.zrodla} onChange={(v) => put({ zrodla: v })} branzowa={branzowa} />
+      {zrodla && <section className="flex flex-col gap-6">
+        <Pytanie title={`Skąd wziąć ${zl(SPRZET.cena)}?`}>Nowy sprzęt{branzowa ? ", na przykład podnośnik, piec albo oszczędny bojler," : ""} kosztuje {zl(SPRZET.cena)}. Obniża rachunki o {zl(SPRZET.ulga)} miesięcznie. Zostały cztery miesiące. Policzcie, czy warto i za co go kupić.</Pytanie>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Liczba label="Ile zaoszczędzicie?" hint={`4 miesiące po ${zl(SPRZET.ulga)}.`} unit="zł" value={m.ile ?? ""} ok={c.ok.ile} entered={n(m.ile)} help="Pomnóżcie oszczędność przez liczbę miesięcy." onChange={(v) => put({ ile: v })} />
+          <Liczba label="Ile zapłacicie w ratach?" hint={`4 raty po ${zl(SPRZET.rata)}.`} unit="zł" value={m.raty ?? ""} ok={c.ok.raty} entered={n(m.raty)} help="Pomnóżcie ratę przez liczbę miesięcy." onChange={(v) => put({ raty: v })} />
+          <Liczba label="Ile dostanie inwestor?" hint={c.inwestor > 0 ? `25% zysku przez 4 miesiące. Ostatni zysk: ${zl(c.inwestor)}.` : "Ostatni miesiąc był bez zysku. Ile to 25% z zera?"} unit="zł" value={m.udzial ?? ""} ok={c.ok.udzial} entered={n(m.udzial)} help="Policzcie 25% zysku i pomnóżcie przez 4." onChange={(v) => put({ udzial: v })} />
+        </div>
+        <fieldset><legend className="head text-xl font-bold">Co wybieracie?</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{FINANSE.map((x) => x.id === "wlasne" && state.cash < SPRZET.cena ? <p key={x.id} className="rounded-[10px] border-2 border-dashed border-line p-4"><span className="block font-bold">{x.name}</span>Na koncie macie za mało.</p> : <Karta key={x.id} name="finanse" on={m.finanse === x.id} onChange={() => put({ finanse: x.id })}><span className="block font-bold">{x.name}</span>{x.text}</Karta>)}</div>
+          <p role="status" className="mt-3 min-h-6 font-bold">{cur && (c.all ? cur.po : "Najpierw policzcie, ile kosztuje każda możliwość.")}</p></fieldset>
+      </section>}
+    </div>
+  );
+}
+
+const Granica = ({ d, put, branzowa }: MisjaProps) => <Dopasuj z={GRANICA} value={d.misja?.granica} onChange={(granica) => put({ granica })} branzowa={branzowa} />;
 
 function Kanal({ d, state, put }: MisjaProps) {
   const id = useId();
@@ -90,7 +156,7 @@ function Liczba({ label, hint, value, unit, ok, entered, help, onChange }: { lab
 }
 function Prog({ d, months, put }: MisjaProps) {
   const last = months.at(-1);
-  if (!last) return null;
+  if (!last) return <p className="sheet p-5">Wasza firma dopiero zaczyna, więc policzcie próg na przykładzie. Koszty stałe 10 000 zł, cena 50 zł, koszt jednej sprzedaży 10 zł. Najpierw: ile zostaje z jednej sprzedaży? Potem: ile takich kwot da 10 000 zł? Wynik porównajcie z tym na tablicy.</p>;
   const c = sprawdzProg(last, d.misja ?? {});
   const other = c.independent - last.costs.people - last.costs.fixed - last.costs.ads - last.costs.quality;
   const tiles = [["pensje", "Pensje", last.costs.people], ["sprzedaz", "Towar dla klientów", last.costs.variable], ["stale", "Czynsz i rachunki", last.costs.fixed], ["reklama", "Reklama", last.costs.ads], ["jakosc", "Jakość", last.costs.quality], ["inne", "Inne wydatki", other]].filter(([, , v]) => Number(v) > 0) as [string, string, number][];
@@ -145,6 +211,8 @@ function Przeglad({ d, months, put }: MisjaProps) {
   );
 }
 
+const WIDOKI2: Record<number, React.ComponentType<MisjaProps>> = { 5: Cel, 6: PlanKampanii, 7: Pieniadze, 10: Granica };
+export function Misja2(p: MisjaProps) { const W = WIDOKI2[p.round]; return W ? <W {...p} /> : null; }
 const WIDOKI: Record<number, React.ComponentType<MisjaProps>> = { 5: TestCen, 6: Kanal, 7: Zespol, 8: Prog, 9: Ryzyko, 10: Przeglad };
 export function MisjaRundy(p: MisjaProps) {
   const W = WIDOKI[p.round];

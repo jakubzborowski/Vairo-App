@@ -14,9 +14,9 @@ function Testy(p: RundaProps) {
   return (
     <div className="flex flex-col gap-8">
       <section className="sheet p-5 sm:p-6">
-        <h2 className="mb-2 text-2xl">Najpierw próg</h2>
+        <h2 className="mb-2 text-2xl">Najpierw granica</h2>
         <Pole f={pole(plan.b, "prog")} value={plan.it.prog ?? ""} disabled={p.disabled || locked} onChange={(v) => plan.put({ prog: v })} />
-        <p className="mt-3 text-soft">{locked ? "Macie już wynik testu, więc progu nie da się zmienić. Inaczej łatwo dopasować go do odpowiedzi." : "Ustalcie go teraz, zanim poznacie wyniki."}</p>
+        <p className="mt-3 text-soft">{locked ? "Macie już wynik testu, więc granicy nie da się zmienić. Inaczej łatwo dopasować ją do odpowiedzi." : "Ustalcie, ile testów musi się udać, żeby iść dalej. Zróbcie to teraz, zanim poznacie wyniki."}</p>
       </section>
       <section>
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl">Na co wydacie żetony?</h2>
@@ -69,9 +69,9 @@ function Waga(p: RundaProps) {
           <Pan x={320 - dx} y={74 - dy} n={za} c="var(--good)" /><Pan x={320 + dx} y={74 + dy} n={przeciw} c="var(--bad)" />
         </svg>
       </div>
-      <p role="status" className="head text-2xl font-bold">{za + przeciw === 0 ? "Waga jest pusta. Dodajcie wyniki testów." : za === przeciw ? "Waga stoi równo. Czego Wam brakuje, żeby zdecydować?" : za > przeciw ? "Dowody są za pomysłem." : "Dowody są przeciw pomysłowi."}{score && ` Wasz próg: ${score.reached ? "osiągnięty" : "nieosiągnięty"} (${score.za} z ${score.all} testów za).`}</p>
+      <p role="status" className="head text-2xl font-bold">{za + przeciw === 0 ? "Waga jest pusta. Dodajcie wyniki testów." : za === przeciw ? "Waga stoi równo. Czego Wam brakuje, żeby zdecydować?" : za > przeciw ? "Dowody są za pomysłem." : "Dowody są przeciw pomysłowi."}{score && ` Wasza granica: ${score.reached ? "osiągnięta" : "nieosiągnięta"} (${score.za} z ${score.all} testów za).`}</p>
       <div className="grid gap-6 md:grid-cols-2"><Szala list={list} side="za" /><Szala list={list} side="przeciw" /></div>
-      <p className="text-soft">Rozmowy z rundy 2 też są na wadze. Deklaracje ważą najmniej, a to, co ktoś naprawdę zrobił, najwięcej.</p>
+      <p className="text-soft">Rozmowy z rundy 2 też są na wadze. Deklaracje ważą najmniej, a to, co ktoś naprawdę zrobił, najwięcej. Trzy czy pięć osób to wskazówka, a nie badanie całego rynku.</p>
     </div>
   );
 }
@@ -95,7 +95,7 @@ function Decyzja(p: RundaProps) {
   const clash = score && ((score.reached && it.co === "porzucamy") || (!score.reached && it.co === "dalej"));
   return (
     <div className="flex flex-col gap-6">
-      {b.fields.map((f) => <div key={f.key}><Pole f={f} value={it[f.key] ?? ""} disabled={p.disabled} onChange={(v) => put({ [f.key]: v })} />{f.key === "co" && clash && <p role="status" className="mt-3 border-l-4 border-vairo pl-3 font-bold">Wasz własny próg mówi co innego. Możecie tak zdecydować, ale wyjaśnijcie dlaczego.</p>}</div>)}
+      {b.fields.map((f) => <div key={f.key}><Pole f={f} value={it[f.key] ?? ""} disabled={p.disabled} onChange={(v) => put({ [f.key]: v })} />{f.key === "co" && clash && <p role="status" className="mt-3 border-l-4 border-vairo pl-3 font-bold">Wasza własna granica mówi co innego. Możecie tak zdecydować, ale wyjaśnijcie dlaczego.</p>}</div>)}
     </div>
   );
 }

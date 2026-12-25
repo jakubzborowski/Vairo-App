@@ -8,6 +8,8 @@
  *
  * Liczby dobrane skryptem `npm run balans`. To uproszczona gra, nie prognoza.
  */
+import { ETAPY, GRANICA, ZRODLA, czytajPlan, gotoweD, ocenPlan, smartDone } from "./dopasuj.ts";
+
 type Kind = "usluga" | "produkt" | "aplikacja" | "lokal";
 export type BizId = Kind | "fryzjer" | "warsztat" | "cukiernia" | "bistro" | "sklep" | "transport";
 
@@ -135,7 +137,7 @@ export const DILEMMAS: Dilemma[] = [
   },
   {
     round: 10, title: "Tańszy dostawca", ukryty: true,
-    text: "Nowy dostawca jest o 20% tańszy, ale nie chce powiedzieć, w jakich warunkach pracują jego ludzie.",
+    text: "Nowy dostawca jest o 20% tańszy, ale nie chce powiedzieć, w jakich warunkach pracują jego ludzie. Odpowiedzialna firma pyta też, komu szkodzi jej oszczędność.",
     a: { label: "Zostajemy przy sprawdzonym dostawcy", now: "Koszty bez zmian.", effect: "Klienci pytali, skąd macie towar, i dostali jasną odpowiedź. Chętnych było o 6% więcej.", demand: 1.06, rep: 0.04 },
     b: { label: "Zmieniamy dostawcę", now: "Koszt jednej sprzedaży spada o 20%.", effect: "Gazeta opisała warunki u dostawcy. Część klientów odeszła, a opinia spadła.", varCost: 0.8, demand: 0.9, rep: -0.12 },
   },
@@ -157,8 +159,8 @@ export function eventFor(classCode: string, round: number): MarketEvent {
   return order[(round - 6) % order.length];
 }
 
-export type FirmState = { cash: number; quality: number; rep: number; kanal: string; szkolenie: string };
-export const START: FirmState = { cash: START_CASH, quality: 20, rep: 1, kanal: "", szkolenie: "" };
+export type FirmState = { cash: number; quality: number; rep: number; kanal: string; szkolenie: string; finanse: string };
+export const START: FirmState = { cash: START_CASH, quality: 20, rep: 1, kanal: "", szkolenie: "", finanse: "" };
 
 export type MonthResult = {
   round: number;
@@ -174,7 +176,7 @@ export type MonthResult = {
   sold: number;
   lost: number;
   revenue: number;
-  costs: { variable: number; people: number; fixed: number; ads: number; quality: number; other: number; mission: number; losses: number; interest: number };
+  costs: { variable: number; people: number; fixed: number; ads: number; quality: number; other: number; mission: number; losses: number; interest: number; finance: number; investor: number };
   profit: number;
   before: FirmState;
   after: FirmState;
@@ -212,6 +214,29 @@ export const SZKOLENIA = [
   { id: "obsluga", name: "Rozmowa z klientem", text: "Opinia o firmie wzrośnie na koniec miesiąca. Więcej klientów zobaczycie w następnym." },
   { id: "jakosc", name: "Dokładność", text: "Jakość rośnie o 12 punktów, a potem powoli spada." },
 ];
+/**
+ * Runda 7: sprzęt za 4000 zł obniża czynsz i rachunki o 1200 zł do końca gry.
+ * Za swoje: razem +800 zł. Raty: +400 zł. Inwestor: 25% zysku, więc drożej niż
+ * swoje, gdy firma zarobi w cztery miesiące ponad 16 000 zł.
+ */
+export const SPRZET = { cena: 4000, ulga: 1200, rata: 1100, miesiace: 4, udzial: 0.25 };
+export const FINANSE = [
+  { id: "wlasne", name: "Za swoje", text: "Płacicie 4000 zł od razu.", po: "Najtaniej, jeśli macie z czego zapłacić. Ile zostanie na słabszy miesiąc?" },
+  { id: "raty", name: "Na raty", text: "Płacicie 1100 zł przez 4 miesiące.", po: "Płacicie więcej, ale pieniądze zostają dziś na koncie. W życiu spłaca się dłużej." },
+  { id: "inwestor", name: "Z inwestorem", text: "Nie płacicie nic. Oddajecie 25% zysku z każdego miesiąca do końca gry.", po: "W złym miesiącu nic nie płacicie. W dobrym zapłacicie najwięcej." },
+  { id: "nie", name: "Nie kupujemy", text: "Rachunki zostają takie jak dziś.", po: "Też decyzja. Policzcie, ile kosztuje Was czekanie." },
+];
+export const kupiony = (finanse?: string) => finanse === "wlasne" || finanse === "raty" || finanse === "inwestor";
+/** Czynsz i rachunki po zakupie sprzętu. */
+export const rachunki = (biz: Biz, finanse?: string) => biz.fixed - (kupiony(finanse) ? SPRZET.ulga : 0);
+/** Trzy małe obliczenia z misji: oszczędność, suma rat, udział inwestora przy takim zysku jak ostatnio. */
+export function sprawdzFinanse(m: Misja, last?: MonthResult) {
+  const num = (v?: string) => (v && v.trim() !== "" ? Number(v.replace(",", ".").replace(/\s/g, "")) : NaN);
+  const inwestor = Math.max(0, last?.profit ?? 0);
+  const ok = { ile: num(m.ile) === SPRZET.ulga * SPRZET.miesiace, raty: num(m.raty) === SPRZET.rata * SPRZET.miesiace, udzial: Math.abs(num(m.udzial) - inwestor) <= 4 };
+  return { inwestor, ok, all: ok.ile && ok.raty && ok.udzial };
+}
+
 /** Ryzyka z rundy 9. Opłacalność tarczy: szansa × strata porównana z kosztem. */
 export const RYZYKA = [
   { id: "awaria", name: "Awaria sprzętu", chance: 50, loss: 3000, shield: 700, shieldName: "przegląd i części zapasowe" },
@@ -226,20 +251,30 @@ export function ryzyka(classCode: string) {
 }
 function cleanMisja(raw: unknown): Misja {
   const out: Misja = {};
-  if (raw && typeof raw === "object") for (const [k, v] of Object.entries(raw).slice(0, 8)) if (/^[a-z]{1,12}$/.test(k) && typeof v === "string") out[k] = v.slice(0, 90);
+  if (raw && typeof raw === "object") for (const [k, v] of Object.entries(raw).slice(0, 10)) if (/^[a-z]{1,12}$/.test(k) && typeof v === "string") out[k] = v.slice(0, 90);
   return out;
 }
 
 /** Zadanie z rundy 8: koszty niezależne od sprzedaży, zarobek na sztuce, próg. */
 export const KOSZTY_PROGU = ["pensje", "stale", "reklama", "jakosc", "inne"] as const;
 export function sprawdzProg(last: MonthResult, m: Misja) {
-  const independent = Object.values(last.costs).reduce((a, b) => a + b, 0) - last.costs.variable;
+  const independent = Object.values(last.costs).reduce((a, b) => a + b, 0) - last.costs.variable - last.costs.investor;
   const margin = last.decision.price - last.unitCost;
   const num = (v?: string) => (v && v.trim() !== "" ? Number(v.replace(",", ".").replace(/\s/g, "")) : NaN);
   const picked = (m.koszty ?? "").split(",").filter(Boolean);
   const costsOk = !picked.includes("sprzedaz") && KOSZTY_PROGU.filter((k) => k !== "inne" || independent !== last.costs.people + last.costs.fixed + last.costs.ads + last.costs.quality).every((k) => picked.includes(k) || (k === "reklama" && !last.costs.ads) || (k === "jakosc" && !last.costs.quality));
   const target = margin > 0 ? Math.ceil(independent / margin) : 0;
   return { independent, margin, target, picked, costsOk, marginOk: Math.abs(num(m.zostaje) - margin) < 0.011, progOk: margin > 0 && Math.abs(num(m.prog) - target) <= Math.max(1, target * 0.02), entered: { margin: !Number.isNaN(num(m.zostaje)), prog: !Number.isNaN(num(m.prog)) } };
+}
+
+/** Druga misja w rundach 5, 6, 7 i 10: cel, plan kampanii, pieniądze, etyka. */
+export function misja2Done(round: number, m: Misja | undefined): boolean {
+  if (!m) return false;
+  if (round === 5) return smartDone(m.smart, m.cel);
+  if (round === 6) return ocenPlan(czytajPlan(m.plan)).ok && gotoweD(ETAPY, m.etapy);
+  if (round === 7) return gotoweD(ZRODLA, m.zrodla) && FINANSE.some((x) => x.id === m.finanse);
+  if (round === 10) return gotoweD(GRANICA, m.granica);
+  return true;
 }
 
 /** Czy misja rundy jest zrobiona. Nie daje punktów: daje wiedzę albo przewagę na rynku. */
@@ -284,6 +319,7 @@ export function simulateMonth(
   const kanal = (round === 6 && KANALY.some((k) => k.id === m.kanal) ? m.kanal : before.kanal) || "";
   const nowe = round === 7 && SZKOLENIA.find((x) => x.id === m.szkolenie);
   const szkolenie = nowe ? nowe.id : before.szkolenie;
+  const finanse = round === 7 && kupiony(m.finanse) && !(m.finanse === "wlasne" && before.cash < SPRZET.cena) ? m.finanse : before.finanse;
   const fit = KANALY.find((k) => k.id === kanal)?.fit[biz.kind] ?? 1;
   const zdarzenia = round === 9 ? ryzyka(classCode).map((x) => ({ id: x.id, name: x.name, loss: x.hits ? x.loss : 0, covered: (m.tarcze ?? "").split(",").includes(x.id) })) : [];
   const mission = (nowe ? KOSZT_SZKOLENIA : 0) + zdarzenia.reduce((s, z) => s + (z.covered ? RYZYKA.find((x) => x.id === z.id)!.shield : 0), 0);
@@ -307,14 +343,18 @@ export function simulateMonth(
   const costs = {
     variable: Math.round(sold * unitCost),
     people: d.people * wage,
-    fixed: biz.fixed,
+    fixed: rachunki(biz, finanse),
     ads: d.ads,
     quality: d.quality,
     other: pick?.cost ?? 0,
     mission,
     losses: zdarzenia.reduce((s, z) => s + (z.covered ? 0 : z.loss), 0),
     interest: before.cash < 0 ? Math.round(-before.cash * ODSETKI) : 0,
+    finance: finanse === "wlasne" && round === 7 ? SPRZET.cena : finanse === "raty" ? SPRZET.rata : 0,
+    investor: 0,
   };
+  const przed = revenue - Object.values(costs).reduce((a, b) => a + b, 0);
+  if (finanse === "inwestor") costs.investor = Math.max(0, Math.round(przed * SPRZET.udzial));
   const total = Object.values(costs).reduce((a, b) => a + b, 0);
   const profit = revenue - total;
 
@@ -326,8 +366,8 @@ export function simulateMonth(
   const margin = d.price - unitCost;
   return {
     round, auto, decision: d, event, factors: f, base: biz.base, demand, unitCost, zdarzenia, capacity, sold, lost, revenue, costs, profit, before,
-    after: { cash: before.cash + profit, quality: Math.round(quality * 10) / 10, rep: Math.round(rep * 1000) / 1000, kanal, szkolenie },
-    breakEven: margin > 0 ? Math.ceil((total - costs.variable) / margin) : null,
+    after: { cash: before.cash + profit, quality: Math.round(quality * 10) / 10, rep: Math.round(rep * 1000) / 1000, kanal, szkolenie, finanse },
+    breakEven: margin > 0 ? Math.ceil((total - costs.variable - costs.investor) / margin) : null,
   };
 }
 

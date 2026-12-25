@@ -241,3 +241,41 @@ test("sprawdzarka pytań: fakty przechodzą, gdybanie nie", async () => {
   for (const q of ["Co ostatnio kupiłaś, żeby to rozwiązać?", "Kiedy ostatnio spóźniłeś się na lekcję?", "Jakich aplikacji dziś używasz?"]) assert.ok(sprawdzPytanie(q)!.ok, q);
   for (const q of ["Ile dałbyś za to?", "Wolałbyś kartkę czy telefon?", "Czy kupiłabyś naszą aplikację?"]) assert.ok(!sprawdzPytanie(q)!.ok, q);
 });
+
+test("plan kampanii ma dokładnie dwa dobre zestawy ofert", async () => {
+  const x = await import("../src/lib/dopasuj.ts");
+  const dobre: string[] = [];
+  for (const p of ["a", "b"]) for (const w of ["a", "b"]) {
+    const pp = p === "a" ? 1 : 2, ww = w === "a" ? 1 : 2, k = 2 + pp + ww;
+    if (k + 1 > 6) { assert.ok(!x.ocenPlan(x.czytajPlan(`ca1,p${p}2,w${w}${2 + pp},ka${k}`)).ok); continue; }
+    if (x.ocenPlan(x.czytajPlan(`ca1,p${p}2,w${w}${2 + pp},ka${k},la${k + 1}`)).ok) dobre.push(p + w);
+  }
+  assert.deepEqual(dobre, ["ab", "ba"]);
+  assert.match(x.ocenPlan(x.czytajPlan("ca1,pb2,wa3,ka5,la6")).uwaga, /zachodzą/);
+});
+
+test("finansowanie: konto zgadza się z sumą wyników, a inwestor nie zmienia progu", () => {
+  const biz = m.BIZ.usluga, d = { price: 110, ads: 2000, quality: 500, people: 2 };
+  const run = (finanse?: string) => m.replay(biz, "ABC234", Object.fromEntries([5, 6, 7, 8, 9, 10].map((r) => [r, { ...d, misja: (r === 7 && finanse ? { finanse } : {}) as Record<string, string> }])), 10);
+  const nic = run(), suma = (x: ReturnType<typeof run>) => x.reduce((s, r) => s + r.profit, 0);
+  for (const f of ["wlasne", "raty", "inwestor", "nie"]) {
+    const x = run(f);
+    assert.equal(x.at(-1)!.after.cash, m.START_CASH + suma(x));
+    for (const r of x) assert.equal(r.profit, r.revenue - Object.values(r.costs).reduce((a, b) => a + b, 0));
+  }
+  assert.equal(suma(run("wlasne")) - suma(nic), 800);
+  assert.equal(suma(run("raty")) - suma(nic), 400);
+  assert.deepEqual(suma(run("nie")), suma(nic));
+  assert.equal(run("inwestor")[4].breakEven, run("wlasne")[4].breakEven);
+});
+
+test("bilety, cele i kody podstawy są kompletne", async () => {
+  const b = await import("../src/lib/bilety.ts"), p = await import("../src/lib/podstawa.ts");
+  for (const l of LEKCJE) {
+    assert.equal(b.BILETY[l.n].length, 2); assert.ok(b.CELE[l.n]);
+    assert.ok(l.podstawa.length > 0 || l.n === 1);
+    for (const k of l.podstawa) assert.ok(!l.czesciowo.includes(k), `${l.n} ${k}`);
+  }
+  const used = new Set(LEKCJE.flatMap((l) => [...l.podstawa, ...l.czesciowo]));
+  assert.deepEqual(Object.keys(p.PODSTAWA).filter((k) => !used.has(k)), []);
+});

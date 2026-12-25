@@ -28,7 +28,7 @@ export function propozycja(t: TeamView, round: number): string {
   if (round >= 4) {
     const d = val(t, 4, "decyzja", "co");
     const score = wynikProgu(val(t, 4, "plan", "prog"), t.entries[4]?.testy);
-    if (score) out.push(`Ustalił próg przed testami i ${score.reached ? "osiągnął go" : "go nie osiągnął"} (za pomysłem: ${score.za} z ${score.all}).`);
+    if (score) out.push(`Ustalił granicę przed testami i ${score.reached ? "osiągnął ją" : "jej nie osiągnął"} (za pomysłem: ${score.za} z ${score.all}).`);
     if (d) out.push(`Po testach zdecydował: ${{ dalej: "rozwija pomysł", zmiana: "zmienia pomysł", porzucamy: "porzuca pomysł i bierze inny problem" }[d] ?? d}.`);
   }
   if (t.months.length > 0) {

@@ -49,6 +49,11 @@ Przy tworzeniu klasy wybierasz liceum, technikum albo szkołę branżową I stop
 Zmieniają się punkty podstawy w raporcie. „Prostsze teksty” można włączyć w każdej
 klasie. Skąd wiemy, co gdzie obowiązuje: [docs/](docs/README.md).
 
+## Ocenianie
+
+Punkty z gry nie są stopniem. Do oceny służą bilety wyjścia (dwa pytania po każdej
+lekcji) i kryteria: „Program 12 lekcji” → „Jak ocenić projekt”.
+
 ## Zanim wejdą prawdziwi uczniowie
 
 Obecna wersja służy do pokazania nauczycielom i prób. Przed pilotażem trzeba:

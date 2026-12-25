@@ -81,7 +81,7 @@ function Prawdziwe(p: RundaProps) {
       <nav aria-label="Rozmowy" className="flex flex-wrap gap-2">
         {list.map((x, k) => <button key={k} type="button" aria-current={k === i ? "true" : undefined} onClick={() => setI(k)} className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-full border-2 px-4 font-bold ${k === i ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"}`}><span className="num">{k + 1}</span>{itemDone(b, x) ? ({ tak: "Ma problem", troche: "Trochę", nie: "Nie ma" }[x.wynik]) : k < 3 ? "Rozmowa" : "Dodatkowa"}</button>)}
       </nav>
-      <p className="-mt-3 text-soft">Potrzebne są trzy rozmowy. Czwarta daje dodatkowe punkty.</p>
+      <div className="-mt-3"><p className="text-soft">Potrzebne są trzy rozmowy. Czwarta daje dodatkowe punkty.</p><p className="mt-1 max-w-[64ch]">Nie pytajcie o zdrowie, pieniądze w rodzinie ani sprawy, o których ktoś nie chce mówić. Nie zapisujcie nic, po czym można poznać rozmówcę.</p></div>
       <Stoper key={i} />
       <section className="sheet flex flex-col gap-6 p-5 sm:p-6" aria-label={`Rozmowa ${i + 1}`}>
         {b.fields.map((f) => <Pole key={f.key + i} f={f} value={list[i][f.key] ?? ""} disabled={p.disabled} onChange={(v) => put(i, { [f.key]: v })} />)}
@@ -100,6 +100,7 @@ export function Rozmowa(p: RundaProps) {
   const t = jeden(p, "trening"), r = lista(p, "rozmowy");
   return <Kroki steps={[
     { title: "Trening z Olą", done: itemDone(t.b, t.it), el: <Trening {...p} /> },
-    { title: "Prawdziwe rozmowy", done: r.list.filter((x) => itemDone(r.b, x)).length >= 3, el: <div className="flex flex-col gap-10"><Prawdziwe {...p} /><div className="border-t-2 border-ink pt-8"><Sprawdzian /></div></div> },
+    { title: "Wasze pytanie", done: r.list.some((x) => itemDone(r.b, x)), el: <Sprawdzian /> },
+    { title: "Prawdziwe rozmowy", done: r.list.filter((x) => itemDone(r.b, x)).length >= 3, el: <Prawdziwe {...p} /> },
   ]} />;
 }

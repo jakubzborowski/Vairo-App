@@ -2,10 +2,10 @@
 
 import { useCallback, useId, useState } from "react";
 import { zapiszDecyzje } from "@/app/akcje";
-import { ODSETKI, BIZ, tempo, MAX_PEOPLE, MAX_SPEND, PRICE_RANGE, budgetFor, defaultDecision, isBiz, dilemmaFor, forecast, normalizeDecision, misjaDone, type BizId, type Decision, type FirmState, type MarketEvent, type Misja, type MonthResult } from "@/lib/market";
+import { ODSETKI, BIZ, tempo, MAX_PEOPLE, MAX_SPEND, PRICE_RANGE, budgetFor, defaultDecision, isBiz, dilemmaFor, forecast, normalizeDecision, misjaDone, misja2Done, rachunki, kupiony, type BizId, type Decision, type FirmState, type MarketEvent, type Misja, type MonthResult } from "@/lib/market";
 import { zl } from "@/lib/format";
 import { Kroki, type Krok } from "./pola";
-import { Cel, MISJE, MisjaRundy } from "./rundy/misje";
+import { MISJE, MISJE2, Misja2, MisjaRundy } from "./rundy/misje";
 import { Stan, useAutosave } from "./zapis";
 
 function Suwak({ label, hint, value, min, max, step, unit, onChange }: { label: string; hint: string; value: number; min: number; max: number; step: number; unit: string; onChange: (v: number) => void }) {
@@ -26,7 +26,8 @@ function Suwak({ label, hint, value, min, max, step, unit, onChange }: { label: 
   );
 }
 
-export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state, event, evidence, months }: {
+export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state, event, evidence, months, branzowa }: {
+  branzowa: boolean;
   months: MonthResult[];
   teamKey: string; round: number; bizId: BizId | null; saved: Decision | null; previous: Decision | null; state: FirmState; event: MarketEvent; evidence: number;
 }) {
@@ -51,7 +52,8 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
   const wageNow = biz ? Math.round(biz.wage * (event.wage ?? 1)) : 0;
   const bonus = round >= 8 && progPoliczony;
   const f = biz && now ? forecast(biz, state, now, event, round, evidence, bonus, teamKey) : null;
-  const reserve = biz && now && f ? Math.min(f.high, f.capacity) * (now.price - biz.varCost * (event.varCost ?? 1)) - now.people * wageNow - biz.fixed - now.ads - now.quality : 0;
+  const fixed = biz ? rachunki(biz, round === 7 && kupiony(d?.misja?.finanse) ? d?.misja?.finanse : state.finanse) : 0;
+  const reserve = biz && now && f ? Math.min(f.high, f.capacity) * (now.price - biz.varCost * (event.varCost ?? 1)) - now.people * wageNow - fixed - now.ads - now.quality : 0;
   const wage = biz ? Math.round(biz.wage * (event.wage ?? 1)) : 0;
   const budget = budgetFor(state.cash);
 
@@ -72,8 +74,8 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
             ))}
           </div>
         </fieldset> });
-  steps.push({ title: MISJE[round], done: misjaDone(round, misja, months.at(-1)), el: biz && d ? <MisjaRundy round={round} biz={biz} d={d} state={state} event={event} evidence={evidence} months={months} put={putMisja} /> : <p className="sheet p-5">Najpierw wybierzcie typ firmy.</p> });
-  if (round === 5 && biz && d) steps.push({ title: "Cel", done: !!misja.cel, el: <Cel d={d} put={putMisja} /> });
+  steps.push({ title: MISJE[round], done: misjaDone(round, misja, months.at(-1)), el: biz && d ? <MisjaRundy round={round} biz={biz} d={d} state={state} event={event} evidence={evidence} months={months} branzowa={branzowa} put={putMisja} /> : <p className="sheet p-5">Najpierw wybierzcie typ firmy.</p> });
+  if (MISJE2[round] && biz && d) steps.push({ title: MISJE2[round], done: misja2Done(round, misja), el: <Misja2 round={round} biz={biz} d={d} state={state} event={event} evidence={evidence} months={months} branzowa={branzowa} put={putMisja} /> });
   if (dilemma && biz && d) steps.push({ title: "Dylemat", done: !!d.choice, el: <fieldset className="sheet p-5 sm:p-6">
           <legend className="sr-only">Dylemat: {dilemma.title}</legend>
           <h2 className="text-2xl">Dylemat: {dilemma.title}</h2>
@@ -92,9 +94,14 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
           <section className="sheet flex flex-col gap-6 p-5 sm:p-6">
             <h2 className="text-2xl">Decyzje na ten miesiąc</h2>
             <Suwak label="Cena" hint={`Za jedną sprzedaż (${biz.unit}). Typowa: ${zl(biz.price)}.`} value={now.price} {...PRICE_RANGE(biz)} step={1} unit="zł" onChange={(v) => change({ price: v })} />
+            <Suwak label="Ludzie" hint={`Jedna osoba obsłuży ${Math.round(biz.capacity * tempo((round === 7 && misja.szkolenie && misja.szkolenie !== "brak" ? misja.szkolenie : state.szkolenie)))} klientów i kosztuje ${zl(wage)}.`} value={now.people} min={1} max={MAX_PEOPLE} step={1} unit="os." onChange={(v) => change({ people: v })} />
+            {round === 5 ? <details className="border-t border-line pt-4"><summary className="link w-fit">Więcej decyzji: reklama i jakość</summary><p className="mt-2 text-soft">Reklamą zajmiecie się w następnej rundzie. Na początek wystarczą cena i ludzie.</p><div className="mt-4 flex flex-col gap-6">
             <Suwak label="Reklama" hint="Przyciąga klientów w tym miesiącu." value={now.ads} min={0} max={Math.min(MAX_SPEND, budget)} step={100} unit="zł" onChange={(v) => change({ ads: v })} />
             <Suwak label={biz.qualityLabel} hint="Podnosi jakość na dłużej i poprawia opinię." value={now.quality} min={0} max={Math.min(MAX_SPEND, budget - now.ads)} step={100} unit="zł" onChange={(v) => change({ quality: v })} />
-            <Suwak label="Ludzie" hint={`Jedna osoba obsłuży ${Math.round(biz.capacity * tempo((round === 7 && misja.szkolenie && misja.szkolenie !== "brak" ? misja.szkolenie : state.szkolenie)))} klientów i kosztuje ${zl(wage)}.`} value={now.people} min={1} max={MAX_PEOPLE} step={1} unit="os." onChange={(v) => change({ people: v })} />
+            </div></details> : <>
+            <Suwak label="Reklama" hint="Przyciąga klientów w tym miesiącu." value={now.ads} min={0} max={Math.min(MAX_SPEND, budget)} step={100} unit="zł" onChange={(v) => change({ ads: v })} />
+            <Suwak label={biz.qualityLabel} hint="Podnosi jakość na dłużej i poprawia opinię." value={now.quality} min={0} max={Math.min(MAX_SPEND, budget - now.ads)} step={100} unit="zł" onChange={(v) => change({ quality: v })} />
+            </>}
           </section>
           <aside className="flex flex-col gap-4 lg:sticky lg:top-4" aria-live="polite">
             <div className="rounded-[14px] bg-ink p-5 text-white">
@@ -110,7 +117,7 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
             <dl className="sheet num grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 p-5">
               <dt>Na koncie</dt><dd className={`text-right font-bold ${state.cash < 0 ? "text-bad" : ""}`}>{zl(state.cash)}</dd>
               <dt>Pensje</dt><dd className="text-right">{zl(now.people * wage)}</dd>
-              <dt>Czynsz i rachunki</dt><dd className="text-right">{zl(biz.fixed)}</dd>
+              <dt>Czynsz i rachunki</dt><dd className="text-right">{zl(fixed)}</dd>
               <dt>Koszt jednej sprzedaży</dt><dd className="text-right">{zl(biz.varCost * (event.varCost ?? 1) * ((dilemma && now.choice && dilemma[now.choice].varCost) || 1))}</dd>
               {state.cash < 0 && <><dt>Odsetki od długu</dt><dd className="text-right">{zl(Math.round(-state.cash * ODSETKI))}</dd></>}
               <dt>Jakość</dt><dd className="text-right">{Math.round(state.quality)} na 100</dd>

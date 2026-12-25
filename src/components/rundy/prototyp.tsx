@@ -1,5 +1,7 @@
 "use client";
 
+import { PRAWA, gotoweD } from "@/lib/dopasuj";
+import { Dopasuj } from "./dopasuj";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from "lucide-react";
 import { KLOCKI, MAX_KLOCKOW, OBRAZKI, TYPY, makietaPart, readMakieta, type MakietaData } from "@/lib/makieta";
@@ -79,10 +81,12 @@ function Klocki(p: RundaProps) {
 }
 
 export function Prototyp(p: RundaProps) {
-  const z = jeden(p, "rozwiazanie"), r = jeden(p, "ryzyko");
+  const z = jeden(p, "rozwiazanie"), r = jeden(p, "ryzyko"), a = jeden(p, "prawa");
+  const w = PRAWA.karty.map((_, i) => a.it[`p${i + 1}`] ?? "").join(",");
   return <Kroki steps={[
     { title: "Jedno zdanie", done: itemDone(z.b, z.it), el: <Zdanie {...p} /> },
     { title: "Co Was zatopi", done: itemDone(r.b, r.it), el: <Ryzyko {...p} /> },
     { title: "Klocki", done: makietaPart(p.values.makieta) >= 1, el: <Klocki {...p} /> },
+    { title: "Czyje to jest?", done: gotoweD(PRAWA, w), el: <Dopasuj z={PRAWA} value={w} disabled={p.disabled} branzowa={p.extra.branzowa} onChange={(v) => a.put(Object.fromEntries(v.split(",").map((x, i) => [`p${i + 1}`, x])))} /> },
   ]} />;
 }

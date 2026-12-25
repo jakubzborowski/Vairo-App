@@ -64,13 +64,13 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
           </div>
 
           {isMarket(view) && (live ? (
-            <Rynek key={view} teamKey={key} round={view} bizId={t.bizId} saved={(t.entries[view] as unknown as Decision | undefined) ?? null} previous={before?.decision ?? null} state={before?.after ?? START} event={eventFor(c.code, view)} evidence={t.evidence} months={t.months.filter((m) => m.round < view)} />
+            <Rynek key={view} branzowa={c.szkola === "branzowa"} teamKey={key} round={view} bizId={t.bizId} saved={(t.entries[view] as unknown as Decision | undefined) ?? null} previous={before?.decision ?? null} state={before?.after ?? START} event={eventFor(c.code, view)} evidence={t.evidence} months={t.months.filter((m) => m.round < view)} />
           ) : month && t.bizId ? <div className="flex flex-col gap-6 pb-12"><Miesiac r={month} bizId={t.bizId} cel={Number(t.months[0]?.decision.misja?.cel) || 0} /><Wykres months={t.months.filter((m) => m.round <= view)} /></div> : <p className="sheet mb-12 p-5">Nie wybraliście jeszcze typu firmy, więc ten miesiąc przepadł. Wybierzecie go na początku następnej rundy.</p>)}
 
           {l.blocks && (() => {
             const review = t.reviews[view];
             const editable = canEdit(c, view, !!review);
-            const form = <Praca key={`${view}-${editable}`} teamKey={key} lesson={l} initial={t.entries[view] ?? {}} editable={editable} extra={{ entries: t.entries, karty: view === 11 ? kartyPitchu(t) : [], months: t.months, bizId: t.bizId }} note={review?.note} fixed={!!review?.fixed} />;
+            const form = <Praca key={`${view}-${editable}`} teamKey={key} lesson={l} initial={t.entries[view] ?? {}} editable={editable} extra={{ entries: t.entries, karty: view === 11 ? kartyPitchu(t) : [], months: t.months, bizId: t.bizId, branzowa: c.szkola === "branzowa" }} note={review?.note} fixed={!!review?.fixed} />;
             return (
               <>
                 {!live && view === c.round && <p className="mb-6 rounded-[14px] bg-ink p-5 text-xl text-white">Za tę rundę macie <strong className="num">{review ? 0 : lessonPoints(l, t.entries[view] ?? {})} pkt</strong>.{view <= 4 && " Brakujące wpisy możecie uzupełnić do wejścia na rynek w rundzie 5."}</p>}

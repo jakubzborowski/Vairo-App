@@ -126,8 +126,8 @@ export function sygnaly(entries: Record<number, Values>, round: number): string[
   if (wpisy.some(przypadkowy)) out.push("Jeden z wpisów wygląda na przypadkowe znaki. Zajrzyj do odpowiedzi.");
   if (round >= 4 && decision?.co) {
     const score = wynikProgu((entries[4]?.plan as Item | undefined)?.prog, entries[4]?.testy);
-    if (score && !score.reached && decision.co === "dalej") out.push("Idą dalej, choć nie osiągnęli własnego progu. Zapytaj, co ich przekonało.");
-    if (score?.reached && decision.co === "porzucamy") out.push("Porzucają pomysł, choć testy przekroczyły ich próg. Zapytaj, dlaczego.");
+    if (score && !score.reached && decision.co === "dalej") out.push("Idą dalej, choć nie osiągnęli własnej granicy. Zapytaj, co ich przekonało.");
+    if (score?.reached && decision.co === "porzucamy") out.push("Porzucają pomysł, choć testy przekroczyły ich granicę. Zapytaj, dlaczego.");
   }
   if (round >= 4) {
     const rada = Object.values((entries[4]?.rada as Item | undefined) ?? {});

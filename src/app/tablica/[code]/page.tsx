@@ -4,6 +4,7 @@ import { Minutnik } from "@/components/minutnik";
 import { Puls } from "@/components/puls";
 import { Pionek, Tor } from "@/components/tor";
 import { firmName } from "@/lib/gra";
+import { CELE } from "@/lib/bilety";
 import { LEKCJE, isMarket, lekcja } from "@/lib/lekcje";
 import { dilemmaFor, eventFor } from "@/lib/market";
 import { odmiana, zl } from "@/lib/format";
@@ -40,6 +41,7 @@ export default async function Tablica({ params, searchParams }: { params: Promis
               <p className="text-xl">{l!.part}, runda {c.round} z 12</p>
               <h1 className="mt-1 max-w-[24ch] text-[clamp(2.2rem,4.6vw,4.4rem)]">{done ? (winners.length === 1 && c.showRank ? `Wygrywa zespół ${winners[0].name}` : "Koniec gry. Brawo!") : live ? l!.title : "Wyniki rundy"}</h1>
               <p className="mt-3 max-w-[50ch] text-[clamp(1.2rem,1.8vw,1.7rem)]">{done ? (winners.length === 1 && c.showRank ? `Firma „${firmName(winners[0])}” ma ${winners[0].total} punktów.` : "Każdy zespół przeszedł drogę od problemu do firmy.") : live ? l!.mission : l!.summary}</p>
+              {live && <p className="mt-3 max-w-[56ch] text-xl text-soft">Udało się, jeśli {CELE[l!.n].udane}.</p>}
             </div>
             {live && <Minutnik steps={l!.steps} startedAt={c.phaseAt} paused={c.paused} big />}
           </header>

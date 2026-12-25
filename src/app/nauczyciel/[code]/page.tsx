@@ -11,6 +11,7 @@ import { BIZ, dilemmaFor, type Decision } from "@/lib/market";
 import { kartyPitchu } from "@/lib/opis";
 import { sygnaly } from "@/lib/walidacja";
 import { lessonPoints } from "@/lib/punkty";
+import { SZYBCY } from "@/lib/bilety";
 import { odmiana, zl } from "@/lib/format";
 import { requireClass } from "@/lib/sesja";
 
@@ -120,8 +121,8 @@ export default async function Lekcja({ params }: { params: Promise<{ code: strin
               <div className="px-5 pb-4 pt-5"><h2 id="scen" className="text-2xl">{live ? "Co teraz" : `Plan lekcji ${shown.n}`}</h2><p className="mt-1 text-soft">{live ? "Pogrubione zdania możesz przeczytać na głos." : `Przygotuj: ${shown.prepare}`}</p></div>
               <Scenariusz steps={shown.steps} startedAt={c.phaseAt} live={live} paused={c.paused} />
             </section>
-            {live && <section className="rounded-[14px] border-2 border-vairo bg-white p-5"><h2 className="text-xl">Gdy zespół utknie</h2><p className="mt-1">{shown.stuck}</p></section>}
-            <p className="flex flex-wrap gap-5"><Link className="link" href={`/druk/karta/${shown.n}`}>Karta pracy {shown.n}</Link><Link className="link" href={`/druk/scenariusz/${shown.n}`}>Scenariusz do druku</Link></p>
+            {live && <section className="rounded-[14px] border-2 border-vairo bg-white p-5"><h2 className="text-xl">Gdy zespół utknie</h2><p className="mt-1">{shown.stuck}</p>{SZYBCY[shown.n] && <><h2 className="mt-4 text-xl">Gdy zespół skończył</h2><p className="mt-1">{SZYBCY[shown.n]}</p></>}</section>}
+            <p className="flex flex-wrap gap-x-5 gap-y-2"><Link className="link" href={`/druk/karta/${shown.n}`}>Karta pracy {shown.n}</Link><Link className="link" href={`/druk/bilet/${shown.n}`}>{shown.n === 12 ? "Samoocena" : "Bilet wyjścia"}</Link><Link className="link" href={`/druk/scenariusz/${shown.n}`}>Scenariusz do druku</Link><Link className="link" href="/druk/ocenianie">Ocenianie</Link></p>
           </aside>
         )}
       </div>
