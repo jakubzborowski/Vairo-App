@@ -6,7 +6,7 @@ export type Szkola = "lo" | "technikum" | "branzowa";
 export const SZKOLY: Record<Szkola, { name: string; akt: string; godziny: string }> = {
   lo: { name: "Liceum ogólnokształcące", akt: "Dz.U. 2024 poz. 1019, zał. nr 1", godziny: "2 godziny tygodniowo w całym cyklu, w rozszerzeniu dodatkowe 8" },
   technikum: { name: "Technikum", akt: "Dz.U. 2024 poz. 1019, zał. nr 1", godziny: "po 1 godzinie w klasach I i II, w rozszerzeniu dodatkowe 8" },
-  branzowa: { name: "Branżowa szkoła I stopnia", akt: "Dz.U. 2023 poz. 312, zał. nr 4a", godziny: "2 godziny tygodniowo w klasie I" },
+  branzowa: { name: "Branżowa szkoła I stopnia", akt: "Dz.U. 2026 poz. 1012, zał. nr 1", godziny: "2 godziny tygodniowo w klasie I" },
 };
 export const isSzkola = (v: unknown): v is Szkola => typeof v === "string" && Object.hasOwn(SZKOLY, v);
 /** W branżowej I stopnia nie ma zakresu rozszerzonego, więc kodów „R” nie pokazujemy. */

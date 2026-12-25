@@ -1,3 +1,5 @@
+> **Korekta 25.12.2026:** Dz.U. 2023 poz. 312 uchylono 1.09.2026. Obowiązuje Dz.U. 2026 poz. 1012, zał. 1. Numery P bez zmian.
+
 # Rynek 2: branżowa szkoła I i II stopnia oraz część zawodowa technikum
 Stan: 2026-12-25. Oznaczenia: [AKT] = tekst w Dz.U. (eli.gov.pl); [URZ] = dokument na portalu MEN/ZPE/IBE; [WT] = źródło wtórne; [NP] = niepotwierdzone; [WŁ] = nasz wniosek.
 Metoda: bez bezpośredniego pobierania (sieć zablokowana), wszystko przez WebFetch, który oddaje odpowiedź modelu, a nie surowy tekst. Numery sprawdzane drugim odczytem, gdzie zaznaczono. Przed drukiem materiałów handlowych numery warto porównać z PDF okiem człowieka. gov.pl i RCL nie dały się otworzyć.

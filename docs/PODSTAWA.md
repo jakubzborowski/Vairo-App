@@ -7,7 +7,7 @@ ktoś musi porównać numery punktów z PDF-em aktu.**
 
 | | LO | Technikum | Branżowa I st. |
 |---|---|---|---|
-| Akt | Dz.U. 2024 poz. 1019, zał. 1 | ten sam | Dz.U. 2023 poz. 312, zał. 4a |
+| Akt | Dz.U. 2024 poz. 1019, zał. 1 | ten sam | Dz.U. 2026 poz. 1012, zał. 1 (od 1.09.2026; poz. 312 z 2023 r. uchylona) |
 | Zakres | podstawowy (64 pkt), rozszerzony (97) | jak LO | tylko podstawowy (64), te same numery P |
 | Godziny (Dz.U. 2026 poz. 1028) | 2 w cyklu, kl. I lub II | 1 + 1, kl. I i II | 2, kl. I |
 
@@ -41,3 +41,9 @@ i próg liczony w trzech krokach ze sprawdzeniem każdego.
 - Reklamacja towaru: najpierw naprawa lub wymiana (schemat UOKiK, uokik.gov.pl/Download/716).
   Usługi mają inne zasady; tekst dylematu powinien obejrzeć prawnik.
 - Zysk w grze jest przed podatkiem, VAT pomijamy. Ekran wyniku mówi to wprost.
+
+## Czy gra wymaga dopuszczenia MEN
+Nie znaleźliśmy takiego przepisu (ustawa o systemie oświaty, Dz.U. 2025 poz. 881).
+Minister dopuszcza podręczniki (art. 22an), dyrektor dopuszcza program nauczania
+(art. 22a ust. 6), a nauczyciel może użyć oprogramowania (art. 22aa ust. 2).
+Kwalifikację gry powinien potwierdzić prawnik. Pełna analiza: badania/2026-12-25-m1-podstawa.md.
