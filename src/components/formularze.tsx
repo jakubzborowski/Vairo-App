@@ -129,7 +129,7 @@ export function UsunZespol({ code, teamId, name }: { code: string; teamId: numbe
   return <span className="flex flex-wrap gap-3"><button className="link text-bad" disabled={pending} onClick={() => start(async () => { await zespolAkcja(code, teamId, "usun"); })}>Tak, usuń zespół {name} i jego odpowiedzi</button><button className="link" onClick={() => setAsk(false)}>Zostaw</button></span>;
 }
 
-export function Ustawienia({ code, szkola, zawod, proste }: { code: string; szkola: Szkola; zawod: string; proste: boolean }) {
+export function Ustawienia({ code, szkola, zawod, proste, ukr }: { code: string; szkola: Szkola; zawod: string; proste: boolean; ukr: boolean }) {
   const [state, action, pending] = useActionState(ustawienia.bind(null, code), {});
   const [typ, setTyp] = useState(szkola);
   const jobs = ZAWODY.filter((z) => z.szkoly.includes(typ));
@@ -137,7 +137,8 @@ export function Ustawienia({ code, szkola, zawod, proste }: { code: string; szko
     <form action={action} className="flex w-full max-w-md flex-col gap-4">
       <L label="Typ szkoły" hint="Decyduje o tym, które punkty podstawy pokazuje raport."><select name="szkola" value={typ} onChange={(e) => setTyp(e.target.value as Szkola)} className="field">{Object.entries(SZKOLY).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</select></L>
       {jobs.length > 0 && <L label="Zawód" hint="Raport dopisze efekty kształcenia w zawodzie, które gra wspiera."><select key={typ} name="zawod" defaultValue={zawod} className="field"><option value="">Nie dopisuj</option>{jobs.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></L>}
-      <label className="flex items-start gap-3"><input type="checkbox" name="proste" value="tak" defaultChecked={proste} className="mt-1 size-5 shrink-0 accent-[var(--ink)]" /><span><span className="font-bold">Prostsze polecenia</span><span className="block text-soft">Krótsze zdania i otwarty słowniczek. Zadania i punkty zostają takie same.</span></span></label>
+      <label className="flex items-start gap-3"><input type="checkbox" name="proste" value="tak" defaultChecked={proste} className="mt-1 size-5 shrink-0 accent-[var(--ink)]" /><span><span className="font-bold">Prostszy język</span><span className="block text-soft">Krótsze zdania w całej grze i otwarty słowniczek. Zadania i punkty zostają takie same.</span></span></label>
+      <label className="flex items-start gap-3"><input type="checkbox" name="ukr" value="tak" defaultChecked={ukr} className="mt-1 size-5 shrink-0 accent-[var(--ink)]" /><span><span className="font-bold">Słowniczek także po ukraińsku</span><span className="block text-soft">Wersja robocza. Tłumaczenia nie sprawdziła jeszcze osoba, która zna ten język.</span></span></label>
       <Err r={state} />
       <div className="flex items-center gap-3"><button className="btn" disabled={pending}>Zapisz ustawienia</button>{state.ok && <span role="status" className="font-bold text-good">Zapisano</span>}</div>
     </form>

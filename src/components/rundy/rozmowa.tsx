@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "../latwe";
 import { useEffect, useId, useState } from "react";
 import { fieldDone, itemDone, text } from "@/lib/punkty";
 import { TRENING, sprawdzPytanie } from "@/lib/walidacja";
@@ -16,7 +17,7 @@ function Trening(p: RundaProps) {
   const upto = first < 0 ? TRENING.length - 1 : first;
   return (
     <div className="flex flex-col gap-5">
-      <p className="max-w-[62ch]">To Ola, wymyślona uczennica drugiej klasy. Ktoś chce zrobić aplikację z notatkami dla osób po chorobie. W każdej parze wybierzcie pytanie, z którego dowiecie się prawdy.</p>
+      <p className="max-w-[62ch]"><T>To Ola, wymyślona uczennica drugiej klasy. Ktoś chce zrobić aplikację z notatkami dla osób po chorobie. W każdej parze wybierzcie pytanie, z którego dowiecie się prawdy.</T></p>
       {TRENING.slice(0, upto + 1).map((t, i) => {
         const v = it[`t${i + 1}`], picked = v === "a" || v === "b" ? t[v] : null, good = v === t.good;
         return (
@@ -28,7 +29,7 @@ function Trening(p: RundaProps) {
                 ))}</div></fieldset>
             )}
             <div aria-live="polite" className="flex flex-col gap-2">
-              {picked && <><Dymek who="Wy" mine>{picked.q}</Dymek><Dymek who="Ola">{picked.odp}</Dymek>
+              {picked && <><Dymek who="Wy" mine>{picked.q}</Dymek><Dymek who="Ola"><T>{picked.odp}</T></Dymek>
                 <p className={`max-w-[62ch] border-l-4 pl-3 ${good ? "border-good" : "border-bad"}`}><strong>{good ? "To się przyda. " : "Z tego niewiele wynika. "}</strong>{picked.uwaga}{!good && " Spróbujcie drugiego pytania."}</p></>}
             </div>
           </section>
@@ -45,10 +46,10 @@ function Sprawdzian() {
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-2xl">Czy Wasze pytanie jest uczciwe?</h2>
-      <p className="max-w-[62ch]">Wpiszcie pytanie, które chcecie zadać. Program szuka słów, które zwykle psują rozmowę. Pytanie poprawiacie sami. Nic się tu nie zapisuje.</p>
+      <p className="max-w-[62ch]"><T>Wpiszcie pytanie, które chcecie zadać. Program szuka słów, które zwykle psują rozmowę. Pytanie poprawiacie sami. Nic się tu nie zapisuje.</T></p>
       <label htmlFor={id} className="font-bold">Nasze pytanie</label>
       <input id={id} value={q} maxLength={160} autoComplete="off" onChange={(e) => setQ(e.target.value)} className="field -mt-2" placeholder="Na przykład: Kiedy ostatnio…" />
-      <div role="status">{r && (r.ok ? <p className="border-l-4 border-good pl-3 font-bold">Nie widać typowych pułapek. Wypróbujcie je na prawdziwej osobie.</p> : <ul className="flex flex-col gap-2">{r.uwagi.map((u) => <li key={u} className="border-l-4 border-vairo pl-3">{u}</li>)}</ul>)}</div>
+      <div role="status">{r && (r.ok ? <p className="border-l-4 border-good pl-3 font-bold"><T>Nie widać typowych pułapek. Wypróbujcie je na prawdziwej osobie.</T></p> : <ul className="flex flex-col gap-2">{r.uwagi.map((u) => <li key={u} className="border-l-4 border-vairo pl-3">{u}</li>)}</ul>)}</div>
       <p className="text-soft">Dobre początki: „Kiedy ostatnio…”, „Co wtedy…”, „Ile czasu…”, „Opowiedz o…”.</p>
     </section>
   );
@@ -81,7 +82,7 @@ function Prawdziwe(p: RundaProps) {
       <nav aria-label="Rozmowy" className="flex flex-wrap gap-2">
         {list.map((x, k) => <button key={k} type="button" aria-current={k === i ? "true" : undefined} onClick={() => setI(k)} className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-full border-2 px-4 font-bold ${k === i ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"}`}><span className="num">{k + 1}</span>{itemDone(b, x) ? ({ tak: "Ma problem", troche: "Trochę", nie: "Nie ma" }[x.wynik]) : k < 3 ? "Rozmowa" : "Dodatkowa"}</button>)}
       </nav>
-      <div className="-mt-3"><p className="text-soft">Potrzebne są trzy rozmowy. Czwarta daje dodatkowe punkty.</p><p className="mt-1 max-w-[64ch]">Nie pytajcie o zdrowie, pieniądze w rodzinie ani sprawy, o których ktoś nie chce mówić. Nie zapisujcie nic, po czym można poznać rozmówcę.</p></div>
+      <div className="-mt-3"><p className="text-soft">Potrzebne są trzy rozmowy. Czwarta daje dodatkowe punkty.</p><p className="mt-1 max-w-[64ch]"><T>Nie pytajcie o zdrowie, pieniądze w rodzinie ani sprawy, o których ktoś nie chce mówić. Nie zapisujcie nic, po czym można poznać rozmówcę.</T></p></div>
       <Stoper key={i} />
       <section className="sheet flex flex-col gap-6 p-5 sm:p-6" aria-label={`Rozmowa ${i + 1}`}>
         {b.fields.map((f) => <Pole key={f.key + i} f={f} value={list[i][f.key] ?? ""} disabled={p.disabled} onChange={(v) => put(i, { [f.key]: v })} />)}

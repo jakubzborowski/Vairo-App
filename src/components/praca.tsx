@@ -15,10 +15,10 @@ import { Stan, useAutosave } from "./zapis";
 
 const RUNDY: Record<number, React.ComponentType<RundaProps>> = { 1: Polowanie, 2: Rozmowa, 3: Prototyp, 4: WagaDowodow, 11: Prezentacja };
 
-export function Praca({ teamKey, lesson, initial, editable, note, fixed, extra }: { teamKey: string; lesson: Lesson; initial: Values; editable: boolean; note?: string; fixed?: boolean; extra: Extra }) {
+export function Praca({ teamKey, lesson, initial, editable, note, fixed, extra, wersja }: { wersja: number; teamKey: string; lesson: Lesson; initial: Values; editable: boolean; note?: string; fixed?: boolean; extra: Extra }) {
   const [values, setValues] = useState<Values>(initial);
   const send = useCallback((v: Values, base: unknown) => zapisz(teamKey, lesson.n, v, base), [teamKey, lesson.n]);
-  const { status, save, flush } = useAutosave<Values>(send, initial, setValues, lesson.kroki ? 300 : 1000);
+  const { status, save, flush } = useAutosave<Values>(send, initial, setValues, lesson.kroki ? 300 : 1000, { dane: initial, wersja });
   const [pending, start] = useTransition();
   const patch = (p: Values) => { const next = { ...values, ...p }; setValues(next); save(next); };
   const progress = lessonProgress(lesson, values);

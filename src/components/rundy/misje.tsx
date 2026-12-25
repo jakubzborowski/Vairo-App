@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "../latwe";
 import { useId, useState } from "react";
 import { liczba, odmiana, zl } from "@/lib/format";
 import { ETAPY, GRANICA, OKRESY, PLAN_BUDZET, SMART, ZADANIA, ZRODLA, czytajPlan, gotoweD, graniceCelu, ocenPlan, smartDone, zapiszPlan } from "@/lib/dopasuj";
@@ -26,7 +27,7 @@ function TestCen({ biz, d, state, event, evidence, put }: MisjaProps) {
   const best = Math.max(...rows.map((r) => r.left)), scale = Math.max(1, ...rows.map((r) => Math.abs(r.left)));
   return (
     <div className="flex flex-col gap-6">
-      <Pytanie title="Sprawdźcie trzy różne ceny">Wystawcie próbną cenę. Zobaczycie, ilu osobom by odpowiadała i ile zostałoby Wam po zapłaceniu za towar, ludzi i czynsz. Wybierzcie też taką, która wydaje się za wysoka.</Pytanie>
+      <Pytanie title="Sprawdźcie trzy różne ceny"><T>Wystawcie próbną cenę. Zobaczycie, ilu osobom by odpowiadała i ile zostałoby Wam po zapłaceniu za towar, ludzi i czynsz. Wybierzcie też taką, która wydaje się za wysoka.</T></Pytanie>
       <div className="grid items-end gap-4 sm:grid-cols-[1fr_auto]"><div><label htmlFor={id} className="font-bold">Próbna cena: <span className="head num text-2xl">{zl(price)}</span></label><input id={id} type="range" min={range.min} max={range.max} value={price} onChange={(e) => setPrice(Number(e.target.value))} /></div>
         <button type="button" className="btn btn-main" disabled={tested.includes(price) || tested.length >= 5} onClick={() => put({ ceny: [...tested, price].join(",") })}>Sprawdź tę cenę</button></div>
       {rows.length > 0 && <ul className="flex flex-col gap-3" aria-label="Sprawdzone ceny">{rows.map((r) => (
@@ -58,7 +59,7 @@ function Cel({ biz, d, put }: MisjaProps) {
   const done = smartDone(d.misja?.smart, d.misja?.cel);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Pytanie title="Cel, który da się sprawdzić">Złóżcie cel firmy na sześć miesięcy. Dobry cel przechodzi pięć prób. Ich pierwsze litery tworzą słowo SMART.</Pytanie>
+      <Pytanie title="Cel, który da się sprawdzić"><T>Złóżcie cel firmy na sześć miesięcy. Dobry cel przechodzi pięć prób. Ich pierwsze litery tworzą słowo SMART.</T></Pytanie>
       <Kafelki legend="S. Co dokładnie chcecie?" name="co" opcje={SMART.co} value={a[0] ?? ""} onChange={(x) => set(0, x)} />
       <div><label htmlFor={id} className="font-bold">M. Ile ma być na koncie? <span className="head num text-2xl">{kwota ? zl(v) : "nieustalone"}</span></label><p className="text-soft">Zaczynacie z 20 000 zł.</p>
         <input id={id} type="range" min={21000} max={90000} step={1000} value={v} onChange={(e) => put({ cel: e.target.value })} />
@@ -78,7 +79,7 @@ function PlanKampanii({ d, put, branzowa }: MisjaProps) {
   const set = (id: string, x: Partial<{ oferta: string; start: number }>) => put({ plan: zapiszPlan({ ...plan, [id]: { ...(plan[id] ?? { oferta: "a", start: 0 }), ...x } }) });
   return (
     <div className="flex flex-col gap-7">
-      <Pytanie title="Plan kampanii">Reklama ma ruszyć w tym miesiącu. Macie 30 dni i najwyżej {zl(PLAN_BUDZET)}. Wybierzcie oferty i dotknijcie dni, w których każde zadanie ma się zacząć. Te pieniądze to część budżetu reklamy, gra nie pobierze ich drugi raz.</Pytanie>
+      <Pytanie title="Plan kampanii"><T p={<>Macie 30 dni i {zl(PLAN_BUDZET)}. Do każdego zadania wybierzcie ofertę. Potem dotknijcie dni, w których zadanie się zaczyna. Tych pieniędzy gra nie pobierze drugi raz.</>}>Reklama ma ruszyć w tym miesiącu. Macie 30 dni i najwyżej {zl(PLAN_BUDZET)}. Wybierzcie oferty i dotknijcie dni, w których każde zadanie ma się zacząć. Te pieniądze to część budżetu reklamy, gra nie pobierze ich drugi raz.</T></Pytanie>
       <ol className="flex flex-col gap-3">{ZADANIA.map((z) => {
         const x = plan[z.id], o = z.oferty.find((q) => q.id === (x?.oferta ?? (z.oferty.length === 1 ? "a" : "")));
         return (
@@ -122,8 +123,8 @@ function Kanal({ d, state, put }: MisjaProps) {
   const empty = /(najlepsz|innowacyjn|wyjątkow|profesjonaln|najwyższ|unikaln)/i.exec(h);
   return (
     <div className="flex flex-col gap-7">
-      <fieldset><legend className="head text-2xl font-bold">Gdzie Was znajdą klienci?</legend><p className="mb-3 max-w-[64ch]">Ten sam budżet w jednym miejscu daje więcej klientów, a w innym mniej. Pomyślcie, gdzie bywają ludzie, z którymi rozmawialiście. Wybór zostaje z Wami do końca gry.</p>
-        <div className="grid gap-2 sm:grid-cols-2">{KANALY.map((k) => <Karta key={k.id} name="kanal" on={d.misja?.kanal === k.id} onChange={() => put({ kanal: k.id })}><span className="block font-bold">{k.name}</span>{k.text}</Karta>)}</div></fieldset>
+      <fieldset><legend className="head text-2xl font-bold">Gdzie Was znajdą klienci?</legend><p className="mb-3 max-w-[64ch]"><T>Ten sam budżet w jednym miejscu daje więcej klientów, a w innym mniej. Pomyślcie, gdzie bywają ludzie, z którymi rozmawialiście. Wybór zostaje z Wami do końca gry.</T></p>
+        <div className="grid gap-2 sm:grid-cols-2">{KANALY.map((k) => <Karta key={k.id} name="kanal" on={d.misja?.kanal === k.id} onChange={() => put({ kanal: k.id })}><span className="block font-bold">{k.name}</span><T>{k.text}</T></Karta>)}</div></fieldset>
       <div><label htmlFor={id} className="head text-xl font-bold">Hasło, które przeczyta przechodzień</label><p className="text-soft">Dla kogo i co się zmieni? Najlepiej słowami z Waszych rozmów.</p>
         <input id={id} value={h} maxLength={70} autoComplete="off" onChange={(e) => put({ haslo: e.target.value })} className="field mt-1.5" placeholder="Na przykład: Rower naprawiony, zanim skończysz lekcje" />
         <p role="status" className="mt-1.5 min-h-6 font-bold">{empty ? `Słowo „${empty[0]}…” może napisać o sobie każdy. Co konkretnie zyska klient?` : h.length > 45 ? "Długie. Zdążycie to przeczytać, przechodząc obok?" : ""}</p></div>
@@ -164,7 +165,7 @@ function Prog({ d, months, put }: MisjaProps) {
   if (c.margin <= 0) return <p className="sheet p-5 font-bold">Wasza cena jest niższa niż koszt jednej sprzedaży. Na każdym kliencie tracicie, więc progu nie da się osiągnąć. Zacznijcie od podniesienia ceny.</p>;
   return (
     <div className="flex flex-col gap-7">
-      <Pytanie title="Od którego klienta zaczynacie zarabiać?">Weźcie liczby z poprzedniego miesiąca. Kto policzy próg, dostanie dokładniejszą prognozę.</Pytanie>
+      <Pytanie title="Od którego klienta zaczynacie zarabiać?"><T>Weźcie liczby z poprzedniego miesiąca. Kto policzy próg, dostanie dokładniejszą prognozę.</T></Pytanie>
       <fieldset><legend className="font-bold">1. Za co zapłacicie, nawet jeśli nie przyjdzie ani jeden klient?</legend>
         <div className="num mt-2 grid gap-2 sm:grid-cols-2">{tiles.map(([k, name, v]) => <Karta key={k} name="koszty" type="checkbox" on={c.picked.includes(k)} onChange={() => put({ koszty: (c.picked.includes(k) ? c.picked.filter((x) => x !== k) : [...c.picked, k]).join(",") })}><span className="font-bold">{name}</span> {zl(v)}</Karta>)}</div>
         <p role="status" className={`num mt-2 font-bold ${c.costsOk ? "text-good" : ""}`}>{c.picked.includes("sprzedaz") ? "Towar kupujecie tylko wtedy, gdy ktoś coś zamówi. Bez klientów ten koszt znika." : c.costsOk ? `Zgadza się. Razem ${zl(sum)}.` : c.picked.length ? `Na razie ${zl(sum)}. Czegoś jeszcze brakuje.` : ""}</p></fieldset>
@@ -180,7 +181,7 @@ function Ryzyko({ d, put }: MisjaProps) {
   const set = (tarcze: string[]) => put({ tarcze: tarcze.join(","), gotowe: "tak" });
   return (
     <div className="flex flex-col gap-6">
-      <Pytanie title="Przed czym się zabezpieczycie?">W tym miesiącu może się coś wydarzyć. Pomnóżcie szansę przez stratę i porównajcie z ceną zabezpieczenia. Możecie kupić jedno, wszystkie albo żadne. Szansa × strata to średnia, a nie to, co naprawdę zapłacicie. Droższe zabezpieczenie też może mieć sens, jeśli taka strata zamknęłaby firmę.</Pytanie>
+      <Pytanie title="Przed czym się zabezpieczycie?"><T>W tym miesiącu może się coś wydarzyć. Pomnóżcie szansę przez stratę i porównajcie z ceną zabezpieczenia. Możecie kupić jedno, wszystkie albo żadne. Szansa × strata to średnia, a nie to, co naprawdę zapłacicie. Droższe zabezpieczenie też może mieć sens, jeśli taka strata zamknęłaby firmę.</T></Pytanie>
       <div className="grid gap-3 md:grid-cols-3">{RYZYKA.map((x) => (
         <section key={x.id} className={`flex flex-col gap-3 rounded-[14px] border-2 bg-white p-4 ${on.includes(x.id) ? "border-ink" : "border-line"}`}><h3 className="text-xl">{x.name}</h3>
           <div className="flex gap-1" role="img" aria-label={`Szansa ${x.chance} na 100`}>{Array.from({ length: 10 }, (_, i) => <span key={i} className={`h-5 flex-1 rounded-sm border border-ink ${i < x.chance / 10 ? "bg-bad" : "bg-white"}`} />)}</div>

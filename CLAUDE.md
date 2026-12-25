@@ -19,6 +19,10 @@ Osobny produkt na gałęzi `szkoly`. Nigdy nie scalać z `main` głównego Vairo
   `karty | licz | podzial | wybor` (`typy.ts`); ekran `rundy/kroki-gry.tsx` jest jeden dla wszystkich.
 - **Skutki decyzji (`gry/skutki.ts`), bilety i `slowa.ts` tylko na serwerze.** Zespół widzi skutek dopiero po
   zamknięciu rundy i nie może już zmienić decyzji (`zamknieteDecyzje()` w `gra.ts`). Do przeglądarki nie idą też kroki scenariusza. Punkty są za powód znany przed decyzją, a nie za szczęście.
+- **Prostszy język:** `src/lib/latwe.ts` (gra o firmie, idzie do przeglądarki) i `src/lib/gry/latwe.ts` (krótkie gry
+  i skutki, tylko serwer). Klucz to oryginalne zdanie. Zmieniasz tekst w grze, popraw też klucz: pilnuje tego `tests/latwe.test.ts`.
+- **Ukraiński:** `src/lib/ukrainski.ts`. Dopóki `SPRAWDZONY = false`, ekran mówi, że to wersja robocza.
+- Drugie urządzenie zespołu dostaje zmiany przez `znacznikZespolu()` i `wersjaWpisu()`. Nowy zapis musi podbić `updated_at`.
 - Bohaterowie są zmyśleni. Własne pieniądze, plany i CV ucznia zostają na papierze.
 - Płaca minimalna i kwoty: raz w roku, lista plików w `docs/badania/2026-12-25-pieniadze-i-praca.md`.
 - Ekran nauczyciela i każda jego akcja przechodzi przez `teacherRow()`.

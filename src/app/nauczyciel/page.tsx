@@ -11,6 +11,7 @@ export default async function Nauczyciel({ searchParams }: { searchParams: Promi
     <main id="tresc" className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-8">
       <Link href="/" className="link">Strona główna</Link>
       <h1 className="mt-6 text-5xl">Panel nauczyciela</h1>
+      <p className="mt-3 text-lg">Pierwszy raz? <Link className="link" href="/druk/start">Przeczytaj, jak poprowadzić pierwszą lekcję</Link>. Zajmie to dwie minuty.</p>
       {mine.length > 0 && (
         <section className="mt-8"><h2 className="text-2xl">Twoje klasy na tym komputerze</h2>
           <ul className="sheet mt-3 divide-y divide-line">{mine.map((c) => (

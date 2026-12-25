@@ -56,6 +56,17 @@ Program sprawdza tylko, czy wpis jest pełny. O jakości decyduje nauczyciel:
 może odesłać rundę do poprawy, wtedy jej punkty znikają do czasu przyjęcia.
 Dowody dają przewagę na rynku: prognoza ma błąd od 40% (brak) do 8% (komplet).
 
+## Pierwsza lekcja i ankieta
+
+- `/druk/start`: jak poprowadzić pierwszą lekcję (jedna strona). Link jest w panelu.
+- `/druk/ankieta/<lekcja>`: trzy pytania na papierze, osobno dla uczniów i nauczyciela.
+
+## Prostszy język i ukraiński
+
+W ustawieniach klasy są dwa przełączniki. „Prostszy język” skraca zdania w całej grze.
+„Słowniczek także po ukraińsku” dodaje tłumaczenia słów. **To wersja robocza**: przed użyciem
+w szkole musi ją sprawdzić osoba, która zna ukraiński. Arkusz do sprawdzenia: `/druk/slowniczek`.
+
 ## Typy szkół
 
 Przy tworzeniu klasy wybierasz liceum, technikum albo szkołę branżową I stopnia.

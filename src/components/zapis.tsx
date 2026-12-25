@@ -6,7 +6,7 @@ import type { Result } from "@/app/akcje";
 export type Status = { kind: "idle" | "dirty" | "saving" | "saved" | "error"; message?: string };
 
 /** Zapis sam z siebie: sekundę po ostatniej zmianie, zawsze w kolejności. */
-export function useAutosave<T>(send: (value: T, base: unknown) => Promise<Result>, start: unknown, onMerged: (data: Record<string, unknown>) => void, opoznienie = 1000) {
+export function useAutosave<T>(send: (value: T, base: unknown) => Promise<Result>, start: unknown, onMerged: (data: Record<string, unknown>) => void, opoznienie = 1000, zdalny?: { dane: unknown; wersja: number }) {
   // Ostatni stan, który znały i to urządzenie, i serwer. Serwer łączy zmiany względem niego.
   const base = useRef(start);
   const merged = useRef(onMerged);
@@ -14,6 +14,7 @@ export function useAutosave<T>(send: (value: T, base: unknown) => Promise<Result
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const pending = useRef<{ value: T } | null>(null);
   const busy = useRef(false);
+  const znana = useRef(zdalny?.wersja ?? 0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sender = useRef(send);
   useEffect(() => { sender.current = send; }, [send]);
@@ -30,6 +31,7 @@ export function useAutosave<T>(send: (value: T, base: unknown) => Promise<Result
       try {
         const r = await sender.current(value, base.current);
         if (!r.error) {
+          znana.current = Math.max(znana.current, r.wersja ?? 0);
           // Gdy nikt nie pisał dalej, pokazujemy połączoną wersję z drugiego urządzenia.
           if (!pending.current && r.data) { base.current = r.data; merged.current(r.data); } else base.current = value;
         }
@@ -45,6 +47,18 @@ export function useAutosave<T>(send: (value: T, base: unknown) => Promise<Result
     busy.current = false;
   }, []);
   useEffect(() => { flushRef.current = flush; }, [flush]);
+
+  // Drugie urządzenie zespołu coś zapisało. Pokazujemy to od razu, chyba że ktoś tu właśnie pisze:
+  // wtedy zmiany połączy serwer przy najbliższym zapisie.
+  const wersja = zdalny?.wersja ?? 0;
+  const dane = useRef(zdalny?.dane);
+  useEffect(() => { dane.current = zdalny?.dane; });
+  useEffect(() => {
+    if (wersja <= znana.current || pending.current || busy.current || !dane.current) return;
+    znana.current = wersja;
+    base.current = dane.current;
+    merged.current(dane.current as Record<string, unknown>);
+  }, [wersja]);
 
   const save = useCallback((value: T) => {
     pending.current = { value };

@@ -6,7 +6,7 @@ import * as gra from "@/lib/gra";
 import { pokazowa } from "@/lib/pokaz";
 import { clearTeacher, setTeacher, teacherRow } from "@/lib/sesja";
 
-export type Result = { error?: string; ok?: boolean; data?: Record<string, unknown> };
+export type Result = { error?: string; ok?: boolean; data?: Record<string, unknown>; wersja?: number };
 
 function fail(error: unknown): Result {
   if (error instanceof gra.GameError) return { error: error.message };
@@ -74,7 +74,7 @@ export async function ustawienia(code: string, _: Result, form: FormData): Promi
   try {
     const row = await teacherRow(code);
     if (!row) return { error: "Sesja wygasła. Otwórz klasę ponownie hasłem." };
-    gra.saveSettings(row, form.get("szkola"), form.get("zawod"), form.get("proste") === "tak");
+    gra.saveSettings(row, form.get("szkola"), form.get("zawod"), form.get("proste") === "tak", form.get("ukr") === "tak");
     refresh();
     return { ok: true };
   } catch (e) { return fail(e); }
@@ -91,13 +91,13 @@ export async function usunKlase(code: string, _: Result, form: FormData): Promis
 }
 
 export async function zapisz(key: string, round: number, data: unknown, base: unknown): Promise<Result> {
-  try { return { ok: true, data: gra.saveWork(key, round, data, base) }; } catch (e) { return fail(e); }
+  try { const d = gra.saveWork(key, round, data, base); return { ok: true, data: d, wersja: gra.wersjaWpisu(gra.getTeam(key)!.team.id, round) }; } catch (e) { return fail(e); }
 }
 export async function poprawione(key: string, round: number): Promise<Result> {
   try { gra.markFixed(key, round); refresh(); return { ok: true }; } catch (e) { return fail(e); }
 }
 export async function zapiszDecyzje(key: string, round: number, data: unknown, base: unknown): Promise<Result> {
-  try { return { ok: true, data: gra.saveDecision(key, round, data, base) }; } catch (e) { return fail(e); }
+  try { const d = gra.saveDecision(key, round, data, base); return { ok: true, data: d, wersja: gra.wersjaWpisu(gra.getTeam(key)!.team.id, round) }; } catch (e) { return fail(e); }
 }
 export async function glosuj(key: string, ids: number[]): Promise<Result> {
   try { gra.vote(key, ids); refresh(); return { ok: true }; } catch (e) { return fail(e); }

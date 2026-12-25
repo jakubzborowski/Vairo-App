@@ -2,9 +2,17 @@
 
 import { useRef, useState } from "react";
 import { czytajD, type Zestaw } from "@/lib/dopasuj";
+import { useT } from "../latwe";
+
+/** Ten sam zestaw prostszymi słowami. Odpowiedzi i kolejność bez zmian. */
+const latwy = (z: Zestaw, t: (s: string) => string): Zestaw => {
+  const o = <X extends { label: string; bad?: string }>(x: X): X => ({ ...x, label: t(x.label), ...(x.bad ? { bad: t(x.bad) } : {}) });
+  return { ...z, intro: t(z.intro), bad: t(z.bad), koniec: t(z.koniec), opcje: z.opcje.map(o), karty: z.karty.map((k) => ({ ...k, q: t(k.q), qb: k.qb && t(k.qb), ok: t(k.ok), bad: k.bad && t(k.bad), opcje: k.opcje?.map(o) })) };
+};
 
 /** Jedna karta naraz. Pomyłka pokazuje podpowiedź i można wybrać jeszcze raz. */
-export function Dopasuj({ z, value, onChange, disabled, branzowa }: { z: Zestaw; value?: string; onChange: (v: string) => void; disabled?: boolean; branzowa: boolean }) {
+export function Dopasuj({ z: zestaw, value, onChange, disabled, branzowa }: { z: Zestaw; value?: string; onChange: (v: string) => void; disabled?: boolean; branzowa: boolean }) {
+  const t = useT(), z = latwy(zestaw, t);
   const a = czytajD(z, value);
   const [i, setI] = useState(() => Math.max(0, a.findIndex((x, k) => x !== z.karty[k].good)));
   const k = z.karty[i], opcje = k.opcje ?? z.opcje, picked = opcje.find((o) => o.id === a[i]), good = a[i] === k.good;

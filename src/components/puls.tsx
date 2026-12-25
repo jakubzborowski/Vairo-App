@@ -3,12 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-/** Odświeża ekran, gdy nauczyciel zmieni rundę (team) albo gdy zmieni się cokolwiek (nauczyciel). */
-export function Puls({ code, version, flow, teamKey }: { code: string; version: number; flow: number; teamKey?: string }) {
+/** Odświeża ekran, gdy nauczyciel zmieni rundę albo drugie urządzenie zespołu coś zapisze (zespół), albo gdy zmieni się cokolwiek (nauczyciel). */
+export function Puls({ code, version, flow, teamKey, praca }: { code: string; version: number; flow: number; teamKey?: string; praca?: string }) {
   const router = useRouter();
-  const seen = useRef(teamKey ? flow : version);
+  const seen = useRef(teamKey ? `${flow}/${praca}` : String(version));
   const [offline, setOffline] = useState(false);
-  useEffect(() => { seen.current = teamKey ? flow : version; }, [teamKey, flow, version]);
+  useEffect(() => { seen.current = teamKey ? `${flow}/${praca}` : String(version); }, [teamKey, flow, version, praca]);
   useEffect(() => {
     let stop = false;
     let fails = 0;
@@ -19,15 +19,15 @@ export function Puls({ code, version, flow, teamKey }: { code: string; version: 
         fails = 0;
         setOffline(false);
         if (res.status === 404) { router.refresh(); return; }
-        const data = (await res.json()) as { v: number; f: number };
-        const next = teamKey ? data.f : data.v;
+        const data = (await res.json()) as { v: number; f: number; t?: string };
+        const next = teamKey ? `${data.f}/${data.t}` : String(data.v);
         if (next !== seen.current) { seen.current = next; router.refresh(); }
       } catch {
         if (!stop && ++fails >= 2) setOffline(true);
       }
     };
     void tick();
-    const id = setInterval(tick, 3000);
+    const id = setInterval(tick, teamKey ? 2000 : 3000);
     return () => { stop = true; clearInterval(id); };
   }, [code, teamKey, router]);
   if (!offline) return null;

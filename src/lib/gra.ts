@@ -12,7 +12,7 @@ import { BLEDY, bledy, itemDone, lessonPoints, lessonProgress, sanitize, text, t
 export type Phase = "lobby" | "praca" | "wynik";
 export type ClassRow = {
   id: number; code: string; name: string; pin: string; token: string; round: number; phase: Phase;
-  show_rank: number; phase_at: number; created_at: number; version: number; flow: number; school: string; zawod: string; proste: number; paused: number; gra: string;
+  show_rank: number; phase_at: number; created_at: number; version: number; flow: number; school: string; zawod: string; proste: number; ukr: number; paused: number; gra: string;
 };
 export type TeamRow = { id: number; class_id: number; name: string; size: number; color: number; key: string; pin: string; seen_at: number; opinion: string };
 export type Review = { note: string; fixed: number };
@@ -32,7 +32,7 @@ export type TeamView = {
 export type ClassView = {
   gra: GraId; ostatnia: number;
   id: number; code: string; name: string; round: number; phase: Phase; showRank: boolean; phaseAt: number;
-  version: number; flow: number; szkola: Szkola; zawod: string; proste: boolean; paused: number; tablica: string; teams: TeamView[];
+  version: number; flow: number; szkola: Szkola; zawod: string; proste: boolean; ukr: boolean; paused: number; tablica: string; teams: TeamView[];
   log: Record<number, { started: number; closed: number | null }>;
 };
 
@@ -171,9 +171,9 @@ export function toggleRank(row: ClassRow) {
   bump(row.id, true);
 }
 
-export function saveSettings(row: ClassRow, schoolRaw: unknown, zawodRaw: unknown, proste: boolean) {
+export function saveSettings(row: ClassRow, schoolRaw: unknown, zawodRaw: unknown, proste: boolean, ukr = false) {
   const school = isSzkola(schoolRaw) ? schoolRaw : "lo";
-  db().prepare("update classes set school = ?, zawod = ?, proste = ? where id = ?").run(school, zawodFor(school, zawodRaw), proste ? 1 : 0, row.id);
+  db().prepare("update classes set school = ?, zawod = ?, proste = ?, ukr = ? where id = ?").run(school, zawodFor(school, zawodRaw), proste ? 1 : 0, ukr ? 1 : 0, row.id);
   bump(row.id, true);
 }
 
@@ -262,10 +262,17 @@ export function touch(teamId: number) {
   db().prepare("update teams set seen_at = ? where id = ?").run(now(), teamId);
 }
 
+/** Rośnie przy każdym zapisie. Po niej drugie urządzenie zespołu poznaje, że jest coś nowego. */
+export const wersjaWpisu = (teamId: number, round: number) =>
+  (db().prepare("select updated_at as v from entries where team_id = ? and round = ?").get(teamId, round) as { v: number } | undefined)?.v ?? 0;
+/** Znacznik całej pracy zespołu: wpisy i głosy. */
+export const znacznikZespolu = (teamId: number) =>
+  `${(db().prepare("select coalesce(sum(updated_at), 0) as v from entries where team_id = ?").get(teamId) as { v: number }).v}:${votesOf(teamId).sort((a, b) => a - b).join(",")}`;
+
 function put(teamId: number, classId: number, round: number, data: unknown) {
   tx(() => {
     db().prepare("insert into entries (team_id, round, data, updated_at) values (?,?,?,?) on conflict do update set data = excluded.data, updated_at = excluded.updated_at")
-      .run(teamId, round, JSON.stringify(data), now());
+      .run(teamId, round, JSON.stringify(data), Math.max(now(), wersjaWpisu(teamId, round) + 1));
     bump(classId);
   });
 }
@@ -418,7 +425,7 @@ export function viewClass(row: ClassRow): ClassView {
 
   const log: ClassView["log"] = {};
   for (const r of db().prepare("select * from rounds where class_id = ?").all(row.id) as { round: number; started_at: number; closed_at: number | null }[]) log[r.round] = { started: r.started_at, closed: r.closed_at };
-  return { gra, ostatnia: ostatnia(gra), id: row.id, code: row.code, name: row.name, round: row.round, phase: row.phase, showRank: !!row.show_rank, phaseAt: row.phase_at, version: row.version, flow: row.flow, szkola: isSzkola(row.school) ? row.school : "lo", zawod: row.zawod, proste: !!row.proste, paused: row.paused, tablica: boardKey(row), teams: views, log };
+  return { gra, ostatnia: ostatnia(gra), id: row.id, code: row.code, name: row.name, round: row.round, phase: row.phase, showRank: !!row.show_rank, phaseAt: row.phase_at, version: row.version, flow: row.flow, szkola: isSzkola(row.school) ? row.school : "lo", zawod: row.zawod, proste: !!row.proste, ukr: !!row.ukr, paused: row.paused, tablica: boardKey(row), teams: views, log };
 }
 
 /** Nazwa firmy: z prezentacji, z prototypu albo nazwa zespołu. */

@@ -107,7 +107,7 @@ export function pieniadze(entries: Record<number, Values>, code: string, doRundy
         if (bezpieczne >= 3000) w.pkt += 3;
         if ([k, l, o, a].filter((x) => x > 0).length >= 2) w.pkt += 1;
         if (k <= 4000) w.pkt += 1;
-        w.zdarzenia.push({ t: a ? ROK_AKCJI[rok].t : "Wasz podział po roku", text: `10 000 zł liczymy osobno, a na konto dopisujemy tylko zysk albo stratę. Lokata dała 3%, obligacje 4%. Razem ${zysk(ROK_AKCJI[rok].z) >= 0 ? "zysk" : "strata"} po roku, bez podatku.`, zl: zysk(ROK_AKCJI[rok].z) });
+        w.zdarzenia.push({ t: a ? ROK_AKCJI[rok].t : "Wasz podział po roku", text: `Te 10 000 zł liczymy osobno. Na konto dopisujemy tylko zysk albo stratę. Lokata dała 3%, obligacje 4%. Razem ${zysk(ROK_AKCJI[rok].z) >= 0 ? "zysk" : "strata"} po roku, bez podatku.`, zl: zysk(ROK_AKCJI[rok].z) });
         w.zdarzenia.push({ t: "Potrzebne 3000 zł", text: bezpieczne >= 3000 ? "Pieniądze były w bezpiecznym miejscu, więc Maja wyjęła je bez względu na to, co stało się z akcjami." : `Poza akcjami było tylko ${zl(bezpieczne)}. Resztę trzeba wziąć ze sprzedaży akcji, po takiej cenie, jaka akurat jest.` });
         if (a) ROK_AKCJI.forEach((r, i) => { if (i !== rok) w.inne.push({ t: r.t, text: "Ten sam podział w innym roku.", zl: zysk(r.z) }); });
       }

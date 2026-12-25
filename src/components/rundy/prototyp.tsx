@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "../latwe";
 import { PRAWA, gotoweD } from "@/lib/dopasuj";
 import { Dopasuj } from "./dopasuj";
 import { useState } from "react";
@@ -24,7 +25,7 @@ function Ryzyko(p: RundaProps) {
   const { b, it, put } = jeden(p, "ryzyko");
   return (
     <div className="flex flex-col gap-6">
-      <p className="max-w-[62ch]">Każdy pomysł stoi na kilku założeniach. Znajdźcie to, bez którego cały się przewróci. Właśnie je sprawdzicie w następnej rundzie.</p>
+      <p className="max-w-[62ch]"><T>Każdy pomysł stoi na kilku założeniach. Znajdźcie to, bez którego cały się przewróci. Właśnie je sprawdzicie w następnej rundzie.</T></p>
       {b.fields.map((f) => <Pole key={f.key} f={f} value={it[f.key] ?? ""} disabled={p.disabled} onChange={(v) => put({ [f.key]: v })} />)}
     </div>
   );
@@ -48,7 +49,7 @@ function Klocki(p: RundaProps) {
       {m.typ && m.typ !== "papier" && (
         <div className="grid items-start gap-8 md:grid-cols-[1fr_19rem]">
           <div className="flex flex-col gap-6">
-            <div><h2 className="text-xl">Klocki</h2><p className="text-soft">Kliknijcie, żeby dodać. Potrzebne są co najmniej 4, w tym 2 z Waszym tekstem.</p>
+            <div><h2 className="text-xl">Klocki</h2><p className="text-soft"><T>Kliknijcie, żeby dodać. Potrzebne są co najmniej 4, w tym 2 z Waszym tekstem.</T></p>
               <div className="mt-2 flex flex-wrap gap-2">{palette.map(([k, def]) => <button key={k} type="button" className="btn" disabled={p.disabled || m.klocki.length >= MAX_KLOCKOW} onClick={() => { put({ klocki: [...m.klocki, { k, t: def.start }] }); setSel(m.klocki.length); }}>+ {def.name}</button>)}</div>
               {m.klocki.length >= MAX_KLOCKOW && <p className="mt-2 font-bold">Więcej się nie zmieści. Co można usunąć?</p>}</div>
             {cur && sel !== null && (

@@ -31,13 +31,13 @@ Sprawdzone przez czterech agentów (analityk, tester, uczeń, nauczycielka). To 
 - opłaty za znak towarowy: uprp.gov.pl.
 
 ## Jeszcze nie zrobione
-- gdy dwa urządzenia zespołu wybiorą różne decyzje, liczy się ostatni zapis, a pierwsze urządzenie zobaczy to dopiero po odświeżeniu,
+- gdy dwa urządzenia zmienią to samo pole w tej samej chwili, zostaje ostatni zapis (oba widzą go po około 2 sekundach),
 - decyzja o PPK i porównanie OC pojazdu lub ubezpieczenia mieszkania (pełny P IV.13),
 - wersja dla szkoły podstawowej,
 - test z prawdziwą klasą i opinia nauczyciela,
 - limit długu firmy,
 - 10 punktów za głosowanie to nadal częściowo konkurs popularności,
 - więcej branż, słownictwo dylematów pod branżę,
-- „Prostsze teksty” nie obejmują jeszcze misji i kart,
-- słowniczek ukraiński (projekt w badaniach, musi go sprawdzić osoba znająca język),
+- prostszy język nie obejmuje wydruków ani panelu nauczyciela,
+- słowniczek ukraiński czeka na sprawdzenie przez osobę znającą język (arkusz: /druk/slowniczek),
 - luki podstawy z [PODSTAWA.md](PODSTAWA.md).

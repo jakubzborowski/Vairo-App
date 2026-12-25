@@ -7,12 +7,15 @@ import { Praca } from "@/components/praca";
 import { Puls } from "@/components/puls";
 import { Rynek } from "@/components/rynek";
 import { Pionek } from "@/components/tor";
-import { zamknieteDecyzje, canEdit, firmName, getTeam, viewClass, votesNeeded, votesOf } from "@/lib/gra";
+import { wersjaWpisu, zamknieteDecyzje, znacznikZespolu, canEdit, firmName, getTeam, viewClass, votesNeeded, votesOf } from "@/lib/gra";
 import { GRY, demoDay, lekcjaGry, rynek, slug } from "@/lib/gry";
 import { Konto, Skutki } from "@/components/skutki";
 import { START, eventFor, type Decision } from "@/lib/market";
 import { kartyPitchu } from "@/lib/opis";
+import { ProstyJezyk } from "@/components/latwe";
+import { latwiej } from "@/lib/gry/latwe";
 import { prosto, slowa as slowaLekcji } from "@/lib/slowa";
+import { SPRAWDZONY, UKR } from "@/lib/ukrainski";
 import { lessonPoints } from "@/lib/punkty";
 
 export const metadata = { title: "Gra" };
@@ -35,8 +38,8 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
   const before = t.months.filter((m) => m.round < view).at(-1);
 
   return (
-    <main id="tresc" className="mx-auto max-w-5xl px-4 pt-5">
-      <Puls code={c.code} version={c.version} flow={c.flow} teamKey={key} />
+    <ProstyJezyk on={c.proste}><main id="tresc" className="mx-auto max-w-5xl px-4 pt-5">
+      <Puls code={c.code} version={c.version} flow={c.flow} teamKey={key} praca={znacznikZespolu(t.id)} />
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b-2 border-ink pb-3">
         <p className="flex min-w-0 items-center gap-3"><Pionek name={t.name} color={t.color} size={30} /><span className="head min-w-0 break-words text-xl font-bold">{t.name}</span></p>
         <p className="num">Numer zespołu: <strong>{t.pin}</strong>{c.round > 0 && c.showRank && <span className="ml-5 font-bold">{t.total} pkt</span>}</p>
@@ -64,21 +67,21 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
             <p className="mt-2 max-w-[60ch] text-xl">{live ? (c.proste ? prosto(l) : l.mission) : l.summary}</p>
             {live && !c.proste && <p className="mt-2 hidden max-w-[65ch] text-soft sm:block">{l.why}</p>}
             {!live && <p className="mt-3"><Link className="link" href={`/druk/nauka/${slug(l)}`}>Co warto zapamiętać z tej lekcji</Link></p>}
-            {slowa.length > 0 && <details open={c.proste} className="mt-3 max-w-[65ch]"><summary className="link w-fit">Słowniczek</summary><dl className="mt-2 flex flex-col gap-1.5">{slowa.map((x) => <div key={x.slowo}><dt className="inline font-bold">{x.slowo}: </dt><dd className="inline">{x.opis}</dd></div>)}</dl></details>}
+            {slowa.length > 0 && <details open={c.proste || c.ukr} className="mt-3 max-w-[65ch]"><summary className="link w-fit">Słowniczek</summary><dl className="mt-2 flex flex-col gap-1.5">{slowa.map((x) => <div key={x.slowo}><dt className="inline font-bold">{x.slowo}: </dt><dd className="inline">{x.opis}</dd>{c.ukr && UKR[x.opis] && <dd lang="uk" className="border-l-4 border-line pl-3"><strong>{UKR[x.opis][0]}:</strong> {UKR[x.opis][1]}</dd>}</div>)}</dl>{c.ukr && !SPRAWDZONY && <p className="mt-2 text-soft">Tłumaczenie robocze. Jeśli widzicie błąd, powiedzcie nauczycielowi.</p>}</details>}
           </div>
 
           {isMarket(view) && (live ? (
-            <Rynek key={view} branzowa={c.szkola === "branzowa"} teamKey={key} round={view} bizId={t.bizId} saved={(t.entries[view] as unknown as Decision | undefined) ?? null} previous={before?.decision ?? null} state={before?.after ?? START} event={eventFor(c.code, view)} evidence={t.evidence} months={t.months.filter((m) => m.round < view)} />
+            <Rynek key={view} wersja={wersjaWpisu(t.id, view)} branzowa={c.szkola === "branzowa"} teamKey={key} round={view} bizId={t.bizId} saved={(t.entries[view] as unknown as Decision | undefined) ?? null} previous={before?.decision ?? null} state={before?.after ?? START} event={eventFor(c.code, view)} evidence={t.evidence} months={t.months.filter((m) => m.round < view)} />
           ) : month && t.bizId ? <div className="flex flex-col gap-6 pb-12"><Miesiac r={month} bizId={t.bizId} cel={Number(t.months[0]?.decision.misja?.cel) || 0} /><Wykres months={t.months.filter((m) => m.round <= view)} /></div> : <p className="sheet mb-12 p-5">Nie wybraliście jeszcze typu firmy, więc ten miesiąc przepadł. Wybierzecie go na początku następnej rundy.</p>)}
 
           {l.blocks && (() => {
             const review = t.reviews[view];
             const editable = canEdit(c, view, !!review);
-            const form = <Praca key={`${view}-${editable}`} teamKey={key} lesson={{ ...l, steps: [], stuck: "", prepare: "", why: "" }} initial={t.entries[view] ?? {}} editable={editable} extra={{ entries: t.entries, karty: c.gra === "firma" && view === 11 ? kartyPitchu(t) : [], months: t.months, bizId: t.bizId, branzowa: c.szkola === "branzowa", zamkniete: zamknieteDecyzje(found.row, view, t.entries[view]) }} note={review?.note} fixed={!!review?.fixed} />;
+            const form = <Praca key={`${view}-${editable}`} teamKey={key} wersja={wersjaWpisu(t.id, view)} lesson={{ ...(c.proste && l.kroki ? { ...l, kroki: latwiej(l.kroki) } : l), steps: [], stuck: "", prepare: "", why: "" }} initial={t.entries[view] ?? {}} editable={editable} extra={{ entries: t.entries, karty: c.gra === "firma" && view === 11 ? kartyPitchu(t) : [], months: t.months, bizId: t.bizId, branzowa: c.szkola === "branzowa", zamkniete: zamknieteDecyzje(found.row, view, t.entries[view]) }} note={review?.note} fixed={!!review?.fixed} />;
             return (
               <>
                 {!live && view === c.round && <p className="mb-6 rounded-[14px] bg-ink p-5 text-xl text-white">Za tę rundę macie <strong className="num">{review ? 0 : lessonPoints(l, t.entries[view] ?? {})} pkt</strong>{c.gra !== "firma" && ` za zadania${wynik ? ` i ${wynik.pkt} pkt za decyzje` : ""}`}.{c.gra === "firma" && view <= 4 && " Brakujące wpisy możecie uzupełnić do wejścia na rynek w rundzie 5."}</p>}
-                {wynik && <div className="mb-10 flex flex-col gap-6"><Skutki gra={c.gra} w={wynik} />{c.gra === "pieniadze" && view === c.ostatnia && <Konto wyniki={t.skutki} />}</div>}
+                {wynik && <div className="mb-10 flex flex-col gap-6"><Skutki gra={c.gra} w={c.proste ? latwiej(wynik) : wynik} />{c.gra === "pieniadze" && view === c.ostatnia && <Konto wyniki={t.skutki} />}</div>}
                 {form}
               </>
             );
@@ -92,7 +95,7 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
             </section>
           )}
           {demoDay(c.gra, view) && (live ? (
-            <div className="pb-12"><Glosy teamKey={key} need={votesNeeded(c.teams.length - 1)} initial={votesOf(t.id)} others={c.teams.filter((o) => o.id !== t.id).map((o) => ({ id: o.id, name: o.name, firm: firmName(o) }))} /></div>
+            <div className="pb-12"><Glosy key={votesOf(t.id).join()} teamKey={key} need={votesNeeded(c.teams.length - 1)} initial={votesOf(t.id)} others={c.teams.filter((o) => o.id !== t.id).map((o) => ({ id: o.id, name: o.name, firm: firmName(o) }))} /></div>
           ) : (
             <section className="sheet mb-12 p-6">
               {c.showRank && <p className="head num text-6xl font-extrabold">{t.total} pkt</p>}
@@ -103,6 +106,6 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
           ))}
         </>
       )}
-    </main>
+    </main></ProstyJezyk>
   );
 }

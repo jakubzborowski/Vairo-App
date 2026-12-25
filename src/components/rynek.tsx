@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "./latwe";
 import { useCallback, useId, useState } from "react";
 import { zapiszDecyzje } from "@/app/akcje";
 import { ODSETKI, BIZ, tempo, MAX_PEOPLE, MAX_SPEND, PRICE_RANGE, budgetFor, defaultDecision, isBiz, dilemmaFor, forecast, normalizeDecision, misjaDone, misja2Done, rachunki, kupiony, type BizId, type Decision, type FirmState, type MarketEvent, type Misja, type MonthResult } from "@/lib/market";
@@ -26,7 +27,8 @@ function Suwak({ label, hint, value, min, max, step, unit, onChange }: { label: 
   );
 }
 
-export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state, event, evidence, months, branzowa }: {
+export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state, event, evidence, months, branzowa, wersja }: {
+  wersja: number;
   branzowa: boolean;
   months: MonthResult[];
   teamKey: string; round: number; bizId: BizId | null; saved: Decision | null; previous: Decision | null; state: FirmState; event: MarketEvent; evidence: number;
@@ -36,7 +38,7 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
   const [d, setD] = useState<Decision | null>(() => saved ?? (biz ? (previous ? { ...previous, choice: null, misja: {} } : defaultDecision(biz)) : null));
   const [confirmed, setConfirmed] = useState(!!saved);
   const send = useCallback((v: Decision & { biz: BizId }, base: unknown) => zapiszDecyzje(teamKey, round, v, base), [teamKey, round]);
-  const { status, save } = useAutosave<Decision & { biz: BizId }>(send, d ? { ...d, biz: savedBiz } : {}, (x) => { setD(x as unknown as Decision); if (isBiz(x.biz)) setBiz(x.biz); });
+  const { status, save } = useAutosave<Decision & { biz: BizId }>(send, d ? { ...d, biz: savedBiz } : {}, (x) => { setD(x as unknown as Decision); if (isBiz(x.biz)) setBiz(x.biz); setConfirmed(true); }, 1000, { dane: saved && { ...saved, biz: (saved as Decision & { biz?: BizId }).biz ?? savedBiz }, wersja });
 
   const pick = (id: BizId) => { const next = defaultDecision(BIZ[id]); setBiz(id); setD(next); setConfirmed(true); save({ ...next, biz: id }); };
   const change = (patch: Partial<Decision>) => {
@@ -63,7 +65,7 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
   const steps: Krok[] = [];
   if (round === 5 || !savedBiz) steps.push({ title: "Typ firmy", done: !!bizId, el: <fieldset>
           <legend className="head text-2xl font-bold">Jaki typ firmy prowadzicie?</legend>
-          <p className="text-soft">Wybierzcie najbliższy Waszemu pomysłowi albo zawodowi. Zasady są równe, różni się skala: mało drogich napraw albo dużo tanich rachunków. Potem typu nie da się zmienić.</p>
+          <p className="text-soft"><T>Wybierzcie najbliższy Waszemu pomysłowi albo zawodowi. Zasady są równe, różni się skala: mało drogich napraw albo dużo tanich rachunków. Potem typu nie da się zmienić.</T></p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {Object.values(BIZ).map((b) => (
               <label key={b.id} className={`cursor-pointer rounded-[14px] border-2 p-4 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-ink ${bizId === b.id ? "border-ink bg-ink text-white" : "border-line bg-white"}`}>
@@ -80,7 +82,7 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
   if (dilemma && biz && d) steps.push({ title: "Dylemat", done: !!d.choice, el: <fieldset className="sheet p-5 sm:p-6">
           <legend className="sr-only">Dylemat: {dilemma.title}</legend>
           <h2 className="text-2xl">Dylemat: {dilemma.title}</h2>
-          <p className="mt-1">{dilemma.text}</p>
+          <p className="mt-1"><T>{dilemma.text}</T></p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {(["a", "b"] as const).map((k) => (
               <label key={k} className={`cursor-pointer rounded-[10px] border-2 p-4 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-ink ${d.choice === k ? "border-ink bg-tint" : "border-line"}`}>
@@ -113,7 +115,7 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
               {reserve < -3000 && <p className="mt-3 rounded-lg bg-white p-3 font-bold text-bad">Nawet przy najlepszej prognozie stracicie około {zl(Math.round(-reserve / 500) * 500)}. Na pewno?</p>}
               {dilemma?.ukryty && <p className="mt-3 text-sm">Prognoza nie zna skutków dylematu.</p>}
               {bonus && <p className="mt-3 text-sm">Policzyliście próg, więc prognoza jest dokładniejsza.</p>}
-              {f.err > 15 && <p className="mt-3 text-sm">Zespoły, które zebrały więcej dowodów w rundach 1–4, widzą dokładniejszą prognozę.</p>}
+              {f.err > 15 && <p className="mt-3 text-sm"><T>Zespoły, które zebrały więcej dowodów w rundach 1–4, widzą dokładniejszą prognozę.</T></p>}
             </div>
             <dl className="sheet num grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 p-5">
               <dt>Na koncie</dt><dd className={`text-right font-bold ${state.cash < 0 ? "text-bad" : ""}`}>{zl(state.cash)}</dd>
@@ -131,11 +133,11 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
     <div className="flex flex-col gap-7">
       <section className="rounded-[14px] border-2 border-ink bg-white p-5">
         <h2 className="text-xl">{event.title}</h2>
-        <p className="mt-1">{event.text}</p>
+        <p className="mt-1"><T>{event.text}</T></p>
       </section>
-      {state.cash < 0 && <p className="sheet p-4">Macie dług. Gra dolicza 1% miesięcznie, czyli około 12% rocznie. Prawdziwy bank mógłby odmówić pożyczki.</p>}
+      {state.cash < 0 && <p className="sheet p-4"><T>Macie dług. Gra dolicza 1% miesięcznie, czyli około 12% rocznie. Prawdziwy bank mógłby odmówić pożyczki.</T></p>}
       <Kroki steps={steps} />
-      <details className="max-w-[65ch]"><summary className="link w-fit">Czego ta gra nie pokazuje</summary><p className="mt-2">To uproszczona gra. W prawdziwej firmie jest jeszcze VAT, podatek i składki ZUS właściciela. Nie da się zatrudnić ani zwolnić kogoś na jeden miesiąc, bo obowiązuje okres wypowiedzenia. Zespół założycieli pracuje w grze za darmo. Wszyscy płacą od razu. Reklama i cena działają tu zawsze według tego samego wzoru, a w życiu trzeba to sprawdzić.</p></details>
+      <details className="max-w-[65ch]"><summary className="link w-fit">Czego ta gra nie pokazuje</summary><p className="mt-2"><T>To uproszczona gra. W prawdziwej firmie jest jeszcze VAT, podatek i składki ZUS właściciela. Nie da się zatrudnić ani zwolnić kogoś na jeden miesiąc, bo obowiązuje okres wypowiedzenia. Zespół założycieli pracuje w grze za darmo. Wszyscy płacą od razu. Reklama i cena działają tu zawsze według tego samego wzoru, a w życiu trzeba to sprawdzić.</T></p></details>
       <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t-2 border-ink bg-paper px-4 py-3">
         {confirmed ? <Stan status={status.kind === "idle" ? { kind: "saved" } : status} /> : <p className="font-bold">{biz ? "Nie podjęliście jeszcze decyzji." : "Zacznijcie od wyboru typu firmy."}</p>}
         {!confirmed && biz && <button className="btn btn-main" onClick={() => change({})}>Zatwierdzamy bez zmian</button>}

@@ -125,9 +125,10 @@ export default async function Lekcja({ params }: { params: Promise<{ code: strin
             {reszta.length > 0 && <section className="sheet overflow-hidden" aria-labelledby="reszta">
               <div className="px-5 pb-4 pt-5"><h2 id="reszta" className="text-2xl">Dokończ lekcję {l!.n}</h2></div>
               <Scenariusz steps={reszta} startedAt={0} live={false} />
-              <p className="flex flex-wrap gap-x-5 gap-y-2 border-t border-line px-5 py-4"><Link className="link" href={`/druk/bilet/${slug(l!)}`}>{demoDay(c.gra, l!.n) ? "Samoocena" : `Bilet wyjścia ${l!.n}`}</Link><Link className="link" href={`/druk/nauka/${slug(l!)}`}>Co warto zapamiętać {l!.n}</Link></p>
+              <p className="flex flex-wrap gap-x-5 gap-y-2 border-t border-line px-5 py-4"><Link className="link" href={`/druk/bilet/${slug(l!)}`}>{demoDay(c.gra, l!.n) ? "Samoocena" : `Bilet wyjścia ${l!.n}`}</Link><Link className="link" href={`/druk/nauka/${slug(l!)}`}>Co warto zapamiętać {l!.n}</Link><Link className="link" href={`/druk/ankieta/${slug(l!)}`}>Ankieta po lekcji</Link></p>
             </section>}
             {shown && !done && <>
+            {c.round === 0 && <section className="rounded-[14px] border-2 border-vairo bg-white p-5"><h2 className="text-xl">Prowadzisz pierwszy raz?</h2><p className="mt-1"><Link className="link" href="/druk/start">Twoja pierwsza lekcja, krok po kroku</Link>. Jedna strona, dwie minuty czytania.</p></section>}
             <section className="sheet overflow-hidden" aria-labelledby="scen">
               <div className="px-5 pb-4 pt-5"><h2 id="scen" className="text-2xl">{live ? "Co teraz" : `Plan lekcji ${shown.n}`}</h2><p className="mt-1 text-soft">{live ? "Pogrubione zdania możesz przeczytać na głos." : `Przygotuj: ${shown.prepare}`}</p></div>
               {live || reszta.length === 0 ? <Scenariusz steps={shown.steps} startedAt={c.phaseAt} live={live} paused={c.paused} /> : <details className="border-t border-line"><summary className="cursor-pointer px-5 py-4 font-bold">Pokaż przebieg</summary><Scenariusz steps={shown.steps} startedAt={0} live={false} /></details>}
@@ -142,7 +143,8 @@ export default async function Lekcja({ params }: { params: Promise<{ code: strin
         <summary className="cursor-pointer font-bold">Ustawienia klasy</summary>
         <div className="mt-5 flex flex-col items-start gap-8">
           <div><p className="mb-2">{c.showRank ? "Tablica pokazuje punkty i miejsca zespołów." : "Punkty i miejsca są ukryte na tablicy i u zespołów."}</p><Ruch code={c.code} what="ranking">{c.showRank ? "Ukryj ranking" : "Pokaż ranking"}</Ruch></div>
-          <Ustawienia code={c.code} szkola={c.szkola} zawod={c.zawod} proste={c.proste} />
+          <Ustawienia code={c.code} szkola={c.szkola} zawod={c.zawod} proste={c.proste} ukr={c.ukr} />
+          <p><Link className="link" href="/druk/slowniczek">Słowniczek polsko-ukraiński do druku</Link></p>
           <div><h3 className="mb-2 text-xl">Usuwanie danych</h3><UsunKlase code={c.code} /></div>
         </div>
       </details>

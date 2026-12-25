@@ -15,6 +15,7 @@ export default async function Program({ searchParams }: { searchParams: Promise<
       {gra.id === "firma" ? <><p className="mt-3">Podstawa programowa wymienia wśród zalecanych metod m.in. pracę zespołową, symulacje biznesowe i elementy grywalizacji (Dz.U. 2024 poz. 1019, s. 235; dla szkoły branżowej I stopnia Dz.U. 2026 poz. 1012, s. 87).</p>
       <p className="mt-3"><Link className="link" href="/druk/ocenianie">Jak ocenić projekt: kryteria, zdania dla uczniów, kartka dla rodziców</Link></p></>
         : <><p className="mt-3"><Link className="link" href="/druk/ocenianie">Jak ocenić pracę uczniów</Link></p><p className="mt-3 max-w-[62ch]">Bohater jest zmyślony. Uczniowie nie wpisują do gry niczego o swoich pieniądzach, rodzinie ani planach: to zostaje na ich kartkach. Kwoty i przepisy są z grudnia 2026 i dotyczą roku 2027.</p></>}
+      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1"><Link className="link" href="/druk/start">Jak poprowadzić pierwszą lekcję</Link><Link className="link" href="/druk/slowniczek">Słowniczek polsko-ukraiński</Link></p>
       {parts.map((part) => (
         <section key={part} className="mt-10">
           <h2 className="text-3xl">{parts.length > 1 ? part : "Lekcje"}</h2>
@@ -27,7 +28,7 @@ export default async function Program({ searchParams }: { searchParams: Promise<
                   <p className="mt-1">{l.mission}</p>
                   <p className="mt-1 text-soft">Cel: {CELE[s].cel}.</p>
                   <p className="mt-1 text-soft">{l.podstawa.join(", ")}{l.czesciowo.length > 0 && `${l.podstawa.length ? "; c" : "C"}zęściowo ${l.czesciowo.join(", ")}`}</p>
-                  <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1">{[["scenariusz", "Scenariusz"], ["karta", "Karta pracy"], ["bilet", s === "12" ? "Samoocena" : "Bilet wyjścia"], ["nauka", "Co warto zapamiętać"]].map(([k, t]) => <Link key={k} className="link" href={`/druk/${k}/${s}`}>{t}<span className="sr-only">, lekcja {l.n}</span></Link>)}</p>
+                  <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1">{[["scenariusz", "Scenariusz"], ["karta", "Karta pracy"], ["bilet", s === "12" ? "Samoocena" : "Bilet wyjścia"], ["nauka", "Co warto zapamiętać"], ["ankieta", "Ankieta"]].map(([k, t]) => <Link key={k} className="link" href={`/druk/${k}/${s}`}>{t}<span className="sr-only">, lekcja {l.n}</span></Link>)}</p>
                 </div>
               </li>
             ); })}

@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "../latwe";
 import { ArrowDown, ArrowUp, GripVertical, X } from "lucide-react";
 import { MAX_SLAJDOW, SLAJD_MIN, itemDone, readSlajdy, slajdyDone } from "@/lib/punkty";
 import { Makieta } from "../makieta";
@@ -46,8 +47,8 @@ function Uklad(p: RundaProps) {
   const groups = new Set(slides.map((s) => karty.get(s.id)?.grupa));
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-[62ch]">Przeciągnijcie slajdy albo użyjcie strzałek. Do każdego dopiszcie jedno zdanie, które powiecie na głos.</p>
-      {!groups.has("Dowody") && <p className="border-l-4 border-vairo pl-3 font-bold">Nie macie żadnego dowodu. Skąd publiczność ma wiedzieć, że to prawda?</p>}
+      <p className="max-w-[62ch]"><T>Przeciągnijcie slajdy albo użyjcie strzałek. Do każdego dopiszcie jedno zdanie, które powiecie na głos.</T></p>
+      {!groups.has("Dowody") && <p className="border-l-4 border-vairo pl-3 font-bold"><T>Nie macie żadnego dowodu. Skąd publiczność ma wiedzieć, że to prawda?</T></p>}
       <ol className="flex flex-col gap-3">
         {slides.map((s, i) => {
           const k = karty.get(s.id);

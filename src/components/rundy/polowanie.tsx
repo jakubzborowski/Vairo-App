@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "../latwe";
 import { useRef, useState } from "react";
 import { itemDone, text, type Item } from "@/lib/punkty";
 import { Kroki, Pole } from "../pola";
@@ -101,7 +102,7 @@ function Mapa(p: RundaProps) {
           })}
         </div>
         <p className="mt-1 flex justify-between font-bold"><span>Trochę irytuje, rzadko</span><span>Codziennie</span></p>
-        <p className="mt-2 text-soft">Przeciągnijcie numery na mapę albo ustawcie je suwakami.</p>
+        <p className="mt-2 text-soft"><T>Przeciągnijcie numery na mapę albo ustawcie je suwakami.</T></p>
       </div>
       <div className="flex flex-col gap-4">
         <div className="border border-ink/25 p-4" style={{ background: NOTE[picked] }}>

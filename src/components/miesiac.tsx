@@ -1,3 +1,4 @@
+import { T } from "./latwe";
 import { BIZ, dilemmaFor, wartosc, type BizId, type MonthResult } from "@/lib/market";
 import { liczba, odmiana, zl } from "@/lib/format";
 
@@ -25,15 +26,15 @@ export function Miesiac({ r, bizId, cel }: { r: MonthResult; bizId: BizId; cel: 
         <p className={`head num text-5xl font-extrabold ${r.profit >= 0 ? "text-good" : "text-bad"}`}>{zl(Math.abs(r.profit))}</p>
         <p className="num mt-2">Na koncie macie {zl(r.after.cash)}. Zysk liczymy przed podatkiem, a VAT w grze pomijamy.</p>
         {cel > 0 && <div className="num mt-3 max-w-md"><p>Wasz cel: {zl(cel)}. {r.after.cash >= cel ? (r.round === 10 ? "Osiągnięty!" : "Jesteście ponad celem.") : r.round === 10 ? `Zabrakło ${zl(cel - r.after.cash)}.` : `Brakuje ${zl(cel - r.after.cash)}, zostało ${odmiana(10 - r.round, "miesiąc", "miesiące", "miesięcy")}.`}</p><div className="mt-1 h-3 overflow-hidden rounded-full border border-ink bg-white" aria-hidden="true"><div className="h-full bg-vairo" style={{ width: `${Math.max(0, Math.min(100, (100 * r.after.cash) / cel))}%` }} /></div></div>}
-        <p className="mt-4 border-l-4 border-vairo pl-3 text-lg font-bold">{wniosek(r, bizId)}</p>
-        {r.auto && <p className="mt-3 font-bold">Nie zapisaliście decyzji. Gra powtórzyła poprzednie ustawienia, ale za ten miesiąc nie ma punktów.</p>}
+        <p className="mt-4 border-l-4 border-vairo pl-3 text-lg font-bold"><T>{wniosek(r, bizId)}</T></p>
+        {r.auto && <p className="mt-3 font-bold"><T>Nie zapisaliście decyzji. Gra powtórzyła poprzednie ustawienia, ale za ten miesiąc nie ma punktów.</T></p>}
         <p className="mt-3 text-soft">Do punktów gra dolicza też opinię i jakość: <span className="num">{zl(wartosc(r.after))}</span>. To umowna liczba, a nie prawdziwa wycena firmy.</p>
       </section>
-      {dylemat && <section className="sheet p-5 sm:p-6"><h2 className="text-xl">Dylemat: {dylemat.title}</h2><p className="mt-1">{r.decision.choice ? <><strong>{dylemat[r.decision.choice].label}.</strong> {dylemat[r.decision.choice].effect}</> : "Nie podjęliście decyzji. Sprawa sama się nie rozwiązała i opinia trochę spadła."}</p></section>}
+      {dylemat && <section className="sheet p-5 sm:p-6"><h2 className="text-xl">Dylemat: {dylemat.title}</h2><p className="mt-1">{r.decision.choice ? <><strong>{dylemat[r.decision.choice].label}.</strong> <T>{dylemat[r.decision.choice].effect}</T></> : "Nie podjęliście decyzji. Sprawa sama się nie rozwiązała i opinia trochę spadła."}</p></section>}
       {r.zdarzenia.length > 0 && (
         <section className="sheet p-5 sm:p-6"><h2 className="text-xl">Co się wydarzyło</h2>
           <ul className="num mt-2 flex flex-col gap-1.5">{r.zdarzenia.map((z) => <li key={z.id}><strong>{z.name}:</strong> {z.loss === 0 ? (z.covered ? "nie wydarzyła się. Zapłaciliście za spokój." : "nie wydarzyła się.") : z.covered ? `wydarzyła się, ale byliście przygotowani. Uniknęliście straty ${zl(z.loss)}.` : `kosztowała Was ${zl(z.loss)}.`}</li>)}</ul>
-          <p className="mt-2 text-soft">Dobrą decyzję o ryzyku poznaje się po obliczeniach, a nie po tym, czy wypadek się zdarzył.</p></section>
+          <p className="mt-2 text-soft"><T>Dobrą decyzję o ryzyku poznaje się po obliczeniach, a nie po tym, czy wypadek się zdarzył.</T></p></section>
       )}
       <div className="grid gap-6 md:grid-cols-2">
         <section className="sheet p-5 sm:p-6">

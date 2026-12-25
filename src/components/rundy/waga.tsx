@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "../latwe";
 import { itemDone, text } from "@/lib/punkty";
 import { SILA, TESTY, ZETONY, ciezarki, pytaniaRady, suma, testById, wynikProgu, type Ciezarek } from "@/lib/walidacja";
 import { Kroki, Pole } from "../pola";
@@ -28,7 +29,7 @@ function Testy(p: RundaProps) {
             return (
               <li key={t.id} className="py-4">
                 <div className="grid items-start gap-x-5 gap-y-2 sm:grid-cols-[1fr_auto]">
-                  <div><h3 className="text-lg">{t.name}</h3><p className="max-w-[60ch]">{t.how}</p><p className="num text-soft">Koszt: {t.cost} żet. To {SILA[t.power]}.</p></div>
+                  <div><h3 className="text-lg">{t.name}</h3><p className="max-w-[60ch]"><T>{t.how}</T></p><p className="num text-soft">Koszt: {t.cost} żet. To {SILA[t.power]}.</p></div>
                   {!p.disabled && (has?.x.strona ? <p className="max-w-40 font-bold">Wynik zapisany. Żetonów nie da się już odzyskać.</p> : <button type="button" className="btn" disabled={!has && (t.cost > left || free < 0)} onClick={() => (has ? all(list.filter((_, i) => i !== has.i)) : put(free, { test: t.id, reakcja: "", strona: "" }))}>{has ? "Zwróć żetony" : t.cost > left ? "Za drogo" : "Wybierz"}<span className="sr-only">: {t.name}</span></button>)}
                 </div>
                 {has && <div className="mt-4 flex flex-col gap-4 rounded-[10px] bg-white p-4"><Pole f={pole(b, "reakcja")} value={has.x.reakcja ?? ""} disabled={p.disabled} onChange={(v) => put(has.i, { reakcja: v })} /><Pole f={pole(b, "strona")} value={has.x.strona ?? ""} disabled={p.disabled} onChange={(v) => put(has.i, { strona: v })} /></div>}
@@ -71,7 +72,7 @@ function Waga(p: RundaProps) {
       </div>
       <p role="status" className="head text-2xl font-bold">{za + przeciw === 0 ? "Waga jest pusta. Dodajcie wyniki testów." : za === przeciw ? "Waga stoi równo. Czego Wam brakuje, żeby zdecydować?" : za > przeciw ? "Dowody są za pomysłem." : "Dowody są przeciw pomysłowi."}{score && ` Wasza granica: ${score.reached ? "osiągnięta" : "nieosiągnięta"} (${score.za} z ${score.all} testów za).`}</p>
       <div className="grid gap-6 md:grid-cols-2"><Szala list={list} side="za" /><Szala list={list} side="przeciw" /></div>
-      <p className="text-soft">Rozmowy z rundy 2 też są na wadze. Deklaracje ważą najmniej, a to, co ktoś naprawdę zrobił, najwięcej. Trzy czy pięć osób to wskazówka, a nie badanie całego rynku.</p>
+      <p className="text-soft"><T>Rozmowy z rundy 2 też są na wadze. Deklaracje ważą najmniej, a to, co ktoś naprawdę zrobił, najwięcej. Trzy czy pięć osób to wskazówka, a nie badanie całego rynku.</T></p>
     </div>
   );
 }
@@ -81,7 +82,7 @@ function Rada(p: RundaProps) {
   const q = pytaniaRady({ ...p.extra.entries, 4: p.values });
   return (
     <div className="flex flex-col gap-6">
-      <p className="max-w-[62ch]">Trzy osoby chcą Was zagiąć. Odpowiedzcie uczciwie: „Jeszcze nie wiemy” jest tak samo dobre jak „Mamy dowód”, jeśli to prawda.</p>
+      <p className="max-w-[62ch]"><T>Trzy osoby chcą Was zagiąć. Odpowiedzcie uczciwie: „Jeszcze nie wiemy” jest tak samo dobre jak „Mamy dowód”, jeśli to prawda.</T></p>
       {b.fields.map((f, i) => <section key={f.key} className="grid gap-x-6 gap-y-3 border-t border-line pt-5 md:grid-cols-[9rem_1fr]"><h2 className="text-xl">{f.label}</h2><div><p className="head text-xl font-semibold">„{q[i]}”</p><div className="mt-3"><Pole f={{ ...f, label: "Wasza odpowiedź" }} value={it[f.key] ?? ""} disabled={p.disabled} onChange={(v) => put({ [f.key]: v })} /></div>
         {it[f.key] === "dowod" && <p className="mt-2 text-soft">Nauczyciel może poprosić, żebyście go pokazali.</p>}
         {(it[f.key] === "przeczucie" || it[f.key] === "niewiemy") && <p className="mt-2 text-soft">Zapamiętajcie to pytanie. Wróci przy prezentacji.</p>}</div></section>)}
@@ -95,7 +96,7 @@ function Decyzja(p: RundaProps) {
   const clash = score && ((score.reached && it.co === "porzucamy") || (!score.reached && it.co === "dalej"));
   return (
     <div className="flex flex-col gap-6">
-      {b.fields.map((f) => <div key={f.key}><Pole f={f} value={it[f.key] ?? ""} disabled={p.disabled} onChange={(v) => put({ [f.key]: v })} />{f.key === "co" && clash && <p role="status" className="mt-3 border-l-4 border-vairo pl-3 font-bold">Wasza własna granica mówi co innego. Możecie tak zdecydować, ale wyjaśnijcie dlaczego.</p>}</div>)}
+      {b.fields.map((f) => <div key={f.key}><Pole f={f} value={it[f.key] ?? ""} disabled={p.disabled} onChange={(v) => put({ [f.key]: v })} />{f.key === "co" && clash && <p role="status" className="mt-3 border-l-4 border-vairo pl-3 font-bold"><T>Wasza własna granica mówi co innego. Możecie tak zdecydować, ale wyjaśnijcie dlaczego.</T></p>}</div>)}
     </div>
   );
 }
