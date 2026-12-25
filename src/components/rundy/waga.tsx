@@ -29,7 +29,7 @@ function Testy(p: RundaProps) {
               <li key={t.id} className="py-4">
                 <div className="grid items-start gap-x-5 gap-y-2 sm:grid-cols-[1fr_auto]">
                   <div><h3 className="text-lg">{t.name}</h3><p className="max-w-[60ch]">{t.how}</p><p className="num text-soft">Koszt: {t.cost} żet. To {SILA[t.power]}.</p></div>
-                  {!p.disabled && <button type="button" className="btn" disabled={!has && (t.cost > left || free < 0)} onClick={() => (has ? all(list.filter((_, i) => i !== has.i)) : put(free, { test: t.id, reakcja: "", strona: "" }))}>{has ? "Zwróć żetony" : t.cost > left ? "Za drogo" : "Wybierz"}<span className="sr-only">: {t.name}</span></button>}
+                  {!p.disabled && (has?.x.strona ? <p className="max-w-40 font-bold">Wynik zapisany. Żetonów nie da się już odzyskać.</p> : <button type="button" className="btn" disabled={!has && (t.cost > left || free < 0)} onClick={() => (has ? all(list.filter((_, i) => i !== has.i)) : put(free, { test: t.id, reakcja: "", strona: "" }))}>{has ? "Zwróć żetony" : t.cost > left ? "Za drogo" : "Wybierz"}<span className="sr-only">: {t.name}</span></button>)}
                 </div>
                 {has && <div className="mt-4 flex flex-col gap-4 rounded-[10px] bg-white p-4"><Pole f={pole(b, "reakcja")} value={has.x.reakcja ?? ""} disabled={p.disabled} onChange={(v) => put(has.i, { reakcja: v })} /><Pole f={pole(b, "strona")} value={has.x.strona ?? ""} disabled={p.disabled} onChange={(v) => put(has.i, { strona: v })} /></div>}
               </li>

@@ -36,12 +36,18 @@ Dane leżą w pliku `dane/vairo-szkoly.db`. Skasowanie katalogu `dane`
 | Część | Maks. | Za co |
 |---|---|---|
 | Dowody, rundy 1–4 | 40 | kompletne wpisy: problemy, rozmowy, prototyp, testy |
-| Rynek, rundy 5–10 | 40 | łączny wynik firmy względem punktu odniesienia dla jej typu |
+| Rynek, rundy 5–10 | 40 | zysk, opinia i jakość firmy względem punktu odniesienia dla jej typu; miesiąc bez decyzji nie punktuje |
 | Finał, rundy 11–12 | 20 | prezentacja i głosy klasy |
 
 Program sprawdza tylko, czy wpis jest pełny. O jakości decyduje nauczyciel:
 może odesłać rundę do poprawy, wtedy jej punkty znikają do czasu przyjęcia.
 Dowody dają przewagę na rynku: prognoza ma błąd od 40% (brak) do 8% (komplet).
+
+## Typy szkół
+
+Przy tworzeniu klasy wybierasz liceum, technikum albo szkołę branżową I stopnia.
+Zmieniają się punkty podstawy w raporcie. „Prostsze teksty” można włączyć w każdej
+klasie. Skąd wiemy, co gdzie obowiązuje: [docs/](docs/README.md).
 
 ## Zanim wejdą prawdziwi uczniowie
 

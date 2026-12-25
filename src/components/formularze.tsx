@@ -77,7 +77,7 @@ export function Pokazowa() {
   );
 }
 
-export function Ruch({ code, what, main, children, confirm }: { code: string; what: "start" | "koniec" | "cofnij" | "ranking"; main?: boolean; children: React.ReactNode; confirm?: string }) {
+export function Ruch({ code, what, main, children, confirm }: { code: string; what: "start" | "koniec" | "cofnij" | "ranking" | "pauza"; main?: boolean; children: React.ReactNode; confirm?: string }) {
   const [pending, start] = useTransition();
   const [r, setR] = useState<Result>({});
   const [ask, setAsk] = useState(false);

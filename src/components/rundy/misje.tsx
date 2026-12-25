@@ -19,7 +19,7 @@ function TestCen({ biz, d, state, event, evidence, put }: MisjaProps) {
   const range = PRICE_RANGE(biz);
   const [price, setPrice] = useState(d.price);
   const tested = (d.misja?.ceny ?? "").split(",").filter(Boolean).map(Number);
-  const rows = tested.map((p) => { const f = forecast(biz, state, { ...d, price: p, people: 12 }, event, 5, evidence); const mid = Math.round((f.low + f.high) / 2); return { p, f, mid, left: mid * (p - biz.varCost) }; }).sort((a, b) => a.p - b.p);
+  const rows = tested.map((p) => { const f = forecast(biz, state, { ...d, price: p, people: 12 }, event, 5, evidence, false, "ceny"); const mid = Math.round((f.low + f.high) / 2); return { p, f, mid, left: mid * (p - biz.varCost) }; }).sort((a, b) => a.p - b.p);
   const max = Math.max(1, ...rows.map((r) => r.left));
   return (
     <div className="flex flex-col gap-6">

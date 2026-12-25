@@ -65,7 +65,7 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
 
           {isMarket(view) && (live ? (
             <Rynek key={view} teamKey={key} round={view} bizId={t.bizId} saved={(t.entries[view] as unknown as Decision | undefined) ?? null} previous={before?.decision ?? null} state={before?.after ?? START} event={eventFor(c.code, view)} evidence={t.evidence} months={t.months.filter((m) => m.round < view)} />
-          ) : month && t.bizId ? <div className="flex flex-col gap-6 pb-12"><Miesiac r={month} bizId={t.bizId} cel={Number(t.months[0]?.decision.misja?.cel) || 0} /><Wykres months={t.months.filter((m) => m.round <= view)} /></div> : null)}
+          ) : month && t.bizId ? <div className="flex flex-col gap-6 pb-12"><Miesiac r={month} bizId={t.bizId} cel={Number(t.months[0]?.decision.misja?.cel) || 0} /><Wykres months={t.months.filter((m) => m.round <= view)} /></div> : <p className="sheet mb-12 p-5">Nie wybraliście jeszcze typu firmy, więc ten miesiąc przepadł. Wybierzecie go na początku następnej rundy.</p>)}
 
           {l.blocks && (() => {
             const review = t.reviews[view];

@@ -243,7 +243,7 @@ export const LEKCJE: Lesson[] = [
       S(10, "Wyniki", "Zakończ rundę. Zapytaj, kto sprzedał więcej, niż wynosił jego próg, i o ile."),
     ],
     stuck: "Niech zaczną od jednej sprzedaży: ile zostaje z ceny po odjęciu kosztu? Potem ile takich kwot trzeba na opłacenie reszty.",
-    summary: "Co obniża próg rentowności: wyższa cena czy niższe koszty?",
+    summary: "Co u Was najmocniej obniżyłoby próg i co byście przez to stracili?",
     podstawa: ["P VI.8", "R V.20"], czesciowo: [],
   },
   {

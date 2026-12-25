@@ -2,13 +2,14 @@ import { randomInt, randomBytes, scryptSync, timingSafeEqual, createHash } from 
 import { db, tx } from "./db.ts";
 import { LEKCJE, LAST_ROUND, isMarket, lekcja } from "./lekcje.ts";
 import { BIZ, isBiz, MARKET_ROUNDS, START, marketPoints, normalizeDecision, replay, type BizId, type Decision, type MonthResult } from "./market.ts";
+import { scal } from "./scal.ts";
 import { ZAWODY, isSzkola, type Szkola } from "./szkoly.ts";
 import { lessonPoints, lessonProgress, sanitize, text, type Values } from "./punkty.ts";
 
 export type Phase = "lobby" | "praca" | "wynik";
 export type ClassRow = {
   id: number; code: string; name: string; pin: string; token: string; round: number; phase: Phase;
-  show_rank: number; phase_at: number; created_at: number; version: number; flow: number; school: string; zawod: string; proste: number;
+  show_rank: number; phase_at: number; created_at: number; version: number; flow: number; school: string; zawod: string; proste: number; paused: number;
 };
 export type TeamRow = { id: number; class_id: number; name: string; size: number; color: number; key: string; pin: string; seen_at: number; opinion: string };
 export type Review = { note: string; fixed: number };
@@ -26,7 +27,7 @@ export type TeamView = {
 };
 export type ClassView = {
   id: number; code: string; name: string; round: number; phase: Phase; showRank: boolean; phaseAt: number;
-  version: number; flow: number; szkola: Szkola; zawod: string; proste: boolean; teams: TeamView[];
+  version: number; flow: number; szkola: Szkola; zawod: string; proste: boolean; paused: number; tablica: string; teams: TeamView[];
   log: Record<number, { started: number; closed: number | null }>;
 };
 
@@ -54,6 +55,16 @@ export const getClass = (code: string) =>
 
 const zawodFor = (szkola: Szkola, v: unknown) => ZAWODY.find((z) => z.id === v && z.szkoly.includes(szkola))?.id ?? "";
 
+/** Klasa może być otwarta na kilku komputerach naraz: laptop, rzutnik, pokój nauczycielski. */
+const MAX_SESSIONS = 8;
+function addSession(classId: number, token: string) {
+  db().prepare("insert into sessions (token, class_id, created_at) values (?,?,?)").run(hash(token), classId, now());
+  db().prepare("delete from sessions where class_id = ? and token not in (select token from sessions where class_id = ? order by created_at desc, rowid desc limit ?)").run(classId, classId, MAX_SESSIONS);
+}
+
+/** Klucz do samej tablicy: można go otworzyć na komputerze przy rzutniku bez hasła. Niczego nie zmienia w klasie. */
+export const boardKey = (row: Pick<ClassRow, "pin" | "code">) => hash(`tablica:${row.code}:${row.pin}`).slice(0, 20);
+
 export function createClass(nameRaw: unknown, pinRaw: unknown, schoolRaw: unknown = "lo", proste = false) {
   const name = clean(nameRaw, 40);
   const pin = clean(pinRaw, 30);
@@ -66,26 +77,32 @@ export function createClass(nameRaw: unknown, pinRaw: unknown, schoolRaw: unknow
     code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
   } while (getClass(code));
   db().prepare("insert into classes (code, name, pin, token, phase_at, created_at, school, proste) values (?,?,?,?,?,?,?,?)")
-    .run(code, name, pinHash(pin), hash(token), now(), now(), school, proste ? 1 : 0);
+    .run(code, name, pinHash(pin), "", now(), now(), school, proste ? 1 : 0);
+  addSession(getClass(code)!.id, token);
   return { code, token };
 }
 
+/**
+ * Kod klasy wisi na tablicy, więc uczeń może wpisywać złe hasła. Limit dotyczy
+ * tylko nowych urządzeń: komputer, na którym klasa jest już otwarta, działa dalej.
+ */
+const MAX_PIN = 30;
 export function openClass(codeRaw: unknown, pinRaw: unknown) {
   const code = normCode(codeRaw);
-  limit(`pin:${code}`, 10);
+  limit(`pin:${code}`, MAX_PIN);
   const row = getClass(code);
   if (!row || !pinOk(clean(pinRaw, 30), row.pin)) {
     miss(`pin:${code}`);
     throw new GameError("Kod klasy albo hasło się nie zgadza.");
   }
   const token = randomBytes(24).toString("base64url");
-  db().prepare("update classes set token = ? where id = ?").run(hash(token), row.id);
+  addSession(row.id, token);
   return { code: row.code, token };
 }
 
 export function isTeacher(row: ClassRow | undefined, token: string | undefined): row is ClassRow {
   if (!row || !token) return false;
-  return timingSafeEqual(Buffer.from(hash(token)), Buffer.from(row.token));
+  return !!db().prepare("select 1 from sessions where class_id = ? and token = ?").get(row.id, hash(token));
 }
 
 export function startRound(row: ClassRow) {
@@ -95,7 +112,7 @@ export function startRound(row: ClassRow) {
   if (count === 0) throw new GameError("Najpierw musi dołączyć co najmniej jeden zespół.");
   const next = row.round + 1;
   tx(() => {
-    db().prepare("update classes set round = ?, phase = 'praca', phase_at = ? where id = ?").run(next, now(), row.id);
+    db().prepare("update classes set round = ?, phase = 'praca', paused = 0, phase_at = ? where id = ?").run(next, now(), row.id);
     db().prepare("insert into rounds (class_id, round, started_at) values (?,?,?) on conflict do update set started_at = excluded.started_at, closed_at = null").run(row.id, next, now());
     bump(row.id, true);
   });
@@ -104,7 +121,7 @@ export function startRound(row: ClassRow) {
 export function closeRound(row: ClassRow) {
   if (row.phase !== "praca") throw new GameError("Żadna runda teraz nie trwa.");
   tx(() => {
-    db().prepare("update classes set phase = 'wynik', phase_at = ? where id = ?").run(now(), row.id);
+    db().prepare("update classes set phase = 'wynik', paused = 0, phase_at = ? where id = ?").run(now(), row.id);
     db().prepare("update rounds set closed_at = ? where class_id = ? and round = ?").run(now(), row.id, row.round);
     bump(row.id, true);
   });
@@ -124,6 +141,14 @@ export function undo(row: ClassRow) {
     }
     bump(row.id, true);
   });
+}
+
+/** Pauza zatrzymuje tylko minutnik. Po wznowieniu lekcja toczy się od tego samego miejsca. */
+export function pause(row: ClassRow) {
+  if (row.phase !== "praca") throw new GameError("Żadna runda teraz nie trwa.");
+  if (row.paused) db().prepare("update classes set phase_at = phase_at + ?, paused = 0 where id = ?").run(now() - row.paused, row.id);
+  else db().prepare("update classes set paused = ? where id = ?").run(now(), row.id);
+  bump(row.id);
 }
 
 export function toggleRank(row: ClassRow) {
@@ -230,6 +255,10 @@ function put(teamId: number, classId: number, round: number, data: unknown) {
   });
 }
 
+/** Zapis wysłany w ostatniej sekundzie jeszcze się liczy: autozapis czeka sekundę. */
+const GRACE = 5000;
+const wOstatniejChwili = (row: ClassRow, round: number) => row.round === round && row.phase === "wynik" && now() - row.phase_at < GRACE;
+
 /** Rundy 1–4 można uzupełniać, dopóki klasa nie wejdzie na rynek. Odesłaną pracę zawsze. */
 export function canEdit(row: Pick<ClassRow, "round" | "phase">, round: number, sentBack: boolean) {
   if (!lekcja(round)?.blocks || round > row.round) return false;
@@ -238,14 +267,19 @@ export function canEdit(row: Pick<ClassRow, "round" | "phase">, round: number, s
   return row.round === round && row.phase === "praca";
 }
 
-export function saveWork(key: string, round: number, raw: unknown) {
+export function saveWork(key: string, round: number, raw: unknown, base?: unknown): Values {
   const found = getTeam(key);
   if (!found) throw new GameError("Nie ma takiego zespołu.");
   const { team, row } = found;
   const review = db().prepare("select * from reviews where team_id = ? and round = ?").get(team.id, round) as Review | undefined;
   const lesson = lekcja(round);
-  if (!lesson || !canEdit(row, round, !!review)) throw new GameError("Ta runda jest już zamknięta. Poproście nauczyciela, żeby ją otworzył.");
-  put(team.id, row.id, round, sanitize(lesson, raw));
+  if (!lesson?.blocks || !(canEdit(row, round, !!review) || wOstatniejChwili(row, round))) throw new GameError("Ta runda jest już zamknięta. Poproście nauczyciela, żeby ją otworzył.");
+  let next = sanitize(lesson, raw);
+  const stored = readEntries(team.id)[round];
+  if (base !== undefined && stored) next = sanitize(lesson, scal(sanitize(lesson, base), next, stored));
+  put(team.id, row.id, round, next);
+  if (row.phase === "wynik") bump(row.id, true);
+  return next;
 }
 
 export function markFixed(key: string, round: number) {
@@ -255,18 +289,26 @@ export function markFixed(key: string, round: number) {
   bump(found.row.id, true);
 }
 
-export function saveDecision(key: string, round: number, raw: unknown) {
+/** Typ firmy wybiera się przy pierwszej decyzji, zwykle w rundzie 5. Kto ją przegapił, wybiera później. */
+const bizRound = (entries: Record<number, Values>) => MARKET_ROUNDS.find((r) => isBiz(entries[r]?.biz));
+
+export function saveDecision(key: string, round: number, raw: unknown, base?: unknown): Values {
   const found = getTeam(key);
   if (!found) throw new GameError("Nie ma takiego zespołu.");
   const { team, row } = found;
-  if (!isMarket(round) || row.round !== round || row.phase !== "praca") throw new GameError("Ten miesiąc jest już zamknięty.");
-  const src = (raw && typeof raw === "object" ? raw : {}) as Decision & { biz?: string };
+  if (!isMarket(round) || row.round !== round || !(row.phase === "praca" || wOstatniejChwili(row, round))) throw new GameError("Ten miesiąc jest już zamknięty.");
+  let src = (raw && typeof raw === "object" ? raw : {}) as Decision & { biz?: string };
   const entries = readEntries(team.id);
-  const bizId = round === 5 ? src.biz : (entries[5]?.biz as string | undefined) ?? "usluga";
+  if (base !== undefined && entries[round]) src = scal(base, src, entries[round]) as typeof src;
+  const chosen = bizRound(entries);
+  const bizId = chosen === undefined || chosen === round ? src.biz : entries[chosen].biz;
   if (!isBiz(bizId)) throw new GameError("Wybierzcie najpierw typ firmy.");
   const biz = BIZ[bizId];
   const before = replay(biz, row.code, decisions(entries), round - 1).at(-1)?.after ?? START;
-  put(team.id, row.id, round, { ...normalizeDecision(biz, src, before.cash), ...(round === 5 ? { biz: bizId } : {}) });
+  const next = { ...normalizeDecision(biz, src, before.cash), ...(chosen === undefined || chosen === round ? { biz: bizId } : {}) };
+  put(team.id, row.id, round, next);
+  if (row.phase === "wynik") bump(row.id, true);
+  return next;
 }
 
 /** Najwyżej połowa innych zespołów, bo głos na wszystkich niczego nie rozstrzyga. */
@@ -318,8 +360,8 @@ export function viewClass(row: ClassRow): ClassView {
     for (const r of db().prepare("select round, note, fixed from reviews where team_id = ?").all(t.id) as (Review & { round: number })[]) reviews[r.round] = { note: r.note, fixed: r.fixed };
     const pts = (n: number) => (reviews[n] || !entries[n] ? 0 : lessonPoints(LEKCJE[n - 1], entries[n]));
     const evidence = Math.min(40, [1, 2, 3, 4].reduce((s, n) => s + pts(n), 0));
-    const savedBiz = entries[5]?.biz;
-    const bizId = isBiz(savedBiz) ? savedBiz : row.round >= 5 && (row.round > 5 || row.phase === "wynik") ? "usluga" : null;
+    const savedBiz = entries[bizRound(entries) ?? 0]?.biz;
+    const bizId = isBiz(savedBiz) ? savedBiz : null;
     const months = bizId ? replay(BIZ[bizId], row.code, decisions(entries), Math.min(10, closed)) : [];
     const market = bizId ? marketPoints(BIZ[bizId], months) : 0;
     const got = voteMap.get(t.id) ?? 0;
@@ -338,7 +380,7 @@ export function viewClass(row: ClassRow): ClassView {
 
   const log: ClassView["log"] = {};
   for (const r of db().prepare("select * from rounds where class_id = ?").all(row.id) as { round: number; started_at: number; closed_at: number | null }[]) log[r.round] = { started: r.started_at, closed: r.closed_at };
-  return { id: row.id, code: row.code, name: row.name, round: row.round, phase: row.phase, showRank: !!row.show_rank, phaseAt: row.phase_at, version: row.version, flow: row.flow, szkola: isSzkola(row.school) ? row.school : "lo", zawod: row.zawod, proste: !!row.proste, teams: views, log };
+  return { id: row.id, code: row.code, name: row.name, round: row.round, phase: row.phase, showRank: !!row.show_rank, phaseAt: row.phase_at, version: row.version, flow: row.flow, szkola: isSzkola(row.school) ? row.school : "lo", zawod: row.zawod, proste: !!row.proste, paused: row.paused, tablica: boardKey(row), teams: views, log };
 }
 
 /** Nazwa firmy: z prezentacji, z prototypu albo nazwa zespołu. */

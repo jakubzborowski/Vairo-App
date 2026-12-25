@@ -7,11 +7,11 @@ import { firmName } from "@/lib/gra";
 import { LEKCJE, isMarket, lekcja } from "@/lib/lekcje";
 import { dilemmaFor, eventFor } from "@/lib/market";
 import { odmiana, zl } from "@/lib/format";
-import { requireClass } from "@/lib/sesja";
+import { requireBoard } from "@/lib/sesja";
 
 export const metadata = { title: "Tablica" };
-export default async function Tablica({ params }: { params: Promise<{ code: string }> }) {
-  const c = await requireClass((await params).code);
+export default async function Tablica({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ k?: string }> }) {
+  const c = await requireBoard((await params).code, (await searchParams).k);
   const l = lekcja(c.round);
   const live = c.phase === "praca";
   const host = (await headers()).get("host") ?? "";
@@ -41,7 +41,7 @@ export default async function Tablica({ params }: { params: Promise<{ code: stri
               <h1 className="mt-1 max-w-[24ch] text-[clamp(2.2rem,4.6vw,4.4rem)]">{done ? (winners.length === 1 && c.showRank ? `Wygrywa zespół ${winners[0].name}` : "Koniec gry. Brawo!") : live ? l!.title : "Wyniki rundy"}</h1>
               <p className="mt-3 max-w-[50ch] text-[clamp(1.2rem,1.8vw,1.7rem)]">{done ? (winners.length === 1 && c.showRank ? `Firma „${firmName(winners[0])}” ma ${winners[0].total} punktów.` : "Każdy zespół przeszedł drogę od problemu do firmy.") : live ? l!.mission : l!.summary}</p>
             </div>
-            {live && <Minutnik steps={l!.steps} startedAt={c.phaseAt} big />}
+            {live && <Minutnik steps={l!.steps} startedAt={c.phaseAt} paused={c.paused} big />}
           </header>
           {live && market && (
             <section className={`grid gap-5 ${dilemma ? "md:grid-cols-2" : ""}`}>
@@ -54,7 +54,7 @@ export default async function Tablica({ params }: { params: Promise<{ code: stri
           )}
           {month.length > 0 && c.showRank && (
             <section className="sheet p-6"><h2 className="text-3xl">Miesiąc {c.round - 4}</h2>
-              <ul className="num mt-3 grid gap-x-12 gap-y-1 text-xl md:grid-cols-2">{month.map((t) => { const m = t.months.at(-1)!; return <li key={t.id} className="flex justify-between gap-4 border-b border-line py-1.5"><span className="min-w-0 break-words font-bold">{firmName(t)}</span><span className="shrink-0">{m.sold} sprzedaży, <span className={`font-bold ${m.profit >= 0 ? "text-good" : "text-bad"}`}>{zl(m.profit)}</span></span></li>; })}</ul></section>
+              <ul className="num mt-3 grid gap-x-12 gap-y-1 text-xl md:grid-cols-2">{month.map((t) => { const m = t.months.at(-1)!; return <li key={t.id} className="flex justify-between gap-4 border-b border-line py-1.5"><span className="min-w-0 break-words font-bold">{firmName(t)}</span><span className="shrink-0">cena {zl(m.decision.price)}, {m.sold} sprz., <span className={`font-bold ${m.profit >= 0 ? "text-good" : "text-bad"}`}>{zl(m.profit)}</span></span></li>; })}</ul></section>
           )}
           <Tor teams={c.teams} big={c.teams.length <= 4} showPoints={c.showRank} />
           <ol aria-label="Rundy" className="mt-auto grid grid-cols-6 gap-1 lg:grid-cols-12">

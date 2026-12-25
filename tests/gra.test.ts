@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { scal } from "../src/lib/scal.ts";
 process.env.VAIRO_DB = ":memory:";
 const g = await import("../src/lib/gra.ts");
 const m = await import("../src/lib/market.ts");
@@ -120,7 +121,7 @@ test("każda klasa dostaje wszystkie wydarzenia", () => {
 
 test("zgadywanie hasła jest ograniczone", () => {
   const { code } = g.createClass("Klasa", "tajne-haslo");
-  for (let i = 0; i < 10; i++) assert.throws(() => g.openClass(code, "zle"), /nie zgadza/);
+  for (let i = 0; i < 30; i++) assert.throws(() => g.openClass(code, "zle"), /nie zgadza/);
   assert.throws(() => g.openClass(code, "tajne-haslo"), /Za dużo/);
 });
 
@@ -176,4 +177,67 @@ test("typ firmy z przeglądarki nie może być śmieciem", () => {
   assert.throws(() => g.saveDecision(t.key, 5, { biz: "toString" }), g.GameError);
   g.saveDecision(t.key, 5, { biz: "warsztat" });
   assert.equal(g.viewClass(g.getClass(code)!).teams[4].bizId, "warsztat");
+});
+
+test("dwa urządzenia zespołu nie kasują sobie pracy", () => {
+  const p = { co: "", kto: "" }, A = { co: "kolejka", kto: "my" }, B = { co: "autobus", kto: "oni" };
+  const baza = { problemy: [p, p, p], wybor: { numer: "" } };
+  assert.deepEqual(scal(baza, { problemy: [B, p, p], wybor: { numer: "1" } }, { problemy: [A, p, p], wybor: { numer: "" } }), { problemy: [B, A, p], wybor: { numer: "1" } });
+  assert.deepEqual(scal([A, p, p], [{ ...A, kto: "wy" }, p, p], [B, A, p]), [B, { ...A, kto: "wy" }, p]);
+  assert.deepEqual(scal({ x: "a" }, { x: "b" }, { x: "c" }), { x: "b" });
+  assert.deepEqual(scal([A, B], [B], [A, B]), [B]);
+  const { code } = g.createClass("Klasa", "tajne-haslo");
+  const key = g.joinTeam(code, "Wilki", 3);
+  g.startRound(g.getClass(code)!);
+  const wpis = (co: string) => ({ miejsce: "Sklepik", co, kto: "uczniowie", czesto: "3", boli: "3" });
+  g.saveWork(key, 1, { problemy: [wpis("pierwszy problem")] }, {});
+  const po = g.saveWork(key, 1, { problemy: [wpis("drugi problem")] }, {});
+  assert.deepEqual((po.problemy as { co: string }[]).map((x) => x.co).filter(Boolean), ["drugi problem", "pierwszy problem"]);
+});
+
+test("klasa działa na kilku komputerach, a tablica ma osobny klucz", () => {
+  const { code, token } = g.createClass("Klasa", "tajne-haslo");
+  const drugi = g.openClass(code, "tajne-haslo").token;
+  const row = g.getClass(code)!;
+  assert.ok(g.isTeacher(row, token) && g.isTeacher(row, drugi));
+  assert.ok(!g.isTeacher(row, g.boardKey(row)) && !g.isTeacher(row, "zmyślony"));
+});
+
+test("zapis z ostatniej sekundy się liczy, a spóźniony nie", async () => {
+  const { db } = await import("../src/lib/db.ts");
+  const { code } = g.createClass("Klasa", "tajne-haslo");
+  const key = g.joinTeam(code, "Wilki", 3);
+  for (let i = 0; i < 4; i++) { g.startRound(g.getClass(code)!); g.closeRound(g.getClass(code)!); }
+  g.startRound(g.getClass(code)!); g.closeRound(g.getClass(code)!);
+  g.saveDecision(key, 5, { biz: "lokal", price: 30 });
+  db().prepare("update classes set phase_at = phase_at - 6000 where code = ?").run(code);
+  assert.throws(() => g.saveDecision(key, 5, { biz: "lokal", price: 31 }), g.GameError);
+});
+
+test("kto przegapił rundę 5, wybiera firmę później i nie ma punktów za puste miesiące", () => {
+  const { code } = g.createClass("Klasa", "tajne-haslo");
+  const key = g.joinTeam(code, "Wilki", 3);
+  const next = () => { g.startRound(g.getClass(code)!); };
+  const end = () => g.closeRound(g.getClass(code)!);
+  for (let i = 0; i < 5; i++) { next(); end(); }
+  const view = () => g.viewClass(g.getClass(code)!).teams[0];
+  assert.equal(view().bizId, null); assert.equal(view().market, 0);
+  next(); g.saveDecision(key, 6, { biz: "lokal" }); end();
+  assert.equal(view().bizId, "lokal"); assert.equal(view().months.length, 2); assert.ok(view().months[0].auto);
+});
+
+test("pauza zatrzymuje minutnik i nie przesuwa lekcji", async () => {
+  const { code } = g.createClass("Klasa", "tajne-haslo");
+  g.joinTeam(code, "Wilki", 3); g.startRound(g.getClass(code)!);
+  const at = g.getClass(code)!.phase_at;
+  g.pause(g.getClass(code)!); assert.ok(g.getClass(code)!.paused > 0);
+  await new Promise((r) => setTimeout(r, 30));
+  g.pause(g.getClass(code)!);
+  assert.equal(g.getClass(code)!.paused, 0); assert.ok(g.getClass(code)!.phase_at - at >= 25);
+});
+
+test("sprawdzarka pytań: fakty przechodzą, gdybanie nie", async () => {
+  const { sprawdzPytanie } = await import("../src/lib/walidacja.ts");
+  for (const q of ["Co ostatnio kupiłaś, żeby to rozwiązać?", "Kiedy ostatnio spóźniłeś się na lekcję?", "Jakich aplikacji dziś używasz?"]) assert.ok(sprawdzPytanie(q)!.ok, q);
+  for (const q of ["Ile dałbyś za to?", "Wolałbyś kartkę czy telefon?", "Czy kupiłabyś naszą aplikację?"]) assert.ok(!sprawdzPytanie(q)!.ok, q);
 });

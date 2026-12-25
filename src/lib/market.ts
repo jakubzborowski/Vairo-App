@@ -22,7 +22,7 @@ export type Biz = {
   elasticity: number; // jak mocno klienci reagują na cenę
   varCost: number; // koszt jednej sprzedaży
   fixed: number; // stałe koszty miesiąca
-  wage: number; // pełny koszt jednej osoby
+  wage: number; // pełny koszt jednej osoby dla firmy; nie niżej niż przy płacy minimalnej (ok. 5960 zł w 2027)
   capacity: number; // ilu klientów obsłuży jedna osoba
   adMax: number;
   adScale: number;
@@ -33,22 +33,22 @@ export type Biz = {
 const PODSTAWOWE: Record<Kind, Biz> = {
   usluga: {
     id: "usluga", kind: "usluga", name: "Usługa", examples: "korepetycje, naprawa rowerów, opieka nad psami",
-    unit: "zlecenie", price: 90, base: 225, elasticity: 1.75, varCost: 14, fixed: 3600, wage: 5200,
+    unit: "zlecenie", price: 90, base: 225, elasticity: 1.75, varCost: 14, fixed: 2600, wage: 6000,
     capacity: 125, adMax: 0.8, adScale: 2600, par: 30000, qualityLabel: "Szkolenia i sprzęt",
   },
   produkt: {
     id: "produkt", kind: "produkt", name: "Produkt", examples: "gadżet, kosmetyk, ubranie, gra planszowa",
-    unit: "sztuka", price: 70, base: 330, elasticity: 1.9, varCost: 27, fixed: 3200, wage: 5000,
+    unit: "sztuka", price: 70, base: 330, elasticity: 1.9, varCost: 27, fixed: 2400, wage: 6000,
     capacity: 260, adMax: 1.0, adScale: 3000, par: 38000, qualityLabel: "Lepsze materiały i projekt",
   },
   aplikacja: {
     id: "aplikacja", kind: "aplikacja", name: "Aplikacja", examples: "aplikacja do nauki, planer, platforma dla klubu",
-    unit: "abonament", price: 20, base: 800, elasticity: 2.0, varCost: 2, fixed: 5900, wage: 7000,
+    unit: "abonament", price: 20, base: 800, elasticity: 2.0, varCost: 2, fixed: 5000, wage: 8000,
     capacity: 1100, adMax: 1.2, adScale: 3600, par: 48000, qualityLabel: "Rozwój aplikacji",
   },
   lokal: {
     id: "lokal", kind: "lokal", name: "Lokal", examples: "kawiarnia, food truck, świetlica z grami",
-    unit: "rachunek", price: 28, base: 1000, elasticity: 1.7, varCost: 9, fixed: 6000, wage: 4800,
+    unit: "rachunek", price: 28, base: 1000, elasticity: 1.7, varCost: 9, fixed: 4400, wage: 6000,
     capacity: 520, adMax: 0.6, adScale: 2400, par: 36000, qualityLabel: "Wystrój i jakość menu",
   },
 };
@@ -113,28 +113,28 @@ export type Dilemma = {
   round: number;
   title: string;
   text: string;
-  a: { label: string; effect: string; demand?: number; cost?: number; rep?: number; varCost?: number };
-  b: { label: string; effect: string; demand?: number; cost?: number; rep?: number; varCost?: number };
+  a: { label: string; now: string; effect: string; demand?: number; cost?: number; rep?: number; varCost?: number };
+  b: { label: string; now: string; effect: string; demand?: number; cost?: number; rep?: number; varCost?: number };
 };
 
 export const DILEMMAS: Dilemma[] = [
   {
-    round: 7, title: "Klient chce zwrotu",
-    text: "Kilku klientów trafiło na wadliwe zamówienie. Mają prawo do reklamacji, ale jeszcze o tym nie wiedzą.",
-    a: { label: "Piszemy do nich sami i oddajemy pieniądze", effect: "Koszt 1200 zł. Opinia o firmie rośnie.", cost: 1200, rep: 0.09 },
-    b: { label: "Czekamy, aż ktoś się zgłosi", effect: "Nic nie płacicie teraz. Sprawa się wyda i opinia mocno spadnie.", rep: -0.14 },
+    round: 7, title: "Wadliwe zamówienia",
+    text: "Kilku klientów dostało coś z wadą, ale jeszcze tego nie zauważyli. Mają prawo do reklamacji: firma musi naprawić albo wymienić wadliwą rzecz.",
+    a: { label: "Piszemy do nich sami i naprawiamy", now: "Koszt: 1200 zł.", effect: "Naprawiliście wady, zanim ktoś się zdenerwował. Opinia o firmie wzrosła.", cost: 1200, rep: 0.09 },
+    b: { label: "Czekamy, aż ktoś się zgłosi", now: "Teraz nic nie płacicie.", effect: "Sprawa się wydała. Klienci i tak mieli prawo do naprawy, a opinia mocno spadła.", rep: -0.14 },
   },
   {
     round: 9, title: "Oferta fałszywych opinii",
     text: "Ktoś proponuje 200 wymyślonych pięciogwiazdkowych opinii za 500 zł.",
-    a: { label: "Odmawiamy i prosimy o opinie prawdziwych klientów", effect: "Opinia rośnie powoli, ale trwale.", rep: 0.05 },
-    b: { label: "Kupujemy", effect: "15% więcej klientów w tym miesiącu. Potem portal je usuwa i opinia mocno spada.", cost: 500, demand: 1.15, rep: -0.24 },
+    a: { label: "Odmawiamy i prosimy o opinie prawdziwych klientów", now: "Nic nie kosztuje.", effect: "Przyszło kilka prawdziwych opinii. Rosną powoli, ale zostają.", rep: 0.05 },
+    b: { label: "Kupujemy", now: "Koszt: 500 zł. W tym miesiącu 15% więcej klientów.", effect: "Portal wykrył oszustwo i usunął opinie. Kupowanie fałszywych opinii jest w Polsce zakazane, a firmie grozi za to kara. Opinia mocno spadła.", cost: 500, demand: 1.15, rep: -0.24 },
   },
   {
     round: 10, title: "Tańszy dostawca",
     text: "Nowy dostawca jest o 20% tańszy, ale nie chce powiedzieć, w jakich warunkach pracują jego ludzie.",
-    a: { label: "Zostajemy przy sprawdzonym dostawcy", effect: "Koszty bez zmian. Klienci to doceniają: 6% więcej sprzedaży.", demand: 1.06, rep: 0.04 },
-    b: { label: "Zmieniamy dostawcę", effect: "Koszt jednej sprzedaży spada o 20%. Część klientów odchodzi.", varCost: 0.8, demand: 0.9, rep: -0.12 },
+    a: { label: "Zostajemy przy sprawdzonym dostawcy", now: "Koszty bez zmian.", effect: "Klienci pytali, skąd macie towar, i dostali jasną odpowiedź. Chętnych było o 6% więcej.", demand: 1.06, rep: 0.04 },
+    b: { label: "Zmieniamy dostawcę", now: "Koszt jednej sprzedaży spada o 20%.", effect: "Gazeta opisała warunki u dostawcy. Część klientów odeszła, a opinia spadła.", varCost: 0.8, demand: 0.9, rep: -0.12 },
   },
 ];
 
@@ -271,7 +271,7 @@ export function simulateMonth(
 ): MonthResult {
   const d = normalizeDecision(biz, raw, before.cash);
   const dilemma = dilemmaFor(round);
-  // Brak wyboru w dylemacie = ostrożny wariant bez zysku i bez kary.
+  // Brak wyboru w dylemacie to też decyzja: sprawa zostaje nierozwiązana.
   const pick = dilemma && d.choice ? dilemma[d.choice] : null;
 
   const m = d.misja ?? {};
@@ -316,7 +316,7 @@ export function simulateMonth(
   // Opinia: rośnie z jakością i uczciwą ceną, spada, gdy odsyłamy ludzi z kwitkiem.
   const value = 0.6 * (quality / 100) + 0.4 * clamp(1.5 - d.price / biz.price, 0, 1);
   const lostShare = demand > 0 ? lost / demand : 0;
-  const rep = clamp(before.rep + 0.12 * (value - 0.35) - 0.25 * lostShare + (pick?.rep ?? 0) + (nowe && nowe.id === "obsluga" ? 0.08 : 0), 0.5, 1.4);
+  const rep = clamp(before.rep + 0.12 * (value - 0.35) - 0.25 * lostShare + (pick ? pick.rep ?? 0 : dilemma ? -0.06 : 0) + (nowe && nowe.id === "obsluga" ? 0.08 : 0), 0.5, 1.4);
 
   const margin = d.price - unitCost;
   return {
@@ -350,19 +350,34 @@ export function replay(
  * ustawiony raz i nieruszany daje około 27, reagowanie na wydarzenia 35–40.
  * Strata odejmuje punkty łagodniej, żeby zły miesiąc nie skreślał zespołu.
  */
+/**
+ * Firma jest warta więcej niż pieniądze na koncie: zostaje jej opinia i jakość.
+ * Bez tego w ostatnim miesiącu opłacałoby się oszukiwać.
+ */
+export const wartosc = (s: FirmState) => Math.round((s.rep - START.rep) * 25000 + (s.quality - START.quality) * 60);
+
 export function marketPoints(biz: Biz, results: MonthResult[]): number {
   if (results.length === 0) return 0;
-  const profit = results.reduce((sum, r) => sum + r.profit, 0);
+  // Miesiąc bez zapisanej decyzji nie daje punktów za zysk, ale strata się liczy.
+  const active = results.filter((r) => !r.auto);
+  if (active.length === 0) return 0;
+  const earned = results.reduce((sum, r) => sum + (r.auto ? Math.min(0, r.profit) : r.profit), 0);
+  const profit = earned + Math.round((wartosc(results.at(-1)!.after) * active.length) / results.length);
   const share = results.length / MARKET_ROUNDS.length;
-  const full = 15 + 15 * (profit / ((profit >= 0 ? biz.par : 45000) * share));
+  const full = (15 * active.length) / results.length + 15 * (profit / ((profit >= 0 ? biz.par : 45000) * share));
   return Math.round(clamp(full, 0, 40) * share);
 }
 
 /** Dokładność prognozy zależy od dowodów zebranych w rundach 1–4 (0–40 pkt). */
 export const forecastError = (evidence: number) => Math.round(40 - 32 * clamp(evidence / 40, 0, 1));
 
-export function forecast(biz: Biz, state: FirmState, d: Decision, event: MarketEvent, round: number, evidence: number, progPoliczony = false) {
+export function forecast(biz: Biz, state: FirmState, d: Decision, event: MarketEvent, round: number, evidence: number, progPoliczony = false, seed = "") {
   const exact = simulateMonth(biz, state, d, event, round);
   const err = Math.max(4, forecastError(evidence) - (progPoliczony ? 6 : 0)) / 100;
-  return { low: Math.round(exact.demand * (1 - err)), high: Math.round(exact.demand * (1 + err)), capacity: exact.capacity, err: Math.round(err * 100) };
+  // Prognoza myli się stale w jedną stronę (inną dla każdego zespołu i rundy),
+  // więc środek przedziału nie zdradza wyniku. Prawda zawsze mieści się w przedziale.
+  let h = 17;
+  for (const ch of seed + round) h = (h * 131 + ch.charCodeAt(0)) >>> 0;
+  const shift = err * (((h >>> 6) % 1601) / 1000 - 0.8);
+  return { low: Math.round(exact.demand * (1 + shift - err)), high: Math.round(exact.demand * (1 + shift + err)), capacity: exact.capacity, err: Math.round(err * 100) };
 }

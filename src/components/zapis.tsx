@@ -6,7 +6,11 @@ import type { Result } from "@/app/akcje";
 export type Status = { kind: "idle" | "dirty" | "saving" | "saved" | "error"; message?: string };
 
 /** Zapis sam z siebie: sekundę po ostatniej zmianie, zawsze w kolejności. */
-export function useAutosave<T>(send: (value: T) => Promise<Result>) {
+export function useAutosave<T>(send: (value: T, base: unknown) => Promise<Result>, start: unknown, onMerged: (data: Record<string, unknown>) => void) {
+  // Ostatni stan, który znały i to urządzenie, i serwer. Serwer łączy zmiany względem niego.
+  const base = useRef(start);
+  const merged = useRef(onMerged);
+  useEffect(() => { merged.current = onMerged; }, [onMerged]);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const pending = useRef<{ value: T } | null>(null);
   const busy = useRef(false);
@@ -24,7 +28,11 @@ export function useAutosave<T>(send: (value: T) => Promise<Result>) {
       pending.current = null;
       setStatus({ kind: "saving" });
       try {
-        const r = await sender.current(value);
+        const r = await sender.current(value, base.current);
+        if (!r.error) {
+          // Gdy nikt nie pisał dalej, pokazujemy połączoną wersję z drugiego urządzenia.
+          if (!pending.current && r.data) { base.current = r.data; merged.current(r.data); } else base.current = value;
+        }
         setStatus(r.error ? { kind: "error", message: r.error } : pending.current ? { kind: "saving" } : { kind: "saved" });
       } catch {
         // Brak sieci: trzymamy zmianę i próbujemy ponownie.

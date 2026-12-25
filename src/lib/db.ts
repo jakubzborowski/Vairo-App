@@ -41,6 +41,9 @@ create table if not exists votes (
 create table if not exists rounds (
   class_id integer not null references classes(id) on delete cascade, round integer not null,
   started_at integer not null, closed_at integer, primary key (class_id, round)
+);
+create table if not exists sessions (
+  token text primary key, class_id integer not null references classes(id) on delete cascade, created_at integer not null
 );`;
 
 const holder = globalThis as unknown as { __vairoDb?: DatabaseSync };
@@ -54,7 +57,7 @@ export function db(): DatabaseSync {
     conn.exec(SCHEMA);
     // Kolumny dodane po pierwszej wersji: stara baza dostaje je przy starcie.
     const have = new Set((conn.prepare("pragma table_info(classes)").all() as { name: string }[]).map((c) => c.name));
-    for (const [name, def] of [["school", "text not null default 'lo'"], ["zawod", "text not null default ''"], ["proste", "integer not null default 0"]]) if (!have.has(name)) conn.exec(`alter table classes add column ${name} ${def}`);
+    for (const [name, def] of [["school", "text not null default 'lo'"], ["zawod", "text not null default ''"], ["proste", "integer not null default 0"], ["paused", "integer not null default 0"]]) if (!have.has(name)) conn.exec(`alter table classes add column ${name} ${def}`);
     holder.__vairoDb = conn;
   }
   return holder.__vairoDb;

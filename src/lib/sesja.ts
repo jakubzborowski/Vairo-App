@@ -1,6 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { getClass, isTeacher, normCode, viewClass, type ClassRow } from "./gra";
+import { boardKey, getClass, isTeacher, normCode, viewClass, type ClassRow } from "./gra";
 
 const name = (code: string) => `vs_${code}`;
 
@@ -24,6 +24,11 @@ export async function requireClass(codeRaw: string) {
   const row = await teacherRow(code);
   if (!row) redirect(`/nauczyciel?kod=${code}`);
   return viewClass(row);
+}
+/** Tablica na rzutniku: hasło nauczyciela albo sam klucz do tablicy z adresu. */
+export async function requireBoard(codeRaw: string, klucz: unknown) {
+  const row = getClass(normCode(codeRaw));
+  return row && klucz === boardKey(row) ? viewClass(row) : requireClass(codeRaw);
 }
 export async function myClasses() {
   const all = (await cookies()).getAll().filter((c) => c.name.startsWith("vs_"));

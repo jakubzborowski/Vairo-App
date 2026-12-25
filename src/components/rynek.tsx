@@ -2,7 +2,7 @@
 
 import { useCallback, useId, useState } from "react";
 import { zapiszDecyzje } from "@/app/akcje";
-import { BIZ, MAX_PEOPLE, MAX_SPEND, PRICE_RANGE, budgetFor, defaultDecision, dilemmaFor, forecast, normalizeDecision, misjaDone, type BizId, type Decision, type FirmState, type MarketEvent, type Misja, type MonthResult } from "@/lib/market";
+import { BIZ, MAX_PEOPLE, MAX_SPEND, PRICE_RANGE, budgetFor, defaultDecision, isBiz, dilemmaFor, forecast, normalizeDecision, misjaDone, type BizId, type Decision, type FirmState, type MarketEvent, type Misja, type MonthResult } from "@/lib/market";
 import { zl } from "@/lib/format";
 import { Kroki, type Krok } from "./pola";
 import { Cel, MISJE, MisjaRundy } from "./rundy/misje";
@@ -34,8 +34,8 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
   const biz = bizId ? BIZ[bizId] : null;
   const [d, setD] = useState<Decision | null>(() => saved ?? (biz ? (previous ? { ...previous, choice: null, misja: {} } : defaultDecision(biz)) : null));
   const [confirmed, setConfirmed] = useState(!!saved);
-  const send = useCallback((v: Decision & { biz: BizId }) => zapiszDecyzje(teamKey, round, v), [teamKey, round]);
-  const { status, save } = useAutosave<Decision & { biz: BizId }>(send);
+  const send = useCallback((v: Decision & { biz: BizId }, base: unknown) => zapiszDecyzje(teamKey, round, v, base), [teamKey, round]);
+  const { status, save } = useAutosave<Decision & { biz: BizId }>(send, d ? { ...d, biz: savedBiz } : {}, (x) => { setD(x as unknown as Decision); if (isBiz(x.biz)) setBiz(x.biz); });
 
   const pick = (id: BizId) => { const next = defaultDecision(BIZ[id]); setBiz(id); setD(next); setConfirmed(true); save({ ...next, biz: id }); };
   const change = (patch: Partial<Decision>) => {
@@ -48,17 +48,19 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
   const l8 = months.find((m) => m.round === 7);
   const progPoliczony = !!l8 && misjaDone(8, m8, l8);
   const now = biz && d ? normalizeDecision(biz, d, state.cash) : null;
+  const wageNow = biz ? Math.round(biz.wage * (event.wage ?? 1)) : 0;
   const bonus = round >= 8 && progPoliczony;
-  const f = biz && now ? forecast(biz, state, now, event, round, evidence, bonus) : null;
+  const f = biz && now ? forecast(biz, state, now, event, round, evidence, bonus, teamKey) : null;
+  const reserve = biz && now && f ? Math.min(f.high, f.capacity) * (now.price - biz.varCost * (event.varCost ?? 1)) - now.people * wageNow - biz.fixed - now.ads - now.quality : 0;
   const wage = biz ? Math.round(biz.wage * (event.wage ?? 1)) : 0;
   const budget = budgetFor(state.cash);
 
   const misja = d?.misja ?? {};
   const putMisja = (m: Misja, more: Partial<Decision> = {}) => change({ ...more, misja: { ...misja, ...m } });
   const steps: Krok[] = [];
-  if (round === 5) steps.push({ title: "Typ firmy", done: !!bizId, el: <fieldset>
+  if (round === 5 || !savedBiz) steps.push({ title: "Typ firmy", done: !!bizId, el: <fieldset>
           <legend className="head text-2xl font-bold">Jaki typ firmy prowadzicie?</legend>
-          <p className="text-soft">Wybierzcie najbliższy Waszemu pomysłowi albo zawodowi. Zasady są równe, różni się skala: mało drogich napraw albo dużo tanich rachunków. Po tej rundzie typu nie da się zmienić.</p>
+          <p className="text-soft">Wybierzcie najbliższy Waszemu pomysłowi albo zawodowi. Zasady są równe, różni się skala: mało drogich napraw albo dużo tanich rachunków. Potem typu nie da się zmienić.</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {Object.values(BIZ).map((b) => (
               <label key={b.id} className={`cursor-pointer rounded-[14px] border-2 p-4 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-ink ${bizId === b.id ? "border-ink bg-ink text-white" : "border-line bg-white"}`}>
@@ -81,7 +83,7 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
               <label key={k} className={`cursor-pointer rounded-[10px] border-2 p-4 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-ink ${d.choice === k ? "border-ink bg-tint" : "border-line"}`}>
                 <input type="radio" name="dylemat" className="mr-2 size-4 accent-[var(--ink)]" checked={d.choice === k} onChange={() => change({ choice: k })} />
                 <span className="font-bold">{dilemma[k].label}</span>
-                <span className="mt-1 block text-soft">{dilemma[k].effect}</span>
+                <span className="mt-1 block text-soft">{dilemma[k].now} Reszta okaże się na koniec miesiąca.</span>
               </label>
             ))}
           </div>
@@ -100,6 +102,7 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
               <p className="head num mt-2 text-3xl font-bold">{f.low}–{f.high}</p>
               <p>klientów, z dokładnością do {f.err}%</p>
               <p className="num mt-3 border-t border-white/30 pt-3">Obsłużycie najwyżej <strong>{f.capacity}</strong>.{f.low > f.capacity ? " Zabraknie ludzi." : f.high < f.capacity * 0.6 ? " Część osób nie będzie miała pracy." : ""}</p>
+              {reserve < -3000 && <p className="mt-3 rounded-lg bg-white p-3 font-bold text-bad">Nawet przy najlepszej prognozie stracicie około {zl(Math.round(-reserve / 500) * 500)}. Na pewno?</p>}
               {bonus && <p className="mt-3 text-sm">Policzyliście próg, więc prognoza jest dokładniejsza.</p>}
               {f.err > 15 && <p className="mt-3 text-sm">Zespoły, które zebrały więcej dowodów w rundach 1–4, widzą dokładniejszą prognozę.</p>}
             </div>

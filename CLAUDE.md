@@ -18,4 +18,10 @@ Osobny produkt na gałęzi `szkoly`. Nigdy nie scalać z `main` głównego Vairo
 - Do uczniów „Wy”, do nauczyciela na „Ty”. Formy bezosobowe zamiast męskich.
 - Kolory i kontrast: tokeny w `globals.css`; tekst co najmniej 4,5:1.
 
+- **Baza wiedzy: `docs/`.** Zajrzyj przed zmianą misji (WALIDACJA), kodów podstawy
+  (PODSTAWA) i punktacji (DECYZJE). Nowy fakt z zewnątrz = link i data.
+- Misje rund 5–10: `src/components/rundy/misje.tsx`, dane w `Decision.misja`.
+- Zapis zespołu zawsze niesie `base`; serwer łączy zmiany (`src/lib/scal.ts`).
+- Nauczyciel ma mieć 2–3 kliknięcia na lekcję. Nowa funkcja nie może tego podnieść.
+
 Po każdej zmianie: `npm run lint && npm run typecheck && npm test && npm run build`.

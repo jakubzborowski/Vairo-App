@@ -25,20 +25,22 @@ export function stepAt(steps: Step[], startedAt: number, now: number) {
   return { index: steps.length - 1, left: 0 };
 }
 
-export function Minutnik({ steps, startedAt, big }: { steps: Step[]; startedAt: number; big?: boolean }) {
-  const now = useNow();
+export function Minutnik({ steps, startedAt, big, paused = 0 }: { steps: Step[]; startedAt: number; big?: boolean; paused?: number }) {
+  const real = useNow();
+  const now = real === null ? null : paused || real;
   if (now === null) return <span className="num">--:--</span>;
   const { index, left } = stepAt(steps, startedAt, now);
   return (
     <div>
       <p className={`head num font-bold ${big ? "text-[clamp(3rem,7vw,6rem)]" : "text-4xl"}`} role="timer">{Math.floor(left / 60)}:{two(left % 60)}</p>
-      <p className={big ? "text-xl" : ""}>{left === 0 ? "Czas lekcji minął" : steps[index].title}</p>
+      <p className={big ? "text-xl" : ""}>{paused ? "Przerwa" : left === 0 ? "Czas lekcji minął" : steps[index].title}</p>
     </div>
   );
 }
 
-export function Scenariusz({ steps, startedAt, live }: { steps: Step[]; startedAt: number; live: boolean }) {
-  const now = useNow();
+export function Scenariusz({ steps, startedAt, live, paused = 0 }: { steps: Step[]; startedAt: number; live: boolean; paused?: number }) {
+  const real = useNow();
+  const now = real === null ? null : paused || real;
   const active = live && now !== null ? stepAt(steps, startedAt, now) : null;
   return (
     <ol className="flex flex-col">

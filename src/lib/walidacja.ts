@@ -39,10 +39,10 @@ export function sprawdzPytanie(raw: string): { ok: boolean; uwagi: string[] } | 
   const q = raw.toLowerCase().trim();
   if (q.length < 8) return null;
   const uwagi: string[] = [];
-  if (/(kupił|kupisz|kupiłby|zapłacił[a-z]*by|chciał[a-z]*by|używał[a-z]*by|skorzystał[a-z]*by|gdyby|gdybyśmy)/.test(q)) uwagi.push("Pyta o to, co ktoś by zrobił. Zapytajcie, co już zrobił.");
+  if (/(kupisz|zapłacisz|gdyby|(kupił|zapłacił|chciał|używał|skorzystał|dał|wydał|wolał|polecił|korzystał)[aioey]*by)/.test(q)) uwagi.push("Pyta o to, co ktoś by zrobił. Zapytajcie, co już zrobił.");
   if (/(co sądzisz|co myślisz|podoba|uważasz|czy to dobry|fajn|świetn)/.test(q)) uwagi.push("Pyta o opinię. Zapytajcie o konkretną sytuację.");
   if (/(prawda\s*\?|nie sądzisz|chyba|na pewno|zgadzasz się)/.test(q)) uwagi.push("Podsuwa odpowiedź. Zostawcie rozmówcy miejsce na „nie”.");
-  if (/(nasz|nasza|naszą|naszej|aplikacj|produkt|pomysł)/.test(q)) uwagi.push("Zdradza Wasz pomysł. Najpierw porozmawiajcie o problemie.");
+  if (/(nasz|pomysł)/.test(q)) uwagi.push("Zdradza Wasz pomysł. Najpierw porozmawiajcie o problemie.");
   if (uwagi.length === 0 && /^czy\b/.test(q)) uwagi.push("Da się odpowiedzieć „tak” albo „nie”. Spróbujcie zacząć od: kiedy, jak, co wtedy.");
   return { ok: uwagi.length === 0, uwagi };
 }
@@ -53,9 +53,9 @@ export type Test = { id: string; name: string; cost: number; power: 1 | 2 | 3; h
 export const TESTY: Test[] = [
   { id: "ankieta", name: "Szybka ankieta", cost: 1, power: 1, how: "Zapytajcie pięć osób, czy by z tego skorzystały. Tanio, ale to tylko deklaracje." },
   { id: "cisza", name: "Pokaż i milcz", cost: 2, power: 2, how: "Dajcie prototyp do ręki i przez minutę nic nie mówcie. Co ta osoba zrobi najpierw?" },
-  { id: "wydatek", name: "Ile to dziś kosztuje", cost: 2, power: 2, how: "Zapytajcie, ile czasu albo pieniędzy ktoś ostatnio na to wydał." },
+  { id: "wydatek", name: "Ile to dziś kosztuje", cost: 3, power: 3, how: "Zapytajcie, ile czasu albo pieniędzy ktoś ostatnio na to wydał." },
   { id: "zadanie", name: "Zadanie do wykonania", cost: 3, power: 3, how: "Poproście o załatwienie jednej sprawy za pomocą prototypu. Udało się bez pomocy?" },
-  { id: "lista", name: "Lista chętnych", cost: 4, power: 3, how: "Zapytajcie, kto zgodzi się użyć tego jutro na próbę. Liczy się obietnica, nie pochwała." },
+  { id: "lista", name: "Lista chętnych", cost: 3, power: 2, how: "Zapytajcie, kto umówi się z Wami na próbę w konkretnym dniu. Umówiony termin znaczy więcej niż pochwała." },
 ];
 export const testById = (id: unknown) => TESTY.find((t) => t.id === id);
 export const SILA = { 1: "słaby dowód", 2: "średni dowód", 3: "mocny dowód" } as const;
@@ -115,10 +115,15 @@ export function pytaniaRady(entries: Record<number, Values>): string[] {
 
 /* ---------- sygnały dla nauczyciela ---------- */
 /** Jedno, najwyżej dwa pytania, które warto zadać zespołowi. Bez oceny i bez punktów. */
+/** „aaaaaaaa”, „asdfghjkl”: długie, ale bez słów. Punktów nie odejmujemy, decyduje nauczyciel. */
+export const przypadkowy = (v: string) => v.trim().length >= 12 && (new Set(v.toLowerCase().replace(/[^a-ząćęłńóśźż]/g, "")).size < 5 || !/\s/.test(v.trim()));
+
 export function sygnaly(entries: Record<number, Values>, round: number): string[] {
   const out: string[] = [];
   const talks = list(entries[2]?.rozmowy).filter((r) => str(r?.fakt) && str(r?.wynik));
   const decision = entries[4]?.decyzja as Item | undefined;
+  const wpisy = [...list(entries[1]?.problemy).map((p) => str(p?.co)), ...talks.map((r) => str(r.fakt)), ...list(entries[4]?.testy).map((t) => str(t?.reakcja))];
+  if (wpisy.some(przypadkowy)) out.push("Jeden z wpisów wygląda na przypadkowe znaki. Zajrzyj do odpowiedzi.");
   if (round >= 4 && decision?.co) {
     const score = wynikProgu((entries[4]?.plan as Item | undefined)?.prog, entries[4]?.testy);
     if (score && !score.reached && decision.co === "dalej") out.push("Idą dalej, choć nie osiągnęli własnego progu. Zapytaj, co ich przekonało.");

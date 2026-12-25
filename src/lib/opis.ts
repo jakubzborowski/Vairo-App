@@ -12,12 +12,17 @@ export const ileWpisow = (t: TeamView, round: number, key: string) => {
 };
 const val = (t: TeamView, round: number, block: string, field: string) => text(((t.entries[round] as Values | undefined)?.[block] as Values | undefined)?.[field]);
 
+const potwierdzone = (t: TeamView) => {
+  const n = ((t.entries[2]?.rozmowy as Item[] | undefined) ?? []).filter((x) => text(x?.fakt) && x.wynik === "tak").length;
+  return n === 0 ? "Nikt nie potwierdził problemu wprost." : `Problem ${n === 1 ? "potwierdziła" : n % 10 >= 2 && n % 10 <= 4 ? "potwierdziły" : "potwierdziło"} ${odmiana(n, "osoba", "osoby", "osób")}.`;
+};
+
 /** Propozycja oceny opisowej: same fakty z gry, ułożone stałymi regułami. Ocenia nauczyciel. */
 export function propozycja(t: TeamView, round: number): string {
   const out: string[] = [];
   if (round >= 2) {
     const n = ileWpisow(t, 2, "rozmowy");
-    out.push(n >= 3 ? `Zespół opisał ${odmiana(n, "rozmowę", "rozmowy", "rozmów")} z osobami, których dotyczy problem.` : `Zespół opisał ${n === 0 ? "zero rozmów" : odmiana(n, "rozmowę", "rozmowy", "rozmów")}, mniej niż wymagane trzy.`);
+    out.push(n >= 3 ? `Zespół opisał ${odmiana(n, "rozmowę", "rozmowy", "rozmów")}. ${potwierdzone(t)}` : `Zespół opisał ${n === 0 ? "zero rozmów" : odmiana(n, "rozmowę", "rozmowy", "rozmów")}, mniej niż wymagane trzy.`);
   }
   if (round >= 3) out.push(val(t, 3, "ryzyko", "zalozenie") ? "Wskazał najbardziej ryzykowne założenie swojego pomysłu." : "Nie wskazał założenia, które trzeba sprawdzić.");
   if (round >= 4) {
@@ -40,7 +45,7 @@ export function propozycja(t: TeamView, round: number): string {
 /** Tekst certyfikatu: tylko to, co zespół naprawdę zrobił. */
 export function osiagniecia(t: TeamView, firm: string): string {
   const talks = ileWpisow(t, 2, "rozmowy"), tests = ileWpisow(t, 4, "testy");
-  const did = [talks > 0 && `przeprowadziliśmy ${odmiana(talks, "rozmowę", "rozmowy", "rozmów")} z ludźmi, których dotyczył problem`, tests > 0 && `sprawdziliśmy prototyp w ${odmiana(tests, "teście", "testach", "testach")}`].filter(Boolean);
+  const did = [talks > 0 && `przeprowadziliśmy ${odmiana(talks, "rozmowę", "rozmowy", "rozmów")} o problemie, który chcieliśmy rozwiązać`, tests > 0 && `sprawdziliśmy prototyp w ${odmiana(tests, "teście", "testach", "testach")}`].filter(Boolean);
   return `W zespole ${t.name} przez sześć miesięcy w grze prowadziliśmy firmę${firm !== t.name ? ` „${firm}”` : ""}.${did.length ? ` Wcześniej ${did.join(" i ")}.` : ""}`;
 }
 
