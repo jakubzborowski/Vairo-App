@@ -9,6 +9,7 @@ export default function Program() {
       <Link href="/" className="link">Strona główna</Link>
       <h1 className="mt-6 text-5xl">Program 12 lekcji</h1>
       <p className="mt-3 max-w-[62ch] text-lg">Każda lekcja trwa 45 minut i ma gotowy scenariusz oraz kartę pracy. Odnosimy ją do punktów podstawy programowej przedmiotu biznes i zarządzanie.</p>
+      <p className="mt-3">Podstawa programowa wymienia wśród zalecanych metod m.in. pracę zespołową, symulacje biznesowe i elementy grywalizacji (Dz.U. 2024 poz. 1019, s. 235; dla szkoły branżowej I stopnia Dz.U. 2026 poz. 1012, s. 87).</p>
       <p className="mt-3"><Link className="link" href="/druk/ocenianie">Jak ocenić projekt: kryteria, zdania dla uczniów, kartka dla rodziców</Link></p>
       {(["Odkrywanie", "Rynek", "Finał"] as const).map((part) => (
         <section key={part} className="mt-10">

@@ -98,7 +98,7 @@ export const LEKCJE: Lesson[] = [
     ],
     stuck: "Zapytajcie: „Kiedy ostatnio Ci się to zdarzyło?”. Jeśli rozmówca nie pamięta, to też jest odpowiedź. Zaznaczcie ją.",
     summary: "Jaka odpowiedź najbardziej Was zaskoczyła?",
-    podstawa: ["R V.6"], czesciowo: ["R V.7", "P I.4"],
+    podstawa: [], czesciowo: ["R V.6", "R V.7", "P I.4"],
     blocks: [
       {
         kind: "single", key: "trening", title: "Trening z Olą", points: 2, noPrint: true,
@@ -169,7 +169,7 @@ export const LEKCJE: Lesson[] = [
     ],
     stuck: "Niech dadzą prototyp jednej osobie i nic nie mówią przez minutę. Potem niech zapiszą, co ta osoba zrobiła najpierw.",
     summary: "Jaki dowód przekonał Was do tej decyzji?",
-    podstawa: ["R V.6"], czesciowo: ["P II.5", "P II.6", "R V.3", "P I.7"],
+    podstawa: [], czesciowo: ["R V.6", "P II.5", "P II.6", "R V.3", "P I.7"],
     blocks: [
       {
         kind: "single", key: "plan", title: "Granica ustalona przed testami", points: 0,
@@ -249,7 +249,7 @@ export const LEKCJE: Lesson[] = [
     ],
     stuck: "Niech w wynikach poprzedniego miesiąca porównają „chciało kupić” i „mogliście obsłużyć”. Jeśli pierwsza liczba jest większa, brakuje ludzi albo cena jest za niska.",
     summary: "Skąd wiadomo, że pora kogoś zatrudnić?",
-    podstawa: ["P VI.7"], czesciowo: ["P VI.1", "P III.8", "P VI.9", "P IV.6", "R V.15", "R IV.15"],
+    podstawa: ["P VI.7"], czesciowo: ["P VI.1", "P III.8", "P VI.9", "P IV.6", "R V.15", "R V.21", "R IV.15"],
   },
   {
     n: 8, part: "Rynek", title: "Policzcie próg rentowności",
@@ -282,7 +282,7 @@ export const LEKCJE: Lesson[] = [
     ],
     stuck: "Zapytaj: co musiałoby się wydarzyć, żeby za miesiąc zabrakło Wam pieniędzy?",
     summary: "Które ryzyko jest najbardziej prawdopodobne, a które najgroźniejsze?",
-    podstawa: ["P VI.6", "R V.10", "R V.23"], czesciowo: ["P VI.9"],
+    podstawa: ["P VI.6", "R V.23"], czesciowo: ["R V.10", "P VI.9"],
   },
   {
     n: 10, part: "Rynek", title: "Ostatni miesiąc",

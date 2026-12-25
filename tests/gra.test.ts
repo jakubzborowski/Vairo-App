@@ -276,7 +276,7 @@ test("bilety, cele i kody podstawy są kompletne", async () => {
   const b = await import("../src/lib/bilety.ts"), p = await import("../src/lib/podstawa.ts");
   for (const l of LEKCJE) {
     assert.equal(b.BILETY[l.n].length, 2); assert.ok(b.CELE[l.n]);
-    assert.ok(l.podstawa.length > 0 || l.n === 1);
+    assert.ok(l.podstawa.length > 0 || [1, 2, 4].includes(l.n));
     for (const k of l.podstawa) assert.ok(!l.czesciowo.includes(k), `${l.n} ${k}`);
   }
   const used = new Set(LEKCJE.flatMap((l) => [...l.podstawa, ...l.czesciowo]));

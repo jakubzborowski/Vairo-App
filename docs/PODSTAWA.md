@@ -2,8 +2,9 @@
 
 Pełne notatki: [LO i technikum](badania/2026-12-25-biz-lo-technikum.md),
 [branżowa i zawody](badania/2026-12-25-branzowa-i-zawody.md).
-Akty czytano przez narzędzie, które streszcza tekst. **Przed drukiem dla szkół
-ktoś musi porównać numery punktów z PDF-em aktu.**
+**Numery i treść porównano 25.12.2026 z oryginalnymi PDF-ami** z api.sejm.gov.pl
+(Dz.U. 2024 poz. 1019, 2026 poz. 1012, godziny: 2026 poz. 1028). Wszystkie numery były
+poprawne. Poprawiono osiem zbyt skróconych opisów, a R V.6 i R V.10 obniżono do „częściowo”.
 
 | | LO | Technikum | Branżowa I st. |
 |---|---|---|---|
@@ -26,17 +27,68 @@ dydaktyczna, nie wykładnia prawa. Część wymagań zalicza się tylko z kartą
 | Lekcja | Ćwiczy | Częściowo |
 |---|---|---|
 | 1. Znajdźcie problem | – | R I.3, P II.3, P I.8 |
-| 2. Zapytajcie ludzi | R V.6 | R V.7, P I.4 |
+| 2. Zapytajcie ludzi | – | R V.6, R V.7, P I.4 |
 | 3. Zbudujcie prototyp | P VI.4, P VI.5, R V.8, R I.16 | P VI.3 |
-| 4. Sprawdźcie i zdecydujcie | R V.6 | P II.5, P II.6, R V.3, P I.7 |
+| 4. Sprawdźcie i zdecydujcie | – | R V.6, P II.5, P II.6, R V.3, P I.7 |
 | 5. Ustalcie cenę | P II.2, P III.4, P VI.8 | R V.9 |
 | 6. Powiedzcie o sobie | P II.4 | P II.1, R V.19, P VI.1 |
-| 7. Kto to wszystko zrobi? | P VI.7 | P VI.1, P III.8, P VI.9, P IV.6, R V.15, R IV.15 |
+| 7. Kto to wszystko zrobi? | P VI.7 | P VI.1, P III.8, P VI.9, P IV.6, R V.15, R V.21, R IV.15 |
 | 8. Policzcie próg rentowności | P VI.8, R V.20 | – |
-| 9. Co może pójść źle? | P VI.6, R V.10, R V.23 | P VI.9 |
+| 9. Co może pójść źle? | P VI.6, R V.23 | R V.10, P VI.9 |
 | 10. Ostatni miesiąc | P VI.9 | P VI.1, P VI.8, R V.22 |
 | 11. Przygotujcie prezentację | P VI.10 | P II.6, R V.24, P I.4 |
 | 12. Demo Day | P VI.10 | R V.25, R V.24, R I.14 |
+
+## Gdzie to jest w Dzienniku Ustaw
+| Punkt | LO i technikum, strona | Branżowa, strona |
+|---|---|---|
+| P I.4 | 216 | 80 |
+| P I.7 | 216 | 80 |
+| P I.8 | 216 | 80 |
+| P II.1 | 217 | 81 |
+| P II.2 | 217 | 81 |
+| P II.3 | 217 | 81 |
+| P II.4 | 217 | 81 |
+| P II.5 | 217 | 81 |
+| P II.6 | 217 | 81 |
+| P III.4 | 217 | 82 |
+| P III.8 | 218 | 82 |
+| P IV.6 | 218 | 83 |
+| P VI.1 | 220 | 84 |
+| P VI.3 | 220 | 84 |
+| P VI.4 | 220 | 84 |
+| P VI.5 | 220 | 85 |
+| P VI.6 | 220 | 85 |
+| P VI.7 | 220 | 85 |
+| P VI.8 | 220 | 85 |
+| P VI.9 | 221 | 85 |
+| P VI.10 | 221 | 85 |
+| R I.3 | 223 | – |
+| R I.14 | 224 | – |
+| R I.16 | 224 | – |
+| R IV.15 | 228 | – |
+| R V.3 | 229 | – |
+| R V.6 | 229 | – |
+| R V.7 | 229 | – |
+| R V.8 | 229 | – |
+| R V.9 | 229 | – |
+| R V.10 | 229 | – |
+| R V.15 | 230 | – |
+| R V.19 | 230 | – |
+| R V.20 | 230 | – |
+| R V.21 | 230 | – |
+| R V.22 | 230 | – |
+| R V.23 | 230 | – |
+| R V.24 | 230 | – |
+| R V.25 | 230 | – |
+
+## Co podstawa mówi o takich grach
+W części „Warunki i sposób realizacji” (LO i technikum: s. 235, branżowa: s. 87) lista zalecanych
+metod obejmuje m.in. pracę zespołową, metodę projektów, symulacje biznesowe, wywiady
+z klientami, prezentacje z obroną rozwiązań i elementy grywalizacji. Gra korzysta z każdej z nich.
+To zalecenie metody, a nie zatwierdzenie konkretnego produktu.
+
+W zakresie rozszerzonym projekt ma zająć co najmniej 20% czasu przedmiotu (s. 234).
 
 ## Czego gra nie obejmuje
 Większość działów I (osoba przedsiębiorcza), IV (finanse osobiste) i V (rynek pracy),

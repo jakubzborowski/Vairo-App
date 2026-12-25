@@ -19,7 +19,6 @@
 - **Krótszy wariant 6–8 lekcji** na turnusy i praktyki. Wymaga ponownego wyważenia punktów.
 
 ## Dla człowieka przed drukiem
-- numery punktów podstawy z PDF-em aktu,
 - reklamacja usług i art. 296a k.k. (łapówka w firmie): prawnik,
 - opłaty za znak towarowy: uprp.gov.pl.
 
