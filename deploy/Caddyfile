@@ -1,0 +1,10 @@
+# Nie zapisujemy dziennika wejść, więc serwer nie zbiera adresów IP uczniów.
+{$DOMENA} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy gra:3000
+}

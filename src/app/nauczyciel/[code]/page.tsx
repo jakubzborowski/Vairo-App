@@ -12,7 +12,8 @@ import { kartyPitchu } from "@/lib/opis";
 import { sygnaly } from "@/lib/walidacja";
 import { lessonPoints } from "@/lib/punkty";
 import { SZYBCY } from "@/lib/bilety";
-import { odmiana, zl } from "@/lib/format";
+import { usunieSie } from "@/lib/porzadki";
+import { data, odmiana, zl } from "@/lib/format";
 import { requireClass } from "@/lib/sesja";
 
 export const metadata = { title: "Prowadzenie lekcji" };
@@ -145,7 +146,7 @@ export default async function Lekcja({ params }: { params: Promise<{ code: strin
           <div><p className="mb-2">{c.showRank ? "Tablica pokazuje punkty i miejsca zespołów." : "Punkty i miejsca są ukryte na tablicy i u zespołów."}</p><Ruch code={c.code} what="ranking">{c.showRank ? "Ukryj ranking" : "Pokaż ranking"}</Ruch></div>
           <Ustawienia code={c.code} szkola={c.szkola} zawod={c.zawod} proste={c.proste} ukr={c.ukr} />
           <p><Link className="link" href="/druk/slowniczek">Słowniczek polsko-ukraiński do druku</Link></p>
-          <div><h3 className="mb-2 text-xl">Usuwanie danych</h3><UsunKlase code={c.code} /></div>
+          <div><h3 className="mb-2 text-xl">Usuwanie danych</h3><p className="mb-3 max-w-md">Jeśli nikt nie otworzy tej klasy, zniknie sama {data(usunieSie(c.id))}. Każde użycie przesuwa tę datę.</p><UsunKlase code={c.code} /></div>
         </div>
       </details>
     </main>

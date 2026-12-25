@@ -53,11 +53,11 @@ export function db(): DatabaseSync {
     const file = process.env.VAIRO_DB ?? path.join(process.cwd(), "dane", "vairo-szkoly.db");
     if (file !== ":memory:") mkdirSync(path.dirname(file), { recursive: true });
     const conn = new DatabaseSync(file);
-    conn.exec("pragma journal_mode = wal; pragma foreign_keys = on; pragma busy_timeout = 4000;");
+    conn.exec("pragma journal_mode = wal; pragma foreign_keys = on; pragma busy_timeout = 4000; pragma secure_delete = on;");
     conn.exec(SCHEMA);
     // Kolumny dodane po pierwszej wersji: stara baza dostaje je przy starcie.
     const have = new Set((conn.prepare("pragma table_info(classes)").all() as { name: string }[]).map((c) => c.name));
-    for (const [name, def] of [["school", "text not null default 'lo'"], ["zawod", "text not null default ''"], ["proste", "integer not null default 0"], ["paused", "integer not null default 0"], ["ukr", "integer not null default 0"], ["gra", "text not null default 'firma'"]]) if (!have.has(name)) conn.exec(`alter table classes add column ${name} ${def}`);
+    for (const [name, def] of [["school", "text not null default 'lo'"], ["zawod", "text not null default ''"], ["proste", "integer not null default 0"], ["paused", "integer not null default 0"], ["used_at", "integer not null default 0"], ["demo", "integer not null default 0"], ["ukr", "integer not null default 0"], ["gra", "text not null default 'firma'"]]) if (!have.has(name)) conn.exec(`alter table classes add column ${name} ${def}`);
     holder.__vairoDb = conn;
   }
   return holder.__vairoDb;

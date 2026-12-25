@@ -1,0 +1,48 @@
+# Trzy części: gra, codzienna kopia zapasowa i Caddy, który sam pilnuje certyfikatu HTTPS.
+name: vairo-szkoly
+x-dziennik: &dziennik
+  driver: json-file
+  options: { max-size: "5m", max-file: "3" }
+
+services:
+  gra:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    image: vairo-szkoly
+    restart: unless-stopped
+    init: true
+    environment:
+      TZ: Europe/Warsaw
+      VAIRO_KOD: ${VAIRO_KOD:-}
+      VAIRO_DNI: ${VAIRO_DNI:-180}
+      VAIRO_FIRMA: ${VAIRO_FIRMA:-}
+      VAIRO_ADRES: ${VAIRO_ADRES:-}
+      VAIRO_MAIL: ${VAIRO_MAIL:-}
+      VAIRO_SERWER: ${VAIRO_SERWER:-}
+    volumes: [dane:/dane]
+    logging: *dziennik
+
+  kopia:
+    image: vairo-szkoly
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    depends_on: { gra: { condition: service_healthy } }
+    command: ["node", "kopia.mjs", "codziennie"]
+    healthcheck: { disable: true }
+    environment: { TZ: Europe/Warsaw }
+    volumes: [dane:/dane, "${VAIRO_KOPIE:-./kopie}:/kopie"]
+    logging: *dziennik
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: { gra: { condition: service_healthy } }
+    environment: { DOMENA: "${DOMENA:?Wpisz adres strony w deploy/.env}" }
+    ports: ["80:80", "443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", caddy_dane:/data, caddy_konfiguracja:/config]
+    logging: *dziennik
+
+volumes:
+  dane:
+  caddy_dane:
+  caddy_konfiguracja:

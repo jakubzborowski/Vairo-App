@@ -23,6 +23,9 @@ Osobny produkt na gałęzi `szkoly`. Nigdy nie scalać z `main` głównego Vairo
   i skutki, tylko serwer). Klucz to oryginalne zdanie. Zmieniasz tekst w grze, popraw też klucz: pilnuje tego `tests/latwe.test.ts`.
 - **Ukraiński:** `src/lib/ukrainski.ts`. Dopóki `SPRAWDZONY = false`, ekran mówi, że to wersja robocza.
 - Drugie urządzenie zespołu dostaje zmiany przez `znacznikZespolu()` i `wersjaWpisu()`. Nowy zapis musi podbić `updated_at`.
+- **Dane:** opis tego, co zapisujemy, jest w `src/lib/firma.ts` (strony `/dane`, `/druk/szkola`) i w `docs/prawne/PAKIET.md`.
+  Nowa kolumna albo pole = popraw oba miejsca. Nie dodajemy zewnętrznych skryptów: blokuje je CSP w `next.config.ts`.
+- **Serwer:** `deploy/` i `docs/WDROZENIE.md`. Jedna instancja, jeden plik bazy. Sprzątanie: `src/lib/porzadki.ts`.
 - Bohaterowie są zmyśleni. Własne pieniądze, plany i CV ucznia zostają na papierze.
 - Płaca minimalna i kwoty: raz w roku, lista plików w `docs/badania/2026-12-25-pieniadze-i-praca.md`.
 - Ekran nauczyciela i każda jego akcja przechodzi przez `teacherRow()`.

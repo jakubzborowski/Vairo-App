@@ -26,7 +26,7 @@ export async function dolacz(_: Result, form: FormData): Promise<Result> {
 
 export async function nowaKlasa(_: Result, form: FormData): Promise<Result> {
   let made;
-  try { made = gra.createClass(form.get("nazwa"), form.get("haslo"), form.get("szkola"), form.get("proste") === "tak", form.get("gra")); } catch (e) { return fail(e); }
+  try { gra.sprawdzKod(form.get("dostep")); gra.hamulec("klasa"); made = gra.createClass(form.get("nazwa"), form.get("haslo"), form.get("szkola"), form.get("proste") === "tak", form.get("gra")); } catch (e) { return fail(e); }
   await setTeacher(made.code, made.token);
   redirect(`/nauczyciel/${made.code}`);
 }
@@ -38,7 +38,7 @@ export async function otworzKlase(_: Result, form: FormData): Promise<Result> {
 }
 export async function klasaPokazowa(_: Result, form: FormData): Promise<Result> {
   let made;
-  try { made = pokazowa(String(form.get("runda") ?? "")); } catch (e) { return fail(e); }
+  try { gra.hamulec("pokaz"); made = pokazowa(String(form.get("runda") ?? "")); gra.oznaczPokazowa(made.code); } catch (e) { return fail(e); }
   await setTeacher(made.code, made.token);
   redirect(`/nauczyciel/${made.code}`);
 }

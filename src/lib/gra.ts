@@ -12,7 +12,7 @@ import { BLEDY, bledy, itemDone, lessonPoints, lessonProgress, sanitize, text, t
 export type Phase = "lobby" | "praca" | "wynik";
 export type ClassRow = {
   id: number; code: string; name: string; pin: string; token: string; round: number; phase: Phase;
-  show_rank: number; phase_at: number; created_at: number; version: number; flow: number; school: string; zawod: string; proste: number; ukr: number; paused: number; gra: string;
+  show_rank: number; phase_at: number; created_at: number; version: number; flow: number; school: string; zawod: string; proste: number; ukr: number; used_at: number; demo: number; paused: number; gra: string;
 };
 export type TeamRow = { id: number; class_id: number; name: string; size: number; color: number; key: string; pin: string; seen_at: number; opinion: string };
 export type Review = { note: string; fixed: number };
@@ -70,6 +70,21 @@ function addSession(classId: number, token: string) {
 
 /** Klucz do samej tablicy: można go otworzyć na komputerze przy rzutniku bez hasła. Niczego nie zmienia w klasie. */
 export const boardKey = (row: Pick<ClassRow, "pin" | "code">) => hash(`tablica:${row.code}:${row.pin}`).slice(0, 20);
+
+/** Kod dostępu dla nauczycieli (VAIRO_KOD). Bez niego klasę może założyć każdy, kto zna adres. */
+export const potrzebnyKod = () => !!process.env.VAIRO_KOD?.trim();
+export function sprawdzKod(raw: unknown) {
+  if (!potrzebnyKod()) return;
+  limit("kod", 60);
+  const kody = process.env.VAIRO_KOD!.split(",").map((k) => normCode(k)).filter(Boolean);
+  if (!kody.includes(normCode(raw))) { miss("kod"); throw new GameError("Kod dostępu się nie zgadza. Dostajesz go razem z grą."); }
+}
+/** Hamulec na wypadek, gdyby ktoś zakładał klasy automatem. */
+export function hamulec(co: "klasa" | "pokaz") {
+  if (recent(`nowe:${co}`).length >= 60) throw new GameError("Bardzo dużo osób zakłada teraz klasy. Spróbuj za kilka minut.");
+  miss(`nowe:${co}`);
+}
+export const oznaczPokazowa = (code: string) => db().prepare("update classes set demo = 1 where code = ?").run(code);
 
 export function createClass(nameRaw: unknown, pinRaw: unknown, schoolRaw: unknown = "lo", proste = false, graRaw: unknown = "firma") {
   const name = clean(nameRaw, 40);

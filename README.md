@@ -78,17 +78,21 @@ klasie. Skąd wiemy, co gdzie obowiązuje: [docs/](docs/README.md).
 Punkty z gry nie są stopniem. Do oceny służą bilety wyjścia (dwa pytania po każdej
 lekcji) i kryteria: „Program lekcji” → „Jak ocenić projekt”.
 
-## Zanim wejdą prawdziwi uczniowie
+## Wejście do szkoły
 
-Obecna wersja służy do pokazania nauczycielom i prób. Przed pilotażem trzeba:
+- Serwer krok po kroku: [docs/WDROZENIE.md](docs/WDROZENIE.md).
+- Umowa, dane i regulamin (projekt dla prawnika): [docs/prawne/PAKIET.md](docs/prawne/PAKIET.md).
+- Do druku dla dyrektora i osoby od ochrony danych: `/druk/szkola`. Publicznie: `/dane`, `/dostepnosc`.
+- Klasa znika po 180 dniach bez użycia, pokazowa po 7.
 
-- [ ] przenieść dane na serwer w UE z kopiami zapasowymi i HTTPS,
-- [ ] podpisać ze szkołą umowę powierzenia danych i mieć klauzulę informacyjną,
-- [ ] ustalić, kiedy dane klasy są usuwane (dziś robi to nauczyciel przyciskiem),
-- [ ] dać program do oceny nauczycielowi biznesu i zarządzania,
-- [ ] potwierdzić z prawnikiem status materiału, RODO i dostępność,
-- [ ] sprawdzić punkty podstawy z pełnym tekstem rozporządzenia, a w 2027 r.
-      także z nową podstawą.
+Zostaje do zrobienia przez ludzi:
+
+- [ ] serwer w UE i adres strony,
+- [ ] dane firmy i osoba do kontaktu,
+- [ ] prawnik: pakiet umowy, status materiału, dostępność,
+- [ ] nauczyciel biznesu i zarządzania: treść lekcji i mapa podstawy,
+- [ ] osoba znająca ukraiński: słowniczek,
+- [ ] próba w pracowni szkoły.
 
 Nie piszemy „dopuszczone przez MEN” ani „zgodne z podstawą”, dopóki tego nikt
 nie potwierdził. Mówimy: „odnosi się do punktów podstawy”.

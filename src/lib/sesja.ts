@@ -1,5 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { uzyta } from "./porzadki";
 import { boardKey, getClass, isTeacher, normCode, viewClass, type ClassRow } from "./gra";
 
 const name = (code: string) => `vs_${code}`;
@@ -16,7 +17,9 @@ export async function clearTeacher(code: string) {
 export async function teacherRow(codeRaw: string): Promise<ClassRow | null> {
   const code = normCode(codeRaw);
   const row = getClass(code);
-  return isTeacher(row, (await cookies()).get(name(code))?.value) ? row : null;
+  if (!isTeacher(row, (await cookies()).get(name(code))?.value)) return null;
+  uzyta(row);
+  return row;
 }
 export async function requireClass(codeRaw: string) {
   const code = normCode(codeRaw);

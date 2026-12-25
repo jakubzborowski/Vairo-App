@@ -31,6 +31,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ k
         <section aria-labelledby="krotsze" className="lg:col-span-2"><h2 id="krotsze" className="text-3xl">Dwie krótsze gry</h2>
           <ul className="mt-4 grid gap-5 md:grid-cols-2">{[GRY.pieniadze, GRY.praca].map((g) => <li key={g.id} className="sheet p-6"><h3 className="text-2xl">{g.name}</h3><p className="text-soft">{g.ile}</p><p className="mt-2">{g.opis}</p><p className="mt-3"><Link className="link" href={`/program?gra=${g.id}`}>Zobacz lekcje<span className="sr-only"> gry {g.name}</span></Link></p></li>)}</ul></section>
       </div>
+      <footer className="mt-16 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-5"><Link className="link" href="/dane">Dane i prywatność</Link><Link className="link" href="/dostepnosc">Dostępność</Link><Link className="link" href="/druk/szkola">Informacja dla szkoły</Link></footer>
     </main>
   );
 }

@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+dane
+docs
+tests
+.env*
+deploy/.env
+*.md

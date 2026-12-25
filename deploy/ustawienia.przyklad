@@ -1,0 +1,12 @@
+# Adres strony, bez https://
+DOMENA=szkoly.example.pl
+# Kody dla nauczycieli, po przecinku. Puste: klasę może założyć każdy, kto zna adres.
+VAIRO_KOD=
+# Po ilu dniach bez użycia klasa znika (co najmniej 30)
+VAIRO_DNI=180
+# Te dane pokazują strony „Dane i prywatność” i „Dostępność”
+VAIRO_FIRMA=
+VAIRO_ADRES=
+VAIRO_MAIL=
+# Firma, u której stoi serwer, i kraj, np. „OVH, Polska”
+VAIRO_SERWER=
