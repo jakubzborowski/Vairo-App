@@ -2,7 +2,7 @@
 
 import { useCallback, useId, useState } from "react";
 import { zapiszDecyzje } from "@/app/akcje";
-import { BIZ, MAX_PEOPLE, MAX_SPEND, PRICE_RANGE, budgetFor, defaultDecision, isBiz, dilemmaFor, forecast, normalizeDecision, misjaDone, type BizId, type Decision, type FirmState, type MarketEvent, type Misja, type MonthResult } from "@/lib/market";
+import { ODSETKI, BIZ, tempo, MAX_PEOPLE, MAX_SPEND, PRICE_RANGE, budgetFor, defaultDecision, isBiz, dilemmaFor, forecast, normalizeDecision, misjaDone, type BizId, type Decision, type FirmState, type MarketEvent, type Misja, type MonthResult } from "@/lib/market";
 import { zl } from "@/lib/format";
 import { Kroki, type Krok } from "./pola";
 import { Cel, MISJE, MisjaRundy } from "./rundy/misje";
@@ -94,7 +94,7 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
             <Suwak label="Cena" hint={`Za jedną sprzedaż (${biz.unit}). Typowa: ${zl(biz.price)}.`} value={now.price} {...PRICE_RANGE(biz)} step={1} unit="zł" onChange={(v) => change({ price: v })} />
             <Suwak label="Reklama" hint="Przyciąga klientów w tym miesiącu." value={now.ads} min={0} max={Math.min(MAX_SPEND, budget)} step={100} unit="zł" onChange={(v) => change({ ads: v })} />
             <Suwak label={biz.qualityLabel} hint="Podnosi jakość na dłużej i poprawia opinię." value={now.quality} min={0} max={Math.min(MAX_SPEND, budget - now.ads)} step={100} unit="zł" onChange={(v) => change({ quality: v })} />
-            <Suwak label="Ludzie" hint={`Jedna osoba obsłuży ${biz.capacity} klientów i kosztuje ${zl(wage)}.`} value={now.people} min={1} max={MAX_PEOPLE} step={1} unit="os." onChange={(v) => change({ people: v })} />
+            <Suwak label="Ludzie" hint={`Jedna osoba obsłuży ${Math.round(biz.capacity * tempo((round === 7 && misja.szkolenie && misja.szkolenie !== "brak" ? misja.szkolenie : state.szkolenie)))} klientów i kosztuje ${zl(wage)}.`} value={now.people} min={1} max={MAX_PEOPLE} step={1} unit="os." onChange={(v) => change({ people: v })} />
           </section>
           <aside className="flex flex-col gap-4 lg:sticky lg:top-4" aria-live="polite">
             <div className="rounded-[14px] bg-ink p-5 text-white">
@@ -103,14 +103,16 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
               <p>klientów, z dokładnością do {f.err}%</p>
               <p className="num mt-3 border-t border-white/30 pt-3">Obsłużycie najwyżej <strong>{f.capacity}</strong>.{f.low > f.capacity ? " Zabraknie ludzi." : f.high < f.capacity * 0.6 ? " Część osób nie będzie miała pracy." : ""}</p>
               {reserve < -3000 && <p className="mt-3 rounded-lg bg-white p-3 font-bold text-bad">Nawet przy najlepszej prognozie stracicie około {zl(Math.round(-reserve / 500) * 500)}. Na pewno?</p>}
+              {dilemma?.ukryty && <p className="mt-3 text-sm">Prognoza nie zna skutków dylematu.</p>}
               {bonus && <p className="mt-3 text-sm">Policzyliście próg, więc prognoza jest dokładniejsza.</p>}
               {f.err > 15 && <p className="mt-3 text-sm">Zespoły, które zebrały więcej dowodów w rundach 1–4, widzą dokładniejszą prognozę.</p>}
             </div>
             <dl className="sheet num grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 p-5">
               <dt>Na koncie</dt><dd className={`text-right font-bold ${state.cash < 0 ? "text-bad" : ""}`}>{zl(state.cash)}</dd>
               <dt>Pensje</dt><dd className="text-right">{zl(now.people * wage)}</dd>
-              <dt>Koszty stałe</dt><dd className="text-right">{zl(biz.fixed)}</dd>
+              <dt>Czynsz i rachunki</dt><dd className="text-right">{zl(biz.fixed)}</dd>
               <dt>Koszt jednej sprzedaży</dt><dd className="text-right">{zl(biz.varCost * (event.varCost ?? 1) * ((dilemma && now.choice && dilemma[now.choice].varCost) || 1))}</dd>
+              {state.cash < 0 && <><dt>Odsetki od długu</dt><dd className="text-right">{zl(Math.round(-state.cash * ODSETKI))}</dd></>}
               <dt>Jakość</dt><dd className="text-right">{Math.round(state.quality)} na 100</dd>
             </dl>
           </aside>
@@ -122,7 +124,9 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
         <h2 className="text-xl">{event.title}</h2>
         <p className="mt-1">{event.text}</p>
       </section>
+      {state.cash < 0 && <p className="sheet p-4">Macie dług. Gra dolicza 1% miesięcznie, czyli około 12% rocznie. Prawdziwy bank mógłby odmówić pożyczki.</p>}
       <Kroki steps={steps} />
+      <details className="max-w-[65ch]"><summary className="link w-fit">Czego ta gra nie pokazuje</summary><p className="mt-2">To uproszczona gra. W prawdziwej firmie jest jeszcze VAT, podatek i składki ZUS właściciela. Nie da się zatrudnić ani zwolnić kogoś na jeden miesiąc, bo obowiązuje okres wypowiedzenia. Zespół założycieli pracuje w grze za darmo. Wszyscy płacą od razu. Reklama i cena działają tu zawsze według tego samego wzoru, a w życiu trzeba to sprawdzić.</p></details>
       <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t-2 border-ink bg-paper px-4 py-3">
         {confirmed ? <Stan status={status.kind === "idle" ? { kind: "saved" } : status} /> : <p className="font-bold">{biz ? "Nie podjęliście jeszcze decyzji." : "Zacznijcie od wyboru typu firmy."}</p>}
         {!confirmed && biz && <button className="btn btn-main" onClick={() => change({})}>Zatwierdzamy bez zmian</button>}

@@ -37,7 +37,7 @@ i próg liczony w trzech krokach ze sprawdzeniem każdego.
 
 ## Liczby z życia używane w grze
 - Koszt jednej osoby: co najmniej 6000 zł. Płaca minimalna 2027: 4950 zł brutto
-  (Dz.U. 2026 poz. 1213), koszt pracodawcy około 5964 zł (pit.pl). Sprawdzać co roku.
+  (Dz.U. 2026 poz. 1213), koszt pracodawcy około 5964 zł bez PPK (fakturownia.pl). Sprawdzać co roku.
 - Reklamacja towaru: najpierw naprawa lub wymiana (schemat UOKiK, uokik.gov.pl/Download/716).
   Usługi mają inne zasady; tekst dylematu powinien obejrzeć prawnik.
 - Zysk w grze jest przed podatkiem, VAT pomijamy. Ekran wyniku mówi to wprost.

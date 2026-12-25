@@ -53,8 +53,8 @@ export type Test = { id: string; name: string; cost: number; power: 1 | 2 | 3; h
 export const TESTY: Test[] = [
   { id: "ankieta", name: "Szybka ankieta", cost: 1, power: 1, how: "Zapytajcie pięć osób, czy by z tego skorzystały. Tanio, ale to tylko deklaracje." },
   { id: "cisza", name: "Pokaż i milcz", cost: 2, power: 2, how: "Dajcie prototyp do ręki i przez minutę nic nie mówcie. Co ta osoba zrobi najpierw?" },
-  { id: "wydatek", name: "Ile to dziś kosztuje", cost: 3, power: 3, how: "Zapytajcie, ile czasu albo pieniędzy ktoś ostatnio na to wydał." },
-  { id: "zadanie", name: "Zadanie do wykonania", cost: 3, power: 3, how: "Poproście o załatwienie jednej sprawy za pomocą prototypu. Udało się bez pomocy?" },
+  { id: "wydatek", name: "Ile to dziś kosztuje", cost: 4, power: 3, how: "Zapytajcie, ile czasu albo pieniędzy ktoś ostatnio na to wydał." },
+  { id: "zadanie", name: "Zadanie do wykonania", cost: 2, power: 2, how: "Poproście o załatwienie jednej sprawy za pomocą prototypu. Sprawdzicie, czy jest zrozumiały. Nie dowiecie się jeszcze, czy ktoś zapłaci." },
   { id: "lista", name: "Lista chętnych", cost: 3, power: 2, how: "Zapytajcie, kto umówi się z Wami na próbę w konkretnym dniu. Umówiony termin znaczy więcej niż pochwała." },
 ];
 export const testById = (id: unknown) => TESTY.find((t) => t.id === id);
@@ -108,7 +108,7 @@ export function pytaniaRady(entries: Record<number, Values>): string[] {
       : allYes ? "Wszyscy powiedzieli Wam „tak”. Kogo jeszcze nie zapytaliście?"
       : talks.length === 0 ? "Skąd wiecie, że w ogóle mam ten problem?"
       : "Ostatnio jakoś sobie poradziłem. Dlaczego następnym razem mam wybrać Was?",
-    own ? "Ludzie radzą sobie dziś po swojemu i nic za to nie płacą. W czym jesteście lepsi od tego?" : "Jutro skopiujemy Wasz pomysł. Co wiecie o klientach, czego my nie wiemy?",
+    own ? "Część osób radzi sobie dziś po swojemu. W czym jesteście lepsi od tego?" : "Jutro skopiujemy Wasz pomysł. Co wiecie o klientach, czego my nie wiemy?",
     pays ? "Ktoś już za to płaci. Czy to wystarczy, żeby pokryć Wasze koszty?" : "Żaden rozmówca dziś za to nie płaci. Skąd wiecie, że zacznie?",
   ];
 }

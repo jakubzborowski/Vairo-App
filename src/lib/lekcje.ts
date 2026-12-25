@@ -47,7 +47,7 @@ export const LEKCJE: Lesson[] = [
   {
     n: 1, part: "Odkrywanie", title: "Znajdźcie problem",
     mission: "Zapolujcie na problemy w szkole, w domu i w mieście. Znajdźcie co najmniej trzy i wybierzcie ten, który boli najbardziej.",
-    why: "Firmy rzadko upadają przez zły produkt. Częściej nikt nie miał problemu, który ten produkt rozwiązuje.",
+    why: "Wiele nowych firm upada, bo kończą im się pieniądze. Częsty powód: za mało ludzi potrzebowało tego, co firma sprzedaje.",
     prepare: "Rzutnik, jeden komputer na zespół, wydrukowana karta 1 dla każdego zespołu.",
     steps: [
       S(8, "Start i zespoły", "Wyświetl tablicę z kodem. Uczniowie dzielą się na zespoły po 3–5 osób i dołączają. Zamiast nazwisk wpisują nazwę zespołu. Dzielą role: kto prowadzi rozmowę, kto wpisuje, kto pilnuje czasu.", "Przez 12 lekcji zbudujecie własną firmę. Najpierw jednak nie wolno Wam mówić o pomysłach. Dziś szukamy tylko problemów."),
@@ -221,7 +221,7 @@ export const LEKCJE: Lesson[] = [
     why: "Za mało ludzi to odesłani klienci i gorsza opinia. Za dużo to pensje bez pracy.",
     prepare: "Rzutnik. Warto przypomnieć, z czego składa się koszt zatrudnienia.",
     steps: [
-      S(6, "Ile kosztuje pracownik", "Wyjaśnij, że firma płaci pensję i składki, dlatego jej koszt jest wyższy niż kwota, którą pracownik dostaje na konto."),
+      S(6, "Ile kosztuje pracownik", "Zapisz trzy kwoty dla płacy minimalnej w 2027 roku: firma wydaje około 5964 zł, na umowie jest 4950 zł brutto, na konto trafia około 3704 zł. Reszta to składki i podatek."),
       S(10, "Misja: kolejka i szkolenie", "Zespoły patrzą na kolejkę z poprzedniego miesiąca i wybierają jedno szkolenie albo żadne."),
       S(9, "Dylemat", "Przeczytaj dylemat z ekranu. Zespoły rozmawiają 3 minuty, potem kilka osób mówi, co wybrały i dlaczego.", "Klient ma prawo do reklamacji. Pytanie brzmi, czy firma powie mu o tym sama."),
       S(8, "Decyzje", "Zespoły porównują prognozę klientów z tym, ilu potrafią obsłużyć."),

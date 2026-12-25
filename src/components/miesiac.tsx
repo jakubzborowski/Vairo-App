@@ -17,7 +17,7 @@ export function wniosek(r: MonthResult, bizId: BizId): string {
 export function Miesiac({ r, bizId, cel }: { r: MonthResult; bizId: BizId; cel: number }) {
   const dylemat = dilemmaFor(r.round);
   const rows = [["Klienci bez reklamy, przy typowej cenie", liczba(r.base)], [`Cena ${zl(r.decision.price)}`, `× ${liczba(r.factors.price)}`], [`Reklama ${zl(r.decision.ads)}`, `× ${liczba(r.factors.ads)}`], ["Jakość", `× ${liczba(r.factors.quality)}`], ["Opinia o firmie", `× ${liczba(r.factors.rep)}`], [`Wydarzenia (${r.event.title.toLowerCase()})`, `× ${liczba(r.factors.event)}`]];
-  const costs = [["Koszt sprzedaży", r.costs.variable], ["Pensje", r.costs.people], ["Koszty stałe", r.costs.fixed], ["Reklama", r.costs.ads], [BIZ[bizId].qualityLabel, r.costs.quality], ["Skutki dylematu", r.costs.other], [r.round === 7 ? "Szkolenie zespołu" : "Zabezpieczenia", r.costs.mission], ["Straty z wypadków", r.costs.losses], ["Odsetki od długu", r.costs.interest]].filter(([, v]) => v !== 0) as [string, number][];
+  const costs = [["Koszt sprzedaży", r.costs.variable], ["Pensje", r.costs.people], ["Czynsz i rachunki", r.costs.fixed], ["Reklama", r.costs.ads], [BIZ[bizId].qualityLabel, r.costs.quality], ["Skutki dylematu", r.costs.other], [r.round === 7 ? "Szkolenie zespołu" : "Zabezpieczenia", r.costs.mission], ["Straty z wypadków", r.costs.losses], ["Odsetki od długu", r.costs.interest]].filter(([, v]) => v !== 0) as [string, number][];
   return (
     <div className="flex flex-col gap-6">
       <section className="sheet p-5 sm:p-6">
@@ -27,7 +27,7 @@ export function Miesiac({ r, bizId, cel }: { r: MonthResult; bizId: BizId; cel: 
         {cel > 0 && <div className="num mt-3 max-w-md"><p>Wasz cel: {zl(cel)}. {r.after.cash >= cel ? (r.round === 10 ? "Osiągnięty!" : "Jesteście ponad celem.") : r.round === 10 ? `Zabrakło ${zl(cel - r.after.cash)}.` : `Brakuje ${zl(cel - r.after.cash)}, zostało ${odmiana(10 - r.round, "miesiąc", "miesiące", "miesięcy")}.`}</p><div className="mt-1 h-3 overflow-hidden rounded-full border border-ink bg-white" aria-hidden="true"><div className="h-full bg-vairo" style={{ width: `${Math.max(0, Math.min(100, (100 * r.after.cash) / cel))}%` }} /></div></div>}
         <p className="mt-4 border-l-4 border-vairo pl-3 text-lg font-bold">{wniosek(r, bizId)}</p>
         {r.auto && <p className="mt-3 font-bold">Nie zapisaliście decyzji. Gra powtórzyła poprzednie ustawienia, ale za ten miesiąc nie ma punktów.</p>}
-        <p className="mt-3 text-soft">Do punktów liczy się też to, co zostaje w firmie: opinia i jakość są dziś warte <span className="num">{zl(wartosc(r.after))}</span>.</p>
+        <p className="mt-3 text-soft">Do punktów gra dolicza też opinię i jakość: <span className="num">{zl(wartosc(r.after))}</span>. To umowna liczba, a nie prawdziwa wycena firmy.</p>
       </section>
       {dylemat && <section className="sheet p-5 sm:p-6"><h2 className="text-xl">Dylemat: {dylemat.title}</h2><p className="mt-1">{r.decision.choice ? <><strong>{dylemat[r.decision.choice].label}.</strong> {dylemat[r.decision.choice].effect}</> : "Nie podjęliście decyzji. Sprawa sama się nie rozwiązała i opinia trochę spadła."}</p></section>}
       {r.zdarzenia.length > 0 && (
