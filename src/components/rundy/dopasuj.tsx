@@ -24,7 +24,7 @@ export function Dopasuj({ z, value, onChange, disabled, branzowa }: { z: Zestaw;
             <input type="radio" name={`d-${z.title}-${i}`} className="size-5 shrink-0 accent-[var(--ink)]" checked={a[i] === o.id} onChange={() => onChange(a.map((x, n) => (n === i ? o.id : x)).join(","))} />{o.label}</label>
         ))}</div>
         <p role="status" className={`mt-4 min-h-12 border-l-4 pl-3 ${!a[i] ? "border-transparent" : good ? "border-good" : "border-bad"}`}>{a[i] && <><strong>{good ? "Tak. " : "Jeszcze nie. "}</strong>{good ? k.ok : bad}</>}</p>
-        {good && i < z.karty.length - 1 && <button type="button" className="btn btn-main mt-2" onClick={() => setI(i + 1)}>Następna karta</button>}
+        {good && !disabled && i < z.karty.length - 1 && <button type="button" className="btn btn-main mt-2" onClick={() => setI(i + 1)}>Następna karta</button>}
       </fieldset>
       {all && <p role="status" className="rounded-[14px] bg-ink p-5 text-lg text-white">{z.koniec}</p>}
     </section>

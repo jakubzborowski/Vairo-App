@@ -1,6 +1,7 @@
+import { MATERIALY } from "./bilety.ts";
 /** Karty pracy do lekcji bez formularza (rynek i Demo Day). Reszta powstaje z pól lekcji. */
 export type Karta = { intro: string; rows?: { label: string; lines: number }[]; table?: { head: string[]; rows: string[] } };
-export const KARTY: Record<number, Karta> = {
+export const KARTY: Record<string, Karta> = {
   5: { intro: "Zapiszcie decyzję, zanim zobaczycie wynik. Potem porównajcie.", table: { head: ["", "Nasz plan", "Wynik"], rows: ["Cena", "Liczba klientów", "Przychód", "Koszty razem", "Zysk albo strata"] }, rows: [{ label: "Nasz cel: chcemy… (co i ile) do… (kiedy), bo… (po co)", lines: 2 }, { label: "Co poza ceną zmienia popyt, a co podaż? Po jednym przykładzie.", lines: 2 }, { label: "Co nas zaskoczyło w wyniku?", lines: 3 }] },
   6: { intro: "Jedno zdanie, które przeczyta przechodzień. Bez słów „najlepszy” i „innowacyjny”.", table: { head: ["Plan kampanii", "1–5", "6–10", "11–15", "16–20", "21–25", "26–30", "Koszt"], rows: ["Cel", "Projekt", "Druk", "Kampania", "Wyniki"] }, rows: [{ label: "Dla kogo to jest?", lines: 1 }, { label: "Nasze hasło", lines: 2 }, { label: "Ile kosztuje nas jeden dodatkowy klient? (dodatkowa kwota reklamy ÷ dodatkowi klienci)", lines: 3 }] },
   7: { intro: "Policzcie, ile osób i ile pieniędzy naprawdę potrzebujecie.", table: { head: ["Skąd pieniądze", "Ile oddamy?", "Co ryzykujemy?"], rows: ["Własne", "Raty", "Inwestor", "Dotacja na start", "Przedsprzedaż"] }, rows: [{ label: "Prognoza klientów w tym miesiącu", lines: 1 }, { label: "Ilu klientów obsłuży jedna osoba?", lines: 1 }, { label: "Ile osób potrzebujemy? Pokażcie obliczenie.", lines: 2 }, { label: "Dylemat: co wybraliśmy i kto na tym zyskuje, a kto traci?", lines: 4 }] },
@@ -9,3 +10,5 @@ export const KARTY: Record<number, Karta> = {
   10: { intro: "Ostatni miesiąc na rynku.", rows: [{ label: "Na czym nasza firma nie będzie oszczędzać i dlaczego?", lines: 3 }, { label: "Najlepsza decyzja z sześciu miesięcy", lines: 2 }, { label: "Dylemat o dostawcy: kto zyskuje, a kto traci? Pracownicy, klienci, środowisko, firma", lines: 3 }, { label: "Co firma może zrobić dla okolicy, choć nie musi?", lines: 2 }, { label: "Czego nie pokazała nam ta gra, a co liczyłoby się w prawdziwej firmie?", lines: 3 }] },
   12: { intro: "Słuchajcie dowodów. Zapiszcie po jednym zdaniu o każdym zespole.", table: { head: ["Zespół", "Jaki dowód pokazali?", "Pytanie: „Skąd wiecie, że…”"], rows: ["", "", "", "", "", "", "", ""] } },
 };
+
+for (const [k, m] of Object.entries(MATERIALY)) KARTY[k] = m.karta;

@@ -279,6 +279,7 @@ test("bilety, cele i kody podstawy są kompletne", async () => {
     assert.ok(l.podstawa.length > 0 || [1, 2, 4].includes(l.n));
     for (const k of l.podstawa) assert.ok(!l.czesciowo.includes(k), `${l.n} ${k}`);
   }
-  const used = new Set(LEKCJE.flatMap((l) => [...l.podstawa, ...l.czesciowo]));
+  const { WSZYSTKIE } = await import("../src/lib/gry.ts");
+  const used = new Set(WSZYSTKIE.flatMap((l) => [...l.podstawa, ...l.czesciowo]));
   assert.deepEqual(Object.keys(p.PODSTAWA).filter((k) => !used.has(k)), []);
 });

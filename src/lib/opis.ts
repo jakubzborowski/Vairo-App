@@ -1,4 +1,5 @@
 import type { TeamView } from "./gra.ts";
+import { START_MAI } from "./gry/skutki.ts";
 import { START_CASH } from "./market.ts";
 import { isFields, items, itemDone, readSlajdy, slajdyDone, text, zdanieFirmy, type Item, type Values } from "./punkty.ts";
 import { readMakieta } from "./makieta.ts";
@@ -86,3 +87,18 @@ export function slajdy(t: TeamView, firm: string) {
   });
   return [{ id: "okladka", title: firm, body: zdanieFirmy(t.entries[3]) || `Zespół ${t.name}`, fact: "", cover: true }, ...chosen];
 }
+
+/** To samo dla krótszych gier: tylko fakty z decyzji zespołu. */
+export function propozycjaGry(t: TeamView, gra: "pieniadze" | "praca"): string {
+  if (!t.skutki.length) return "";
+  const d = t.skutki.filter((w) => w.max > 0), pkt = d.reduce((s, w) => s + w.pkt, 0), max = d.reduce((s, w) => s + w.max, 0);
+  const bez = t.skutki.filter((w) => !t.entries[w.round]).length;
+  return [
+    `Zespół zdobył ${t.evidence} pkt za zadania i ${pkt} z ${max} pkt za decyzje.`,
+    gra === "pieniadze" ? `Konto Mai zmieniło się z ${zl(START_MAI)} na ${zl(t.skutki.at(-1)!.konto)}.` : `Ostatnia decyzja dla Kuby: ${t.skutki.at(-1)!.zdarzenia[0].t.replace(/[.„”]/g, "").toLowerCase()}.`,
+    bez > 0 && `W ${odmiana(bez, "lekcji", "lekcjach", "lekcjach")} zespół nic nie zapisał.`,
+  ].filter(Boolean).join(" ");
+}
+export const osiagnieciaGry = (t: TeamView, gra: "pieniadze" | "praca") => gra === "pieniadze"
+  ? `W zespole ${t.name} przez sześć miesięcy w grze prowadziliśmy budżet Mai: od pierwszej pensji, przez pożyczkę i podatki, po oszczędności i ubezpieczenie.`
+  : `W zespole ${t.name} pomogliśmy Kubie przejść w grze drogę do pierwszej pracy: od celu i CV, przez rozmowę, po umowę.`;

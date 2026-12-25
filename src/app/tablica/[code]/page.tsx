@@ -5,7 +5,7 @@ import { Puls } from "@/components/puls";
 import { Pionek, Tor } from "@/components/tor";
 import { firmName } from "@/lib/gra";
 import { CELE } from "@/lib/bilety";
-import { LEKCJE, isMarket, lekcja } from "@/lib/lekcje";
+import { GRY, demoDay, lekcjaGry, rynek, slug } from "@/lib/gry";
 import { dilemmaFor, eventFor } from "@/lib/market";
 import { odmiana, zl } from "@/lib/format";
 import { requireBoard } from "@/lib/sesja";
@@ -13,14 +13,14 @@ import { requireBoard } from "@/lib/sesja";
 export const metadata = { title: "Tablica" };
 export default async function Tablica({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ k?: string }> }) {
   const c = await requireBoard((await params).code, (await searchParams).k);
-  const l = lekcja(c.round);
+  const l = lekcjaGry(c.gra, c.round), final12 = demoDay(c.gra, c.round);
   const live = c.phase === "praca";
   const host = (await headers()).get("host") ?? "";
-  const market = isMarket(c.round);
-  const ready = c.teams.filter((t) => (market || c.round === 12 ? t.savedNow : t.progress === 100)).length;
-  const done = c.round === 12 && c.phase === "wynik";
+  const market = rynek(c.gra, c.round);
+  const ready = c.teams.filter((t) => (market || final12 ? t.savedNow : t.progress === 100)).length;
+  const done = c.round === c.ostatnia && c.phase === "wynik";
   const winners = c.teams.filter((t) => t.rank === 1);
-  const dilemma = dilemmaFor(c.round);
+  const dilemma = (market ? dilemmaFor(c.round) : null);
   const month = market && c.phase === "wynik" ? [...c.teams].filter((t) => t.months.length).sort((a, b) => b.months.at(-1)!.profit - a.months.at(-1)!.profit) : [];
   return (
     <main id="tresc" className="mx-auto flex min-h-dvh max-w-[1500px] flex-col gap-7 px-5 py-7 sm:px-10">
@@ -38,10 +38,10 @@ export default async function Tablica({ params, searchParams }: { params: Promis
         <>
           <header className="grid items-start gap-6 md:grid-cols-[1fr_auto]">
             <div>
-              <p className="text-xl">{l!.part}, runda {c.round} z 12</p>
+              <p className="text-xl">{c.gra === "firma" ? l!.part : GRY[c.gra].name}, runda {c.round} z {c.ostatnia}</p>
               <h1 className="mt-1 max-w-[24ch] text-[clamp(2.2rem,4.6vw,4.4rem)]">{done ? (winners.length === 1 && c.showRank ? `Wygrywa zespół ${winners[0].name}` : "Koniec gry. Brawo!") : live ? l!.title : "Wyniki rundy"}</h1>
-              <p className="mt-3 max-w-[50ch] text-[clamp(1.2rem,1.8vw,1.7rem)]">{done ? (winners.length === 1 && c.showRank ? `Firma „${firmName(winners[0])}” ma ${winners[0].total} punktów.` : "Każdy zespół przeszedł drogę od problemu do firmy.") : live ? l!.mission : l!.summary}</p>
-              {live && <p className="mt-3 max-w-[56ch] text-xl text-soft">Udało się, jeśli {CELE[l!.n].udane}.</p>}
+              <p className="mt-3 max-w-[50ch] text-[clamp(1.2rem,1.8vw,1.7rem)]">{done ? (winners.length === 1 && c.showRank ? (c.gra === "firma" ? `Firma „${firmName(winners[0])}” ma ${winners[0].total} punktów.` : `${winners[0].total} punktów na 100.`) : c.gra === "firma" ? "Każdy zespół przeszedł drogę od problemu do firmy." : l!.summary) : live ? l!.mission : l!.summary}</p>
+              {live && <p className="mt-3 max-w-[56ch] text-xl text-soft">Udało się, jeśli {CELE[slug(l!)].udane}.</p>}
             </div>
             {live && <Minutnik steps={l!.steps} startedAt={c.phaseAt} paused={c.paused} big />}
           </header>
@@ -50,17 +50,21 @@ export default async function Tablica({ params, searchParams }: { params: Promis
               {[eventFor(c.code, c.round), ...(dilemma ? [{ title: `Dylemat: ${dilemma.title}`, text: dilemma.text }] : [])].map((e) => <div key={e.title} className="rounded-[14px] bg-ink p-6 text-white"><h2 className="text-3xl">{e.title}</h2><p className="mt-2 text-xl">{e.text}</p></div>)}
             </section>
           )}
-          {live && c.round !== 12 && <p className="text-2xl font-bold">{ready === c.teams.length ? "Wszystkie zespoły są gotowe." : `Gotowe zespoły: ${ready} z ${c.teams.length}`}</p>}
-          {c.round === 12 && (
+          {live && !final12 && <p className="text-2xl font-bold">{ready === c.teams.length ? "Wszystkie zespoły są gotowe." : `Gotowe zespoły: ${ready} z ${c.teams.length}`}</p>}
+          {final12 && (
             <section><h2 className="text-3xl">Prezentacje</h2><ul className="mt-3 flex flex-wrap gap-3">{c.teams.map((t) => <li key={t.id}><Link className="btn text-lg" href={`/tablica/${c.code}/pokaz/${t.id}`}>{firmName(t)}</Link></li>)}</ul></section>
+          )}
+          {c.gra !== "firma" && c.phase === "wynik" && c.showRank && c.teams.length > 0 && (
+            <section className="sheet p-6"><h2 className="text-3xl">Decyzje w tej rundzie</h2>
+              <ul className="num mt-3 grid gap-x-12 gap-y-1 text-xl md:grid-cols-2">{c.teams.map((t) => { const w = t.skutki.at(-1); return w && <li key={t.id} className="flex justify-between gap-4 border-b border-line py-1.5"><span className="min-w-0 break-words font-bold">{t.name}</span><span className="shrink-0">{w.pkt} z {w.max} pkt{c.gra === "pieniadze" && <>, konto <span className={`font-bold ${w.konto < 0 ? "text-bad" : ""}`}>{zl(w.konto)}</span></>}</span></li>; })}</ul></section>
           )}
           {month.length > 0 && c.showRank && (
             <section className="sheet p-6"><h2 className="text-3xl">Miesiąc {c.round - 4}</h2>
               <ul className="num mt-3 grid gap-x-12 gap-y-1 text-xl md:grid-cols-2">{month.map((t) => { const m = t.months.at(-1)!; return <li key={t.id} className="flex justify-between gap-4 border-b border-line py-1.5"><span className="min-w-0 break-words font-bold">{firmName(t)}</span><span className="shrink-0">cena {zl(m.decision.price)}, {m.sold} sprz., <span className={`font-bold ${m.profit >= 0 ? "text-good" : "text-bad"}`}>{zl(m.profit)}</span></span></li>; })}</ul></section>
           )}
           <Tor teams={c.teams} big={c.teams.length <= 4} showPoints={c.showRank} />
-          <ol aria-label="Rundy" className="mt-auto grid grid-cols-6 gap-1 lg:grid-cols-12">
-            {LEKCJE.map((x) => <li key={x.n} aria-current={x.n === c.round ? "step" : undefined} className={`border-t-4 pt-1 text-sm leading-tight ${x.n === c.round ? "border-vairo font-bold" : x.n < c.round ? "border-ink" : "border-line text-soft"}`}>{x.n}. {x.title}</li>)}
+          <ol aria-label="Rundy" className={`mt-auto grid gap-1 ${c.ostatnia === 12 ? "grid-cols-6 lg:grid-cols-12" : c.ostatnia === 6 ? "grid-cols-3 lg:grid-cols-6" : "grid-cols-2 lg:grid-cols-4"}`}>
+            {GRY[c.gra].lekcje.map((x) => <li key={x.n} aria-current={x.n === c.round ? "step" : undefined} className={`border-t-4 pt-1 text-sm leading-tight ${x.n === c.round ? "border-vairo font-bold" : x.n < c.round ? "border-ink" : "border-line text-soft"}`}>{x.n}. {x.title}</li>)}
           </ol>
         </>
       )}

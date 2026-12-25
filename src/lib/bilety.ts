@@ -3,8 +3,13 @@
  * pięć minut. Odpowiedzi nie trafiają do gry, więc nie ma tu danych uczniów.
  * Klucz widzi tylko nauczyciel w scenariuszu.
  */
+import { MATERIALY_P } from "./gry/pieniadze.ts";
+import { MATERIALY_R } from "./gry/praca.ts";
+
+/** Materiały dwóch krótszych gier leżą przy ich lekcjach. Klucz: adres lekcji, np. „5”, „p2”, „r3”. */
+export const MATERIALY = { ...MATERIALY_P, ...MATERIALY_R };
 export type Bilet = { q: string; klucz: string };
-export const BILETY: Record<number, Bilet[]> = {
+export const BILETY: Record<string, Bilet[]> = {
   1: [
     { q: "Które zdanie opisuje problem? A „Zrobimy aplikację do kolejek.” B „Uczniowie nie zdążają zjeść, bo kolejka w sklepiku trwa całą przerwę.” Dlaczego?", klucz: "B. Wiadomo, kto ma kłopot i kiedy. A to pomysł na rozwiązanie." },
     { q: "Popraw zdanie „Ludzie nie lubią czekać” tak, żeby było wiadomo, kto, gdzie i co traci.", klucz: "Np. „Pacjenci przychodni czekają rano godzinę i spóźniają się do pracy”. Muszą być: osoba, sytuacja, strata." },
@@ -56,7 +61,7 @@ export const BILETY: Record<number, Bilet[]> = {
 };
 
 /** Cel słowami ucznia i znak, że się udało. Pokazuje je tablica, scenariusz i karta. */
-export const CELE: Record<number, { cel: string; udane: string }> = {
+export const CELE: Record<string, { cel: string; udane: string }> = {
   1: { cel: "odróżnić problem od pomysłu", udane: "w Waszym problemie widać: kto go ma, kiedy i co traci" },
   2: { cel: "pytać o fakty, a nie o opinie", udane: "macie trzy zdania o tym, co się naprawdę wydarzyło" },
   3: { cel: "pokazać pomysł w najprostszej wersji i nazwać, co trzeba sprawdzić", udane: "obcy zespół wie, co się z tym robi, bez tłumaczenia" },
@@ -72,7 +77,7 @@ export const CELE: Record<number, { cel: string; udane: string }> = {
 };
 
 /** Zadanie dla zespołu, który skończył wcześniej. */
-export const SZYBCY: Record<number, string> = {
+export const SZYBCY: Record<string, string> = {
   1: "Dla dwóch karteczek dopiszcie, ile czasu albo pieniędzy ktoś przez to traci.",
   2: "Znajdźcie zdanie, które przeczy Waszemu pomysłowi.",
   3: "Zbudujcie drugi, zupełnie inny prototyp tego samego pomysłu.",
@@ -99,3 +104,5 @@ export const SAMOOCENA = [
   "Umiem wyjaśnić, czym przychód różni się od zysku.",
   "Umiem policzyć próg rentowności, mając przed sobą wzór.",
 ];
+
+for (const [k, m] of Object.entries(MATERIALY)) { BILETY[k] = m.bilety; CELE[k] = m.cel; SZYBCY[k] = m.szybcy; }

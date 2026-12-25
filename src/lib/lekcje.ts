@@ -2,6 +2,7 @@
  * Program: 12 lekcji po 45 minut. Treść jest danymi — ekrany, karty do druku
  * i raport czytają z tego samego miejsca.
  */
+import type { Krok } from "./gry/typy.ts";
 import { PRAWA } from "./dopasuj.ts";
 import { ODPOWIEDZI_RADY, TESTY, TRENING } from "./walidacja.ts";
 
@@ -16,10 +17,11 @@ export type Field = {
   suggest?: string[]; // podpowiedzi do kliknięcia
   ends?: [string, string]; // opis krańców skali 1–5
   min?: number; // ile znaków, żeby odpowiedź się liczyła
+  wynik?: number; tol?: number; // działanie: liczy się dopiero dobry wynik
   max?: number; // limit długości, domyślnie 120 albo 600
 };
 export type FieldBlock =
-  | { kind: "single"; key: string; title: string; points: number; fields: Field[]; noPrint?: boolean }
+  | { kind: "single"; key: string; title: string; points: number; fields: Field[]; noPrint?: boolean; rodzaj?: "karty" | "licz" | "podzial" | "wybor"; suma?: number }
   | { kind: "repeat"; key: string; title: string; item: string; count: number; required: number; points: number; maxPoints: number; fields: Field[] };
 export type Block =
   | FieldBlock
@@ -29,7 +31,8 @@ export type Block =
 export type Step = { min: number; title: string; say?: string; todo: string };
 export type Lesson = {
   n: number;
-  part: "Odkrywanie" | "Rynek" | "Finał";
+  gra?: "pieniadze" | "praca"; // brak oznacza grę o firmie
+  part: "Odkrywanie" | "Rynek" | "Finał" | "Moje pieniądze" | "Moja praca";
   title: string;
   mission: string;
   why: string;
@@ -40,12 +43,13 @@ export type Lesson = {
   czesciowo: string[]; // punkty tylko dotknięte: nie wolno pisać, że są zrealizowane
   prepare: string;
   blocks?: Block[];
+  kroki?: Krok[];
 };
 
-const S = (min: number, title: string, todo: string, say?: string): Step => ({ min, title, todo, say });
+export const S = (min: number, title: string, todo: string, say?: string): Step => ({ min, title, todo, say });
 
 /** Dwa pytania na papierze dla każdej osoby. Treść i klucz: src/lib/bilety.ts. */
-const BILET = (min: number) => S(min, "Bilet wyjścia", "Rozdaj kartki z dwoma pytaniami. Każda osoba odpowiada sama. Zbierz i podziel na trzy stosy: rozumie, prawie, wyjaśnić. Gdy brakuje czasu, zadaj jedno pytanie na głos.");
+export const BILET = (min: number) => S(min, "Bilet wyjścia", "Rozdaj kartki z dwoma pytaniami. Każda osoba odpowiada sama. Zbierz i podziel na trzy stosy: rozumie, prawie, wyjaśnić. Gdy brakuje czasu, zadaj jedno pytanie na głos.");
 
 export const LEKCJE: Lesson[] = [
   {

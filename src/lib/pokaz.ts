@@ -1,5 +1,7 @@
 import { ETAPY, GRANICA, PRAWA, ZRODLA, wzorD } from "./dopasuj.ts";
 import { db, tx } from "./db.ts";
+import { GRY, ostatnia, type GraId } from "./gry.ts";
+import type { Krok } from "./gry/typy.ts";
 import { closeRound, createClass, getClass, joinTeam, getTeam, saveDecision, saveWork, startRound, vote } from "./gra.ts";
 
 /** Klasa pokazowa: pięć wymyślonych zespołów w wybranym momencie gry. */
@@ -66,5 +68,35 @@ export function createDemo(rounds: number) {
       db().prepare("update rounds set started_at = ?, closed_at = ? where class_id = ? and round = ?").run(at, at + 45 * 60_000, id, n);
     }
   });
+  return { code, token };
+}
+
+/** „7” to gra o firmie, „p3” pieniądze, „r2” praca. */
+export function pokazowa(v: string) {
+  const m = /^([pr]?)(\d{1,2})$/.exec(v), n = m ? Number(m[2]) : 2;
+  return m?.[1] ? createDemoGry(m[1] === "p" ? "pieniadze" : "praca", n) : createDemo(n);
+}
+
+const PODZIALY: Record<string, number[][]> = {
+  budzet: [[1700, 800, 190, 700, 500], [1700, 900, 190, 1100, 0], [1700, 800, 190, 0, 1200], [1700, 600, 190, 900, 500], [1700, 850, 190, 850, 300]],
+  portfel: [[1000, 3000, 3000, 3000], [10000, 0, 0, 0], [0, 0, 0, 10000], [500, 5000, 4500, 0], [2000, 2000, 2000, 4000]],
+};
+function wpis(k: Krok, i: number): Record<string, string> {
+  if (k.kind === "karty") return { ...Object.fromEntries(k.z.karty.map((c, x) => [`k${x + 1}`, c.good])), bledy: i % 2 ? "k2,k3" : "" };
+  if (k.kind === "licz") return Object.fromEntries(k.pola.map((p) => [p.key, String(p.wynik)]));
+  if (k.kind === "podzial") return Object.fromEntries(k.pola.map((p, x) => [p.key, String(PODZIALY[k.key][i % 5][x])]));
+  return { w: k.wiele ? ["oc", "oc,nnw", "telefon", "nic", "oc,telefon"][i % 5] : k.opcje[i % k.opcje.length].id };
+}
+export function createDemoGry(gra: Exclude<GraId, "firma">, rounds: number) {
+  const { code, token } = createClass("Klasa pokazowa", "pokaz-" + Math.random().toString(36).slice(2, 10), "lo", false, gra);
+  const row = () => getClass(code)!;
+  const keys = DEMO.map((d) => joinTeam(code, d.name, 4));
+  const last = Math.min(ostatnia(gra), Math.max(1, rounds));
+  for (let n = 1; n <= last; n++) {
+    startRound(row());
+    const kroki = GRY[gra].lekcje[n - 1].kroki!;
+    keys.forEach((key, i) => { if (!(n === last && i === 4)) saveWork(key, n, Object.fromEntries(kroki.map((k) => [k.key, wpis(k, i)]))); });
+    if (n < last) closeRound(row());
+  }
   return { code, token };
 }

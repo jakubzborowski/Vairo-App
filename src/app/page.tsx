@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Dolacz } from "@/components/formularze";
 import { Pionek } from "@/components/tor";
+import { GRY } from "@/lib/gry";
 import { LEKCJE } from "@/lib/lekcje";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ kod?: string }> }) {
@@ -14,7 +15,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ k
       <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1fr_24rem]">
         <div>
           <h1 className="text-[clamp(2.4rem,5.6vw,4.3rem)]">Znajdźcie problem. Załóżcie firmę. Przetrwajcie sześć miesięcy.</h1>
-          <p className="mt-5 max-w-[56ch] text-xl">Gra na 12 lekcji dla szkół średnich. Najpierw sprawdzacie własny pomysł na prawdziwych ludziach, potem prowadzicie tę firmę na rynku w grze.</p>
+          <p className="mt-5 max-w-[56ch] text-xl">Gra na 12 lekcji dla szkół średnich, a obok dwie krótsze: o pieniądzach i o pracy. Najpierw sprawdzacie własny pomysł na prawdziwych ludziach, potem prowadzicie tę firmę na rynku w grze.</p>
         </div>
         <section className="sheet p-6 lg:row-span-2" aria-labelledby="dolacz"><h2 id="dolacz" className="mb-4 text-2xl">Dołączcie jako zespół</h2><Dolacz kod={kod} /></section>
         <section aria-label="Przebieg gry" className="kratka overflow-hidden rounded-[14px] border-2 border-ink">
@@ -27,6 +28,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ k
             ))}
           </ol>
         </section>
+        <section aria-labelledby="krotsze" className="lg:col-span-2"><h2 id="krotsze" className="text-3xl">Dwie krótsze gry</h2>
+          <ul className="mt-4 grid gap-5 md:grid-cols-2">{[GRY.pieniadze, GRY.praca].map((g) => <li key={g.id} className="sheet p-6"><h3 className="text-2xl">{g.name}</h3><p className="text-soft">{g.ile}</p><p className="mt-2">{g.opis}</p><p className="mt-3"><Link className="link" href={`/program?gra=${g.id}`}>Zobacz lekcje<span className="sr-only"> gry {g.name}</span></Link></p></li>)}</ul></section>
       </div>
     </main>
   );

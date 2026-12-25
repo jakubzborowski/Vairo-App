@@ -12,6 +12,7 @@ export const isFields = (b: Block): b is FieldBlock => b.kind === "single" || b.
 export function fieldDone(field: Field, value: unknown): boolean {
   const v = text(value);
   if (field.good) return v === field.good;
+  if (field.wynik !== undefined) return v !== "" && Math.abs(Number(v.replace(",", ".")) - field.wynik) <= (field.tol ?? 0) + 1e-9;
   if (field.type === "choice") return field.options?.some((o) => o.value === v) ?? false;
   if (field.type === "tags") return v.split(",").some((x) => field.options?.some((o) => o.value === x));
   if (field.type === "scale") return Number(v) >= 1 && Number(v) <= 5;
@@ -25,7 +26,14 @@ export function items(block: FieldBlock, values: Values): Item[] {
   const list = Array.isArray(raw) ? (raw as Item[]) : [];
   return Array.from({ length: block.count }, (_, i) => (list[i] && typeof list[i] === "object" ? list[i] : {}));
 }
-export const itemDone = (block: FieldBlock, item: Item) => block.fields.every((f) => fieldDone(f, item[f.key]));
+/** Podział kwoty liczy się dopiero wtedy, gdy suma zgadza się co do złotówki. */
+export const sumaBloku = (block: FieldBlock, item: Item) => block.fields.reduce((s, f) => s + (Number(item[f.key]) || 0), 0);
+const sumaOk = (block: FieldBlock, item: Item) => block.kind !== "single" || block.suma === undefined || Math.abs(sumaBloku(block, item) - block.suma) < 0.5;
+const zrobione = (block: FieldBlock, item: Item) => (sumaOk(block, item) ? block.fields.filter((f) => fieldDone(f, item[f.key])).length : 0);
+export const itemDone = (block: FieldBlock, item: Item) => zrobione(block, item) === block.fields.length;
+/** Karty trafione dopiero za drugim razem dają pół punktu, żeby nie opłacało się klikać do skutku. */
+export const BLEDY = "bledy";
+export const bledy = (item: Item) => new Set(text(item[BLEDY]).split(",").filter((x) => /^k\d+$/.test(x)));
 
 export const MAX_SLAJDOW = 7;
 export const SLAJD_MIN = 20;
@@ -59,7 +67,8 @@ export function lessonPoints(lesson: Lesson, values: Values): number {
       });
       return sum + Math.min(b.maxPoints, ok.length * b.points);
     }
-    const done = b.fields.filter((f) => fieldDone(f, list[0][f.key])).length;
+    const zle = b.rodzaj === "karty" ? bledy(list[0]) : null;
+    const done = zrobione(b, list[0]) - (zle ? b.fields.filter((f) => zle.has(f.key) && fieldDone(f, list[0][f.key])).length / 2 : 0);
     return sum + Math.round((b.points * done) / b.fields.length);
   }, 0);
 }
@@ -77,7 +86,7 @@ export function lessonProgress(lesson: Lesson, values: Values): number {
       have += Math.min(b.required, list.filter((it) => itemDone(b, it)).length);
     } else {
       need += b.fields.length;
-      have += b.fields.filter((f) => fieldDone(f, list[0][f.key])).length;
+      have += zrobione(b, list[0]);
     }
   }
   return need === 0 ? 0 : Math.floor((100 * have) / need);
@@ -96,6 +105,7 @@ export function sanitize(lesson: Lesson, raw: unknown): Values {
         const v = typeof it[f.key] === "string" ? it[f.key] : "";
         o[f.key] = v.slice(0, f.max ?? (f.type === "long" ? 600 : 120));
       }
+      if (b.kind === "single" && b.rodzaj === "karty") o[BLEDY] = [...bledy(it)].join(",");
       return o;
     });
     if (b.key === "testy") {

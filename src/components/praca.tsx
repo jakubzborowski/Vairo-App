@@ -10,6 +10,7 @@ import { Prototyp } from "./rundy/prototyp";
 import { Rozmowa } from "./rundy/rozmowa";
 import { WagaDowodow } from "./rundy/waga";
 import type { Extra, RundaProps } from "./rundy/typ";
+import { KrokiGry } from "./rundy/kroki-gry";
 import { Stan, useAutosave } from "./zapis";
 
 const RUNDY: Record<number, React.ComponentType<RundaProps>> = { 1: Polowanie, 2: Rozmowa, 3: Prototyp, 4: WagaDowodow, 11: Prezentacja };
@@ -21,7 +22,7 @@ export function Praca({ teamKey, lesson, initial, editable, note, fixed, extra }
   const [pending, start] = useTransition();
   const patch = (p: Values) => { const next = { ...values, ...p }; setValues(next); save(next); };
   const progress = lessonProgress(lesson, values);
-  const Runda = RUNDY[lesson.n];
+  const Runda = lesson.kroki ? KrokiGry : RUNDY[lesson.n];
   return (
     <div className="flex flex-col gap-7">
       {note && (
@@ -34,7 +35,7 @@ export function Praca({ teamKey, lesson, initial, editable, note, fixed, extra }
       <Runda lesson={lesson} values={values} patch={patch} disabled={!editable} extra={extra} />
       <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t-2 border-ink bg-paper px-4 py-3">
         {editable ? <Stan status={status} /> : <p className="text-soft">Ta runda jest zamknięta. Możecie ją czytać.</p>}
-        <p className="num font-bold">{progress === 100 ? "Komplet" : `Gotowe w ${progress}%`}, {lessonPoints(lesson, values)} pkt</p>
+        <p className="num font-bold">{lesson.kroki && "Zadania: "}{progress === 100 ? "Komplet" : `Gotowe w ${progress}%`}, {lessonPoints(lesson, values)} pkt</p>
       </div>
     </div>
   );

@@ -8,10 +8,11 @@ import { Puls } from "@/components/puls";
 import { Rynek } from "@/components/rynek";
 import { Pionek } from "@/components/tor";
 import { canEdit, firmName, getTeam, viewClass, votesNeeded, votesOf } from "@/lib/gra";
-import { LEKCJE, isMarket, lekcja } from "@/lib/lekcje";
+import { GRY, demoDay, lekcjaGry, rynek, slug } from "@/lib/gry";
+import { Konto, Skutki } from "@/components/skutki";
 import { START, eventFor, type Decision } from "@/lib/market";
 import { kartyPitchu } from "@/lib/opis";
-import { PROSTO, SLOWNIK } from "@/lib/szkoly";
+import { prosto, slowa as slowaLekcji } from "@/lib/slowa";
 import { lessonPoints } from "@/lib/punkty";
 
 export const metadata = { title: "Gra" };
@@ -24,8 +25,10 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
   const t = c.teams.find((x) => x.id === found.team.id)!;
   const asked = Number((await searchParams).r);
   const view = Number.isInteger(asked) && asked >= 1 && asked <= c.round ? asked : c.round;
-  const l = lekcja(view);
-  const slowa = SLOWNIK.filter((x) => x.rundy.includes(view));
+  const l = lekcjaGry(c.gra, view);
+  const isMarket = (n: number) => rynek(c.gra, n);
+  const wynik = c.phase === "praca" && view === c.round ? undefined : t.skutki.find((w) => w.round === view);
+  const slowa = l ? slowaLekcji(l) : [];
   const live = c.phase === "praca" && view === c.round;
   const month = t.months.find((m) => m.round === view);
   const sent = Object.keys(t.reviews).map(Number).filter((n) => !t.reviews[n].fixed && n !== view);
@@ -40,7 +43,7 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
       </header>
       {c.round > 0 && (
         <nav aria-label="Rundy" className="mt-3 flex flex-wrap gap-1.5">
-          {LEKCJE.map((x) => x.n <= c.round
+          {GRY[c.gra].lekcje.map((x) => x.n <= c.round
             ? <Link key={x.n} href={x.n === c.round ? `/gra/${key}` : `/gra/${key}?r=${x.n}`} aria-current={x.n === view ? "page" : undefined} title={x.title} aria-label={`Runda ${x.n}: ${x.title}`} className={`num grid size-11 place-items-center rounded-lg border-2 font-bold ${x.n === view ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink"}`}>{x.n}</Link>
             : <span key={x.n} title={x.title} className="num grid size-11 place-items-center rounded-lg border-2 border-dashed border-line text-soft">{x.n}</span>)}
         </nav>
@@ -56,10 +59,11 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
       ) : (
         <>
           <div className="py-7">
-            <p className="text-soft">{live ? `Runda ${view} z 12` : view < c.round ? `Runda ${view}, zakończona` : `Wyniki rundy ${view}`}</p>
+            <p className="text-soft">{live ? `Runda ${view} z ${c.ostatnia}` : view < c.round ? `Runda ${view}, zakończona` : `Wyniki rundy ${view}`}</p>
             <h1 className="mt-1 text-[clamp(2.1rem,5.5vw,3.6rem)]">{l.title}</h1>
-            <p className="mt-2 max-w-[60ch] text-xl">{live ? (c.proste ? PROSTO[view] : l.mission) : l.summary}</p>
+            <p className="mt-2 max-w-[60ch] text-xl">{live ? (c.proste ? prosto(l) : l.mission) : l.summary}</p>
             {live && !c.proste && <p className="mt-2 max-w-[65ch] text-soft">{l.why}</p>}
+            {!live && <p className="mt-3"><Link className="link" href={`/druk/nauka/${slug(l)}`}>Co warto zapamiętać z tej lekcji</Link></p>}
             {slowa.length > 0 && <details open={c.proste} className="mt-3 max-w-[65ch]"><summary className="link w-fit">Słowniczek</summary><dl className="mt-2 flex flex-col gap-1.5">{slowa.map((x) => <div key={x.slowo}><dt className="inline font-bold">{x.slowo}: </dt><dd className="inline">{x.opis}</dd></div>)}</dl></details>}
           </div>
 
@@ -70,16 +74,24 @@ export default async function Gra({ params, searchParams }: { params: Promise<{ 
           {l.blocks && (() => {
             const review = t.reviews[view];
             const editable = canEdit(c, view, !!review);
-            const form = <Praca key={`${view}-${editable}`} teamKey={key} lesson={l} initial={t.entries[view] ?? {}} editable={editable} extra={{ entries: t.entries, karty: view === 11 ? kartyPitchu(t) : [], months: t.months, bizId: t.bizId, branzowa: c.szkola === "branzowa" }} note={review?.note} fixed={!!review?.fixed} />;
+            const form = <Praca key={`${view}-${editable}`} teamKey={key} lesson={l} initial={t.entries[view] ?? {}} editable={editable} extra={{ entries: t.entries, karty: c.gra === "firma" && view === 11 ? kartyPitchu(t) : [], months: t.months, bizId: t.bizId, branzowa: c.szkola === "branzowa" }} note={review?.note} fixed={!!review?.fixed} />;
             return (
               <>
-                {!live && view === c.round && <p className="mb-6 rounded-[14px] bg-ink p-5 text-xl text-white">Za tę rundę macie <strong className="num">{review ? 0 : lessonPoints(l, t.entries[view] ?? {})} pkt</strong>.{view <= 4 && " Brakujące wpisy możecie uzupełnić do wejścia na rynek w rundzie 5."}</p>}
+                {!live && view === c.round && <p className="mb-6 rounded-[14px] bg-ink p-5 text-xl text-white">Za tę rundę macie <strong className="num">{review ? 0 : lessonPoints(l, t.entries[view] ?? {})} pkt</strong>{c.gra !== "firma" && ` za zadania${wynik ? ` i ${wynik.pkt} pkt za decyzje` : ""}`}.{c.gra === "firma" && view <= 4 && " Brakujące wpisy możecie uzupełnić do wejścia na rynek w rundzie 5."}</p>}
+                {wynik && <div className="mb-10 flex flex-col gap-6"><Skutki gra={c.gra} w={wynik} />{c.gra === "pieniadze" && view === c.ostatnia && <Konto wyniki={t.skutki} />}</div>}
                 {form}
               </>
             );
           })()}
 
-          {view === 12 && (live ? (
+          {c.gra !== "firma" && !live && view === c.ostatnia && (
+            <section className="sheet mb-12 p-6">
+              <h2 className="text-2xl">Koniec gry „{GRY[c.gra].name}”</h2>
+              {c.showRank && <p className="num mt-2 text-lg">Razem {t.total} pkt: zadania {t.evidence} z 70, decyzje {t.market} z 30.</p>}
+              <p className="mt-3 max-w-[60ch]">{c.gra === "pieniadze" ? "Kwota na koncie Mai zależy też od losu. Ważniejsze jest to, czy decyzja miała sens, zanim było wiadomo, co się stanie. To gra, a nie porada finansowa." : "Kuba jest zmyślony, a skutki w grze są uproszczone. Wasze plany zostają na Waszych kartkach."}</p>
+            </section>
+          )}
+          {demoDay(c.gra, view) && (live ? (
             <div className="pb-12"><Glosy teamKey={key} need={votesNeeded(c.teams.length - 1)} initial={votesOf(t.id)} others={c.teams.filter((o) => o.id !== t.id).map((o) => ({ id: o.id, name: o.name, firm: firmName(o) }))} /></div>
           ) : (
             <section className="sheet mb-12 p-6">

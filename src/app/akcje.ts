@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import * as gra from "@/lib/gra";
-import { createDemo } from "@/lib/pokaz";
+import { pokazowa } from "@/lib/pokaz";
 import { clearTeacher, setTeacher, teacherRow } from "@/lib/sesja";
 
 export type Result = { error?: string; ok?: boolean; data?: Record<string, unknown> };
@@ -26,7 +26,7 @@ export async function dolacz(_: Result, form: FormData): Promise<Result> {
 
 export async function nowaKlasa(_: Result, form: FormData): Promise<Result> {
   let made;
-  try { made = gra.createClass(form.get("nazwa"), form.get("haslo"), form.get("szkola"), form.get("proste") === "tak"); } catch (e) { return fail(e); }
+  try { made = gra.createClass(form.get("nazwa"), form.get("haslo"), form.get("szkola"), form.get("proste") === "tak", form.get("gra")); } catch (e) { return fail(e); }
   await setTeacher(made.code, made.token);
   redirect(`/nauczyciel/${made.code}`);
 }
@@ -38,7 +38,7 @@ export async function otworzKlase(_: Result, form: FormData): Promise<Result> {
 }
 export async function klasaPokazowa(_: Result, form: FormData): Promise<Result> {
   let made;
-  try { made = createDemo(Number(form.get("runda")) || 2); } catch (e) { return fail(e); }
+  try { made = pokazowa(String(form.get("runda") ?? "")); } catch (e) { return fail(e); }
   await setTeacher(made.code, made.token);
   redirect(`/nauczyciel/${made.code}`);
 }

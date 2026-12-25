@@ -1,6 +1,6 @@
 import type { Field, Lesson } from "@/lib/lekcje";
 import type { KartaPitchu } from "@/lib/opis";
-import { items, itemDone, readSlajdy, text, zdanieFirmy, type Values } from "@/lib/punkty";
+import { bledy, fieldDone, items, itemDone, sumaBloku, readSlajdy, text, zdanieFirmy, type Values } from "@/lib/punkty";
 import { pytaniaRady } from "@/lib/walidacja";
 import { Makieta } from "./makieta";
 
@@ -23,6 +23,10 @@ export function Odpowiedzi({ lesson, entries, karty }: { lesson: Lesson; entries
         }
         const list = items(b, values).map((it, i) => ({ it, i })).filter((x) => Object.values(x.it).some((v) => text(v)));
         const line = b.key === "rozwiazanie" && zdanieFirmy(values);
+        if (b.kind === "single" && b.rodzaj === "karty") {
+          const it = list[0]?.it ?? {}, ok = b.fields.filter((f) => fieldDone(f, it[f.key])).length, zle = bledy(it).size;
+          return <p key={b.key}><span className="font-bold">{b.title}</span> {ok === 0 ? "Nie zaczęte." : `Dobrze: ${ok} z ${b.fields.length}, w tym za pierwszym razem ${Math.max(0, ok - zle)}.`}</p>;
+        }
         if (b.key === "trening") return <p key={b.key}><span className="font-bold">{b.title}:</span> {list.length ? (itemDone(b, list[0].it) ? "ukończony" : "w trakcie") : "nie zaczęty"}</p>;
         return (
           <div key={b.key}>
@@ -33,7 +37,8 @@ export function Odpowiedzi({ lesson, entries, karty }: { lesson: Lesson; entries
               <li key={i} className="border-l-4 border-line pl-3">
                 {b.kind === "repeat" && <p className="font-bold">{b.item} {i + 1}</p>}
                 {b.fields.map((f, k) => text(it[f.key]) && <p key={f.key} className="break-words"><span className="text-soft">{b.key === "rada" ? `${f.label}: „${rada[k]}”` : f.label}</span> {show(f, it[f.key])}</p>)}
-                {!itemDone(b, it) && <p className="font-bold">Niepełny wpis, jeszcze się nie liczy.</p>}
+                {!itemDone(b, it) && <p className="font-bold">{b.kind === "single" && b.rodzaj === "licz" ? `Dobrze policzone: ${b.fields.filter((f) => fieldDone(f, it[f.key])).length} z ${b.fields.length}.` : b.kind === "single" && b.rodzaj === "podzial" ? `Suma się nie zgadza: ${sumaBloku(b, it)} zł zamiast ${b.suma} zł.` : null}</p>}
+                {!itemDone(b, it) && !(b.kind === "single" && b.rodzaj) && <p className="font-bold">Niepełny wpis, jeszcze się nie liczy.</p>}
               </li>
             ))}</ul>}
           </div>

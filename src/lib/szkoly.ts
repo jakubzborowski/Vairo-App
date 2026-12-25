@@ -34,7 +34,7 @@ export const ZAWODY: { id: string; name: string; szkoly: Szkola[]; tekst: string
 ];
 
 /** Krótsze polecenia dla klas, którym łatwiej czyta się prosty tekst. Zadania i punkty bez zmian. */
-export const PROSTO: Record<number, string> = {
+export const PROSTO: Record<string, string> = {
   1: "Znajdźcie trzy problemy. Wybierzcie jeden.",
   2: "Najpierw trening. Potem porozmawiajcie z trzema osobami.",
   3: "Ułóżcie prosty model Waszego pomysłu.",
