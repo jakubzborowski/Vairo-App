@@ -52,6 +52,7 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
   const wageNow = biz ? Math.round(biz.wage * (event.wage ?? 1)) : 0;
   const bonus = round >= 8 && progPoliczony;
   const f = biz && now ? forecast(biz, state, now, event, round, evidence, bonus, teamKey) : null;
+  const cel = Number((round === 5 ? d : months.find((m) => m.round === 5)?.decision)?.misja?.cel) || 0;
   const fixed = biz ? rachunki(biz, round === 7 && kupiony(d?.misja?.finanse) ? d?.misja?.finanse : state.finanse) : 0;
   const reserve = biz && now && f ? Math.min(f.high, f.capacity) * (now.price - biz.varCost * (event.varCost ?? 1)) - now.people * wageNow - fixed - now.ads - now.quality : 0;
   const wage = biz ? Math.round(biz.wage * (event.wage ?? 1)) : 0;
@@ -116,6 +117,7 @@ export function Rynek({ teamKey, round, bizId: savedBiz, saved, previous, state,
             </div>
             <dl className="sheet num grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 p-5">
               <dt>Na koncie</dt><dd className={`text-right font-bold ${state.cash < 0 ? "text-bad" : ""}`}>{zl(state.cash)}</dd>
+              {cel > 0 && <><dt>Wasz cel</dt><dd className="text-right font-bold">{zl(cel)}</dd></>}
               <dt>Pensje</dt><dd className="text-right">{zl(now.people * wage)}</dd>
               <dt>Czynsz i rachunki</dt><dd className="text-right">{zl(fixed)}</dd>
               <dt>Koszt jednej sprzedaży</dt><dd className="text-right">{zl(biz.varCost * (event.varCost ?? 1) * ((dilemma && now.choice && dilemma[now.choice].varCost) || 1))}</dd>

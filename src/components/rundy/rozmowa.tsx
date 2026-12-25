@@ -55,7 +55,7 @@ function Sprawdzian() {
 }
 
 function Stoper() {
-  const [left, setLeft] = useState(300);
+  const [left, setLeft] = useState(240);
   const [on, setOn] = useState(false);
   useEffect(() => {
     if (!on) return;
@@ -66,7 +66,7 @@ function Stoper() {
     <div className="flex flex-wrap items-center gap-4 rounded-[14px] bg-ink px-5 py-4 text-white">
       <p className="head num text-4xl font-extrabold" role="timer">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</p>
       <p className="min-w-0 flex-1">{left === 0 ? "Czas minął. Podziękujcie i zapiszcie jedno zdanie." : "Jedna osoba pyta, druga zaznacza."}</p>
-      <button type="button" className="btn" onClick={() => { if (left === 0) { setLeft(300); setOn(true); } else setOn(!on); }}>{left === 0 ? "Jeszcze raz" : on ? "Zatrzymaj" : "Włącz stoper"}</button>
+      <button type="button" className="btn" onClick={() => { if (left === 0) { setLeft(240); setOn(true); } else setOn(!on); }}>{left === 0 ? "Jeszcze raz" : on ? "Zatrzymaj" : "Włącz stoper"}</button>
     </div>
   );
 }

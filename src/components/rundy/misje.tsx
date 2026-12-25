@@ -61,10 +61,10 @@ function Cel({ biz, d, put }: MisjaProps) {
       <Pytanie title="Cel, który da się sprawdzić">Złóżcie cel firmy na sześć miesięcy. Dobry cel przechodzi pięć prób. Ich pierwsze litery tworzą słowo SMART.</Pytanie>
       <Kafelki legend="S. Co dokładnie chcecie?" name="co" opcje={SMART.co} value={a[0] ?? ""} onChange={(x) => set(0, x)} />
       <div><label htmlFor={id} className="font-bold">M. Ile ma być na koncie? <span className="head num text-2xl">{kwota ? zl(v) : "nieustalone"}</span></label><p className="text-soft">Zaczynacie z 20 000 zł.</p>
-        <input id={id} type="range" min={15000} max={90000} step={1000} value={v} onChange={(e) => put({ cel: e.target.value })} />
+        <input id={id} type="range" min={21000} max={90000} step={1000} value={v} onChange={(e) => put({ cel: e.target.value })} />
         {!kwota && <button type="button" className="btn mt-2" onClick={() => put({ cel: String(start) })}>Ustawiamy {zl(start)}</button>}
-        {kwota > 0 && <p role="status"><span className="num font-bold">{zl(Math.round((v - 20000) / 6))}</span> {v >= 20000 ? "zysku" : "straty"} średnio co miesiąc.</p>}</div>
-      {kwota > 0 && <p className="border-l-4 border-vairo pl-3" role="status"><strong>A. Czy to możliwe?</strong> {v < g.nisko ? "Tyle uda się prawie bez wysiłku. Podnieście poprzeczkę." : v > g.wysoko ? "Mało który plan tyle dał. Na pewno?" : "Ambitnie, ale to możliwe."}</p>}
+        {kwota > 0 && <p role="status"><span className="num font-bold">{zl(Math.round((v - 20000) / 6))}</span> zysku średnio co miesiąc.</p>}</div>
+      {kwota > 0 && <p className="border-l-4 border-vairo pl-3" role="status"><strong>A. Czy to możliwe?</strong> {v < g.nisko ? "To ostrożny cel. Czy stać Was na więcej?" : v > g.wysoko ? "Mało który plan tyle dał. Na pewno?" : "Ambitnie, ale to możliwe."}</p>}
       <Kafelki legend="R. Po co Wam to?" name="poco" opcje={SMART.poco} value={a[2] ?? ""} onChange={(x) => set(2, x)} />
       <Kafelki legend="T. Do kiedy?" name="kiedy" opcje={SMART.kiedy} value={a[1] ?? ""} onChange={(x) => set(1, x)} />
       {done && <p role="status" className="rounded-[14px] bg-ink p-5 text-lg text-white">Chcemy mieć na koncie <strong className="num">{zl(v)}</strong> po szóstym miesiącu, {SMART.poco.find((x) => x.id === a[2])?.label}.</p>}
@@ -105,7 +105,7 @@ function Pieniadze({ d, state, months, put, branzowa }: MisjaProps) {
         <div className="grid gap-4 md:grid-cols-3">
           <Liczba label="Ile zaoszczędzicie?" hint={`4 miesiące po ${zl(SPRZET.ulga)}.`} unit="zł" value={m.ile ?? ""} ok={c.ok.ile} entered={n(m.ile)} help="Pomnóżcie oszczędność przez liczbę miesięcy." onChange={(v) => put({ ile: v })} />
           <Liczba label="Ile zapłacicie w ratach?" hint={`4 raty po ${zl(SPRZET.rata)}.`} unit="zł" value={m.raty ?? ""} ok={c.ok.raty} entered={n(m.raty)} help="Pomnóżcie ratę przez liczbę miesięcy." onChange={(v) => put({ raty: v })} />
-          <Liczba label="Ile dostanie inwestor?" hint={c.inwestor > 0 ? `25% zysku przez 4 miesiące. Ostatni zysk: ${zl(c.inwestor)}.` : "Ostatni miesiąc był bez zysku. Ile to 25% z zera?"} unit="zł" value={m.udzial ?? ""} ok={c.ok.udzial} entered={n(m.udzial)} help="Policzcie 25% zysku i pomnóżcie przez 4." onChange={(v) => put({ udzial: v })} />
+          <Liczba label="Ile dostanie inwestor?" hint={c.inwestor > 0 ? `Ostatni ${(last?.profit ?? 0) >= 0 ? "zysk" : "wynik"}: ${zl(last?.profit ?? 0)}. Ze sprzętem byłoby o ${zl(SPRZET.ulga)} więcej. Policzcie 25% z tej sumy i pomnóżcie przez 4.` : "Nawet ze sprzętem taki miesiąc byłby bez zysku. Ile to 25% z zera?"} unit="zł" value={m.udzial ?? ""} ok={c.ok.udzial} entered={n(m.udzial)} help="Najpierw dodajcie oszczędność do ostatniego wyniku. Potem 25% i razy 4." onChange={(v) => put({ udzial: v })} />
         </div>
         <fieldset><legend className="head text-xl font-bold">Co wybieracie?</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{FINANSE.map((x) => x.id === "wlasne" && state.cash < SPRZET.cena ? <p key={x.id} className="rounded-[10px] border-2 border-dashed border-line p-4"><span className="block font-bold">{x.name}</span>Na koncie macie za mało.</p> : <Karta key={x.id} name="finanse" on={m.finanse === x.id} onChange={() => put({ finanse: x.id })}><span className="block font-bold">{x.name}</span>{x.text}</Karta>)}</div>
           <p role="status" className="mt-3 min-h-6 font-bold">{cur && (c.all ? cur.po : "Najpierw policzcie, ile kosztuje każda możliwość.")}</p></fieldset>

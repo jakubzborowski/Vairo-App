@@ -221,7 +221,7 @@ export const SZKOLENIA = [
  */
 export const SPRZET = { cena: 4000, ulga: 1200, rata: 1100, miesiace: 4, udzial: 0.25 };
 export const FINANSE = [
-  { id: "wlasne", name: "Za swoje", text: "Płacicie 4000 zł od razu.", po: "Najtaniej, jeśli macie z czego zapłacić. Ile zostanie na słabszy miesiąc?" },
+  { id: "wlasne", name: "Za swoje", text: "Płacicie 4000 zł od razu.", po: "Taniej niż na raty. Inwestor wyjdzie taniej tylko przy małym zysku. Ile zostanie na słabszy miesiąc?" },
   { id: "raty", name: "Na raty", text: "Płacicie 1100 zł przez 4 miesiące.", po: "Płacicie więcej, ale pieniądze zostają dziś na koncie. W życiu spłaca się dłużej." },
   { id: "inwestor", name: "Z inwestorem", text: "Nie płacicie nic. Oddajecie 25% zysku z każdego miesiąca do końca gry.", po: "W złym miesiącu nic nie płacicie. W dobrym zapłacicie najwięcej." },
   { id: "nie", name: "Nie kupujemy", text: "Rachunki zostają takie jak dziś.", po: "Też decyzja. Policzcie, ile kosztuje Was czekanie." },
@@ -232,7 +232,8 @@ export const rachunki = (biz: Biz, finanse?: string) => biz.fixed - (kupiony(fin
 /** Trzy małe obliczenia z misji: oszczędność, suma rat, udział inwestora przy takim zysku jak ostatnio. */
 export function sprawdzFinanse(m: Misja, last?: MonthResult) {
   const num = (v?: string) => (v && v.trim() !== "" ? Number(v.replace(",", ".").replace(/\s/g, "")) : NaN);
-  const inwestor = Math.max(0, last?.profit ?? 0);
+  // Sprzęt podnosi zysk o 1200 zł, a inwestor bierze 25% także z tej części. 4 × 25% = 100%.
+  const inwestor = Math.max(0, (last?.profit ?? 0) + SPRZET.ulga);
   const ok = { ile: num(m.ile) === SPRZET.ulga * SPRZET.miesiace, raty: num(m.raty) === SPRZET.rata * SPRZET.miesiace, udzial: Math.abs(num(m.udzial) - inwestor) <= 4 };
   return { inwestor, ok, all: ok.ile && ok.raty && ok.udzial };
 }

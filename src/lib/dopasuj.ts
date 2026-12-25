@@ -15,7 +15,7 @@ export const PRAWA: Zestaw = {
   title: "Czyje to jest?", intro: "Macie już prototyp. Sprawdźcie, co da się ochronić przed skopiowaniem. Do każdej karty wybierzcie właściwą ochronę.", opcje: OCHRONA, bad: "",
   koniec: "Pomysł może skopiować każdy. Nazwę, wygląd i wynalazek można zgłosić. Tekst i zdjęcie są chronione od razu.",
   karty: [
-    { q: "Nazwa i logo Waszej firmy", qb: "Nazwa i logo salonu", good: "znak", ok: "Znak odróżnia Was od innych firm. Najpierw sprawdźcie, czy ktoś już go nie ma.", bad: "Pomyślcie, po czym klient pozna, że to Wy, a nie konkurencja." },
+    { q: "Nazwa Waszej firmy", qb: "Nazwa salonu", good: "znak", ok: "Znak odróżnia Was od innych firm. Najpierw sprawdźcie, czy ktoś już go nie ma. Logo może chronić też prawo autorskie.", bad: "Pomyślcie, po czym klient pozna, że to Wy, a nie konkurencja." },
     { q: "Tekst i rysunek z Waszej ulotki", qb: "Zdjęcia fryzur, które zrobił Wasz zespół", good: "autor", ok: "Ochrona działa od chwili, gdy to stworzyliście. Niczego nie trzeba zgłaszać.", bad: "To Wasza własna twórczość. Czy trzeba ją gdzieś zgłaszać?" },
     { q: "Nietypowy kształt opakowania", qb: "Nietypowy kształt pudełka na tort", good: "wzor", ok: "Wzór chroni wygląd produktu, a nie to, jak działa.", bad: "Chodzi o wygląd rzeczy, a nie o nazwę ani o działanie." },
     { q: "Nowy mechanizm, którego nikt wcześniej nie zrobił", qb: "Nowe narzędzie do odkręcania zapieczonych śrub", good: "patent", ok: "Nie pokazujcie go publicznie przed zgłoszeniem. Pokazany przestaje być nowy.", bad: "To rozwiązanie techniczne. Która ochrona dotyczy wynalazków?" },

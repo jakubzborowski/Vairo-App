@@ -28,7 +28,7 @@ dydaktyczna, nie wykładnia prawa. Część wymagań zalicza się tylko z kartą
 | 1. Znajdźcie problem | – | R I.3, P II.3, P I.8 |
 | 2. Zapytajcie ludzi | R V.6 | R V.7, P I.4 |
 | 3. Zbudujcie prototyp | P VI.4, P VI.5, R V.8, R I.16 | P VI.3 |
-| 4. Sprawdźcie i zdecydujcie | P II.5, R V.6 | P II.6, R V.3, P I.7 |
+| 4. Sprawdźcie i zdecydujcie | R V.6 | P II.5, P II.6, R V.3, P I.7 |
 | 5. Ustalcie cenę | P II.2, P III.4, P VI.8 | R V.9 |
 | 6. Powiedzcie o sobie | P II.4 | P II.1, R V.19, P VI.1 |
 | 7. Kto to wszystko zrobi? | P VI.7 | P VI.1, P III.8, P VI.9, P IV.6, R V.15, R IV.15 |

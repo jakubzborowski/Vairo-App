@@ -11,7 +11,7 @@ export const BILETY: Record<number, Bilet[]> = {
   ],
   2: [
     { q: "Popraw pytanie: „Czy kupisz naszą aplikację do nauki?”", klucz: "Pytanie o przeszłość, np. „Co pomogło Ci przed ostatnim sprawdzianem?”, „Za co ostatnio trzeba było zapłacić, żeby się nauczyć?”." },
-    { q: "Kto daje mocniejszy dowód? A „Świetny pomysł, na pewno kupię.” B „W zeszłym tygodniu dałem koledze 20 zł, żeby mi to naprawił.” Dlaczego?", klucz: "B. To się wydarzyło i kosztowało. A to tylko obietnica." },
+    { q: "Kto daje mocniejszy dowód? A „Świetny pomysł, na pewno kupię.” B „W zeszłym tygodniu kolega dostał ode mnie 20 zł za naprawę.” Dlaczego?", klucz: "B. To się wydarzyło i kosztowało. A to tylko obietnica." },
   ],
   3: [
     { q: "Po co robi się prototyp? A żeby ładnie wyglądał, B żeby coś sprawdzić przed wydaniem dużych pieniędzy, C żeby od razu go sprzedawać.", klucz: "B." },
@@ -23,7 +23,7 @@ export const BILETY: Record<number, Bilet[]> = {
   ],
   5: [
     { q: "Firma A: 100 klientów po 20 zł, koszty 1500 zł. Firma B: 60 klientów po 30 zł, koszty 1000 zł. Kto ma większy zysk?", klucz: "B. A: 2000 − 1500 = 500 zł. B: 1800 − 1000 = 800 zł." },
-    { q: "Cena rośnie, reszta się nie zmienia. Co zwykle stanie się z liczbą klientów? Czy zysk na pewno spadnie?", klucz: "Klientów będzie mniej. Zysk nie musi spaść, bo każdy klient zostawia więcej, a kosztów może być mniej." },
+    { q: "Cena drożdżówki rośnie. Co zwykle stanie się z popytem, a co z podażą? Podaj jedną rzecz poza ceną, która zwiększy popyt.", klucz: "Popyt spadnie, podaż wzrośnie. Popyt zwiększy na przykład dłuższa przerwa, reklama, moda albo zamknięcie innego sklepiku." },
   ],
   6: [
     { q: "Reklama za 1000 zł przyciągnęła 50 dodatkowych klientów. Ile kosztował jeden? Kiedy to się opłaca?", klucz: "1000 ÷ 50 = 20 zł. Opłaca się, gdy na jednym kliencie zostaje więcej niż 20 zł." },

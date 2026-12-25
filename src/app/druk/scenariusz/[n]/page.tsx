@@ -17,7 +17,7 @@ export default async function ScenariuszDruk({ params }: { params: Promise<{ n: 
       <nav className="no-print mb-8 flex flex-wrap items-center justify-between gap-4"><Link href="/program" className="link">Wszystkie lekcje</Link><Drukuj /></nav>
       <p>Scenariusz lekcji {l.n} z 12, 45 minut</p>
       <h1 className="text-4xl">{l.title}</h1>
-      <p className="mt-3"><strong>Cel:</strong> po tej lekcji będziecie umieli {CELE[l.n].cel}. <strong>Udało się, jeśli</strong> {CELE[l.n].udane}.</p>
+      <p className="mt-3"><strong>Cel:</strong> {CELE[l.n].cel}. <strong>Udało się, jeśli</strong> {CELE[l.n].udane}.</p>
       <p className="mt-1"><strong>Zadanie zespołów:</strong> {l.mission}</p>
       <p className="mt-1"><strong>Dlaczego:</strong> {l.why}</p>
       <p className="mt-1"><strong>Przygotuj:</strong> {l.prepare}</p>

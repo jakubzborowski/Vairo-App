@@ -266,6 +266,9 @@ test("finansowanie: konto zgadza się z sumą wyników, a inwestor nie zmienia p
   assert.equal(suma(run("wlasne")) - suma(nic), 800);
   assert.equal(suma(run("raty")) - suma(nic), 400);
   assert.deepEqual(suma(run("nie")), suma(nic));
+  // Obliczenie z misji zgadza się z silnikiem, gdy każdy miesiąc jest taki sam.
+  const st = { ...m.START, finanse: "inwestor" }, cicho = m.eventFor("X", 5), baza = m.simulateMonth(biz, m.START, d, cicho, 8), ze = m.simulateMonth(biz, st, d, cicho, 8);
+  assert.ok(Math.abs(4 * ze.costs.investor - m.sprawdzFinanse({}, baza).inwestor) <= 4);
   assert.equal(run("inwestor")[4].breakEven, run("wlasne")[4].breakEven);
 });
 

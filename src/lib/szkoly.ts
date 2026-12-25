@@ -52,7 +52,7 @@ export const PROSTO: Record<number, string> = {
 export const SLOWNIK: { slowo: string; opis: string; rundy: number[] }[] = [
   { slowo: "Dowód", opis: "Coś, co się wydarzyło i można to pokazać. Obietnica to jeszcze nie dowód.", rundy: [1, 2, 4] },
   { slowo: "Prawo autorskie", opis: "Chroni to, co ktoś stworzył, na przykład tekst, zdjęcie lub muzykę. Działa od razu.", rundy: [3] },
-  { slowo: "Znak towarowy", opis: "Nazwa albo logo zgłoszone w Urzędzie Patentowym. Inni nie mogą ich używać dla podobnych rzeczy.", rundy: [3] },
+  { slowo: "Znak towarowy", opis: "Nazwa albo logo zarejestrowane w Urzędzie Patentowym. Inni nie mogą ich używać dla podobnych rzeczy.", rundy: [3] },
   { slowo: "Cel SMART", opis: "Cel konkretny, z liczbą, możliwy, ważny dla Was i z terminem.", rundy: [5] },
   { slowo: "Podaż", opis: "Ile sprzedawcy chcą i mogą sprzedać po danej cenie. Zwykle im wyższa cena, tym więcej.", rundy: [5] },
   { slowo: "Prognoza", opis: "Przewidywanie, ilu przyjdzie klientów. Może się pomylić.", rundy: [5, 6] },
